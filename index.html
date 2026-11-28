@@ -160,6 +160,45 @@ body.theme-crystalline {
     --theme-shadow-btn: 0 1px 3px rgba(8, 16, 28, 0.4);
 }
 
+/* --- Desolation Theme (Light) --- */
+body.theme-desolation {
+    --theme-bg-image: url("images/Desolationbg.png");
+    --theme-bg-deep: #cfc7ba;
+    --theme-bg-base: #e5dfd5;
+    --theme-bg-card: #f1ece4;
+    --theme-bg-elevated: #f8f5ef;
+    --theme-bg-input: #fdfbf7;
+    --theme-bg-hover: #ddd5c8;
+    --theme-bg-footer: rgba(229, 223, 213, 0.92);
+    --theme-border: #9e9283;
+    --theme-text: #29231e;
+    --theme-text-muted: #665c52;
+    --theme-accent: #475966;
+    --theme-row-even: rgba(41, 35, 30, 0.035);
+    --theme-row-hover: rgba(71, 89, 102, 0.10);
+    --theme-shadow-card: inset 0 1px 0 rgba(255, 253, 248, 0.75), 0 4px 6px -1px rgba(41, 35, 30, 0.14), 0 2px 4px -1px rgba(41, 35, 30, 0.08);
+    --theme-shadow-row: inset 0 1px 0 rgba(255, 253, 248, 0.8), 0 1px 2px rgba(41, 35, 30, 0.08);
+    --theme-shadow-btn: 0 1px 3px rgba(41, 35, 30, 0.16);
+    --theme-header-shadow: 0 1px 0 rgba(255, 253, 248, 0.85), 0 1px 2px rgba(41, 35, 30, 0.18);
+
+    /* Light-mode surface & control mappings */
+    --theme-bg-readonly: var(--theme-bg-elevated);
+    --theme-bg-panel-nested: var(--theme-bg-elevated);
+    --theme-bg-placeholder: var(--theme-bg-card);
+    --theme-bg-tcs-member: var(--theme-bg-card);
+    --theme-bg-tcs-close: var(--theme-bg-input);
+    --theme-bg-select-option: var(--theme-bg-input);
+    --theme-bg-th: var(--theme-bg-card);
+    --theme-th-text: var(--theme-text);
+    --theme-checkbox-filter: none;
+    --theme-checkbox-after: none;
+    --theme-icon-hit: url("images/Hitenc.png");
+    --theme-icon-crit: url("images/Critenc.png");
+    --theme-icon-skill: url("images/Skillenc.png");
+    --theme-icon-wyrd: url("images/Wyrdenc.png");
+    --theme-icon-filter: none;
+}
+
 /* --- Forest Theme --- */
 body.theme-forest {
     --theme-bg-image: url("images/Forestbg.png");
@@ -475,7 +514,7 @@ body.theme-sculpted-darkness {
 /* =========================================================================
    2. SHARED DEFAULTS (Zero specificity so palettes always win)
    ========================================================================= */
-body:where(.theme-aizenfestung, .theme-cordillera, .theme-cosmic, .theme-crystalline, .theme-forest, .theme-frosinlands, .theme-gloaming, .theme-great-slough, .theme-lost-kingdom, .theme-magmatic, .theme-kassan, .theme-orkipelago, .theme-overworld, .theme-paladinic, .theme-rose-gold, .theme-sculpted_darkness) {
+body:where(.theme-aizenfestung, .theme-cordillera, .theme-cosmic, .theme-crystalline, .theme-desolation, .theme-forest, .theme-frosinlands, .theme-gloaming, .theme-great-slough, .theme-lost-kingdom, .theme-magmatic, .theme-kassan, .theme-orkipelago, .theme-overworld, .theme-paladinic, .theme-rose-gold, .theme-sculpted_darkness) {
     --theme-bg-elevated: var(--theme-bg-card);
     --theme-bg-image: none;
     --theme-bg-readonly: var(--theme-bg-card);
@@ -501,7 +540,7 @@ body:where(.theme-aizenfestung, .theme-cordillera, .theme-cosmic, .theme-crystal
 /* =========================================================================
    3. SHARED THEME ENGINE
    ========================================================================= */
-body:is(.theme-aizenfestung, .theme-cordillera, .theme-cosmic, .theme-crystalline, .theme-forest, .theme-frosinlands, .theme-gloaming, .theme-great-slough, .theme-lost-kingdom, .theme-magmatic, .theme-kassan, .theme-orkipelago, .theme-overworld, .theme-paladinic, .theme-rose-gold, .theme-sculpted-darkness) {
+body:is(.theme-aizenfestung, .theme-cordillera, .theme-cosmic, .theme-crystalline, .theme-desolation, .theme-forest, .theme-frosinlands, .theme-gloaming, .theme-great-slough, .theme-lost-kingdom, .theme-magmatic, .theme-kassan, .theme-orkipelago, .theme-overworld, .theme-paladinic, .theme-rose-gold, .theme-sculpted-darkness) {
     --primary-red: var(--theme-border);
     --border-light: var(--theme-border);
     --border-warm: var(--theme-border);
@@ -3133,6 +3172,7 @@ details[open] #skills-collapsed-summary {
                 <option value="cordillera">Cordillera</option>
                 <option value="cosmic">Cosmic</option>
                 <option value="crystalline">Crystalline</option>
+                <option value="desolation">Desolation</option>
                 <option value="forest">Forest</option>
                 <option value="frosinlands">Frosinlands</option>
                 <option value="gloaming">Gloaming</option>
@@ -30586,7 +30626,7 @@ document.addEventListener("click", (e) => {
 
 function switchTheme(themeName) {
     // 1. Remove all possible theme classes
-    document.body.classList.remove('theme-aizenfestung', 'theme-cordillera', 'theme-cosmic', 'theme-crystalline', 'theme-forest', 'theme-frosinlands', 'theme-gloaming', 'theme-great-slough', 'theme-lost-kingdom', 'theme-magmatic', 'theme-kassan', 'theme-orkipelago', 'theme-overworld', 'theme-paladinic', 'theme-rose-gold', 'theme-sculpted-darkness');
+    document.body.classList.remove('theme-aizenfestung', 'theme-cordillera', 'theme-cosmic', 'theme-crystalline', 'theme-desolation', 'theme-forest', 'theme-frosinlands', 'theme-gloaming', 'theme-great-slough', 'theme-lost-kingdom', 'theme-magmatic', 'theme-kassan', 'theme-orkipelago', 'theme-overworld', 'theme-paladinic', 'theme-rose-gold', 'theme-sculpted-darkness');
     
     // 2. Add the selected theme class if it's not the default
     if (themeName && themeName !== 'default') {
