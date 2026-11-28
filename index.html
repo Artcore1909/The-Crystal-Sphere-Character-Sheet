@@ -3346,7 +3346,7 @@ details[open] #skills-collapsed-summary {
           <select id="char-milieu" onchange="calculateSheet()"> 
             <option value="None" selected disabled>Select Milieu...</option>
             <option value="Commoner">Commoner</option> 
-            <option value="Noble">Noble</option> 
+            <option value="Gentry">Gentry</option> 
             <option value="Outsider">Outsider</option> 
             <option value="Pariah">Pariah</option> 
             <option value="Tribal">Tribal</option> 
@@ -3645,12 +3645,12 @@ details[open] #skills-collapsed-summary {
     
     <!-- Center: Experience Spent (Wired to xp-counter and xp-denominator) -->
     <div>
-      Experience Spent: <span id="xp-counter">0</span> / <span id="xp-denominator">108</span>
+      Experience Spent: <span id="xp-counter">0</span> / <span id="xp-denominator">120</span>
     </div>
     
     <!-- Right Side: Remaining Badge (Wired to xp-feedback) -->
     <div class="xp-remaining-badge" id="xp-feedback">
-      (108 remaining)
+      (120 remaining)
     </div>
     
   </div>
@@ -4465,7 +4465,7 @@ details[open] #skills-collapsed-summary {
             <div class="skill-body">
                 <strong>Character Creation:</strong>
                 <ul>
-                    <li>All characters begin with 108 Exp. to invest in Aspects and Skills. At creation, starting Aspects are set to three plus an unmodified two-dice roll (<img src="images/Hitenc.png" alt="Hit" class = "inline-icon"> count as one, and <img src="images/Critenc.png" alt="Crit" class="inline-icon"> count as two), except Hap which is determined by rolling four dice (rerolling Blank, <img src='images/Skillenc.png' alt='Skill' class='inline-icon'>, and <img src='images/Wyrdenc.png' alt='Wyrd' class='inline-icon'> once each).</li>
+                    <li>All characters except those of the gentry begin with 120 Exp. to invest in Aspects and Skills. Gentry begin with 108. At creation, starting Aspects are set to three plus an unmodified two-dice roll (<img src="images/Hitenc.png" alt="Hit" class = "inline-icon"> count as one, and <img src="images/Critenc.png" alt="Crit" class="inline-icon"> count as two), except Hap which is determined by rolling four dice (rerolling Blank, <img src='images/Skillenc.png' alt='Skill' class='inline-icon'>, and <img src='images/Wyrdenc.png' alt='Wyrd' class='inline-icon'> once each).</li>
                 </ul>
                 <br>
 <!-- 📊 SEX ADJUSTMENTS TABLE -->
@@ -4909,8 +4909,8 @@ details[open] #skills-collapsed-summary {
             <td>—</td>
         </tr>
         <tr>
-            <td><strong>Noble</strong></td>
-            <td>You are of the gentry. Your birth grants you ₤10,000, a family heirloom, and letters of introduction to begin your adventure.</td>
+            <td><strong>Gentry</strong></td>
+            <td>You are of the gentry. Your birth grants you ₤6,000, a family heirloom, and letters of introduction to begin your adventure, but your starting EXP. is reduced to 108.</td>
             <td><strong>Interlocution:</strong> Etiquette<br><span class="hint">(Requires Hap 7+)</span></td>
         </tr>
         <tr>
@@ -5863,7 +5863,7 @@ const alternateSurfaceKeywords = ["head", "shaft", "blade", "grip", "butt", "pom
     // Master dictionary mapping background selections to the exact number of cumulative free levels awarded
     const backgroundFreeSkillsRegistry = {
         milieu: {
-            "noble": { "interlocution": 1 } // Grants Etiquette
+            "gentry": { "interlocution": 1 } // Grants Etiquette
         },
         setting: {
             "coastal": { "background": 3 }, // Grants Fish, Sail Boat, Use & Make Rope (3 free levels)
@@ -15562,11 +15562,13 @@ if (activeElementId) {
                                xpCosts[baseInvAct] + xpCosts[baseInvInt] + xpCosts[baseInvVer] + 
                                skillXpSpent;
 
+const startingXp = (mChoice === "gentry") ? 108 : 120;
+
 let rankXpSpent = 0;
         let currentCharacterRank = 1; // Declared here at parent scope
 
-        // Condition Check: Lock Rank if initial 108 pool hasn't been completely depleted
-        if (nonRankXpSpent < 108) {
+        // Condition Check: Lock Rank if initial starting EXP pool hasn't been completely depleted
+        if (nonRankXpSpent < startingXp) {
             rankXpSpent = 0;
             if (rankInputField) {
                 rankInputField.value = 0;
@@ -15578,7 +15580,7 @@ let rankXpSpent = 0;
             }
             const rankHintDisplay = document.getElementById("char-rank-hint");
             if (rankHintDisplay) {
-                rankHintDisplay.innerText = `Locked (Invest ${108 - nonRankXpSpent} more Exp. to unlock)`;
+                rankHintDisplay.innerText = `Locked (Invest ${startingXp - nonRankXpSpent} more Exp. to unlock)`;
                 rankHintDisplay.style.color = "#b82c2c";
             }
         } else {
@@ -15629,11 +15631,11 @@ let rankXpSpent = 0;
             }
         }
 
-        // The unified budget summary combines attributes, skills, and rank experience sums cleanly
+// The unified budget summary combines attributes, skills, and rank experience sums cleanly
         const totalXpSpent = nonRankXpSpent + rankXpSpent;
 
-        // Lock creation roll inputs if 108 or more Exp has been spent
-        const shouldLockRolls = totalXpSpent >= 108;
+        // Lock creation roll inputs if starting Exp or more has been spent
+        const shouldLockRolls = totalXpSpent >= startingXp;
         ["roll-dex", "roll-hel", "roll-str", "roll-act", "roll-int", "roll-ver"].forEach(id => {
             const el = document.getElementById(id);
             if (el) el.disabled = shouldLockRolls;
@@ -15644,7 +15646,7 @@ let rankXpSpent = 0;
     // ==========================================
     const xpAwardedField = document.getElementById("char-xp-awarded");
     const bonusXp = xpAwardedField ? parseInt(xpAwardedField.value) || 0 : 0;
-    const maxBudgetLimit = 108 + bonusXp;
+    const maxBudgetLimit = startingXp + bonusXp;
 
     const counterEl = document.getElementById("xp-counter");
     if (counterEl) counterEl.innerText = totalXpSpent;
@@ -17439,32 +17441,6 @@ const vitRegenList = [];
     document.getElementById("stat-mana-regen-badges").innerHTML =
         renderCompactModBadges("mana_regen", "Mana Regen Modifiers", manaRegenList);
 
-    // =========================================================
-    // MILIEU VALIDATION: NOBLE REQUIRES HAP >= 7
-    // =========================================================
-    const milieuSelect = document.getElementById("char-milieu");
-    if (milieuSelect) {
-        // Read final HAP value calculated on the sheet
-        const hapVal = parseInt(document.getElementById("total-hap")?.value) || 0;
-        const nobleOption = Array.from(milieuSelect.options).find(opt => opt.value === "Noble");
-
-        if (nobleOption) {
-            if (hapVal < 7) {
-                nobleOption.disabled = true;
-                if (!nobleOption.textContent.includes("(Requires")) {
-                    nobleOption.textContent = "Noble (Requires Hap 7+)";
-                }
-                // Fall back to Commoner if Noble was selected while Hap is under 7
-                if (milieuSelect.value === "Noble") {
-                    milieuSelect.value = "Commoner";
-                }
-            } else {
-                nobleOption.disabled = false;
-                nobleOption.textContent = "Noble";
-            }
-        }
-    }
-
     // Hap Save Modifiers (Apotropaic)
     let hapBadges = "";
     if (activeEnchants["apotropaic"]) {
@@ -18922,7 +18898,7 @@ else if (tree.key === "interlocution") {
     let mandatedInterlocutionFreeList = [];
     
     // 1. Evaluate your background registry to extract automatic free unlocks
-    if (mChoice === "noble") mandatedInterlocutionFreeList.push("Etiquette");
+    if (mChoice === "gentry") mandatedInterlocutionFreeList.push("Etiquette");
     if (uChoice === "merchant") mandatedInterlocutionFreeList.push("Haggle");
     if (uChoice === "military") mandatedInterlocutionFreeList.push("Coerce & Intimidate");
     if (uChoice === "politician") mandatedInterlocutionFreeList.push("Persuade", "Orate", "Lie");
@@ -26051,32 +26027,6 @@ function updateUpbringingOptions(preferredVal) {
         choiceSelect.value = currentVal;
     } else if (!allowed.some(a => a.val === choiceSelect.value)) {
         choiceSelect.value = "none";
-    }
-}
-
-function updateMilieuOptions() {
-    const milieuSelect = document.getElementById("char-milieu"); // Update ID if needed
-    if (!milieuSelect) return;
-
-    // Check current Hap value (adjust 'total-hap' ID to match your DOM element)
-    const hapVal = parseInt(document.getElementById("total-hap")?.value) || 0;
-    
-    // Find the Noble option within the dropdown
-    const nobleOption = Array.from(milieuSelect.options).find(opt => opt.value === "Noble");
-
-    if (nobleOption) {
-        if (hapVal < 7) {
-            nobleOption.disabled = true;
-            nobleOption.textContent = "Noble (Requires Hap 7+)";
-            
-            // If Noble was currently selected, reset to a valid default
-            if (milieuSelect.value === "Noble") {
-                milieuSelect.value = "Commoner"; 
-            }
-        } else {
-            nobleOption.disabled = false;
-            nobleOption.textContent = "Noble";
-        }
     }
 }
 
