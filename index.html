@@ -79,6 +79,45 @@ body.theme-aizenfestung {
     --theme-shadow-btn: 0 1px 3px rgba(6, 9, 15, 0.6);
 }
 
+/* --- Bel Agor Theme (Light) --- */
+body.theme-bel-agor {
+    --theme-bg-image: url("images/BelAgorbg.png");
+    --theme-bg-deep: #d6cfc4;
+    --theme-bg-base: #ebe4d8;
+    --theme-bg-card: #f5f0e6;
+    --theme-bg-elevated: #fbf8f2;
+    --theme-bg-input: #ffffff;
+    --theme-bg-hover: #e6d8cc;
+    --theme-bg-footer: rgba(235, 228, 216, 0.92);
+    --theme-border: #b89356;
+    --theme-text: #261e1a;
+    --theme-text-muted: #695b52;
+    --theme-accent: #8f1d1d;
+    --theme-row-even: rgba(38, 30, 26, 0.035);
+    --theme-row-hover: rgba(143, 29, 29, 0.09);
+    --theme-shadow-card: inset 0 1px 0 rgba(255, 253, 249, 0.85), 0 4px 8px -1px rgba(38, 30, 26, 0.14), 0 2px 4px -1px rgba(184, 147, 86, 0.18);
+    --theme-shadow-row: inset 0 1px 0 rgba(255, 253, 249, 0.85), 0 1px 2px rgba(38, 30, 26, 0.08);
+    --theme-shadow-btn: 0 1px 3px rgba(38, 30, 26, 0.16);
+    --theme-header-shadow: 0 1px 0 rgba(255, 253, 249, 0.85), 0 1px 2px rgba(38, 30, 26, 0.2);
+
+    /* Light-mode surface & control mappings */
+    --theme-bg-readonly: var(--theme-bg-elevated);
+    --theme-bg-panel-nested: var(--theme-bg-elevated);
+    --theme-bg-placeholder: var(--theme-bg-card);
+    --theme-bg-tcs-member: var(--theme-bg-card);
+    --theme-bg-tcs-close: var(--theme-bg-input);
+    --theme-bg-select-option: var(--theme-bg-input);
+    --theme-bg-th: var(--theme-bg-card);
+    --theme-th-text: var(--theme-text);
+    --theme-checkbox-filter: none;
+    --theme-checkbox-after: none;
+    --theme-icon-hit: url("images/Hitenc.png");
+    --theme-icon-crit: url("images/Critenc.png");
+    --theme-icon-skill: url("images/Skillenc.png");
+    --theme-icon-wyrd: url("images/Wyrdenc.png");
+    --theme-icon-filter: none;
+}
+
 /* --- Cordillera Theme (Light) --- */
 body.theme-cordillera {
     --theme-bg-image: url("images/Cordillerabg.png");
@@ -553,7 +592,7 @@ body.theme-sculpted-darkness {
 /* =========================================================================
    2. SHARED DEFAULTS (Zero specificity so palettes always win)
    ========================================================================= */
-body:where(.theme-aizenfestung, .theme-cordillera, .theme-cosmic, .theme-crystalline, .theme-desolation, .theme-forest, .theme-frosinlands, .theme-gloaming, .theme-great-slough, .theme-lost-kingdom, .theme-magmatic, .theme-medina, .theme-kassan, .theme-orkipelago, .theme-overworld, .theme-paladinic, .theme-rose-gold, .theme-sculpted_darkness) {
+body:where(.theme-aizenfestung, .theme-bel-agor, .theme-cordillera, .theme-cosmic, .theme-crystalline, .theme-desolation, .theme-forest, .theme-frosinlands, .theme-gloaming, .theme-great-slough, .theme-lost-kingdom, .theme-magmatic, .theme-medina, .theme-kassan, .theme-orkipelago, .theme-overworld, .theme-paladinic, .theme-rose-gold, .theme-sculpted_darkness) {
     --theme-bg-elevated: var(--theme-bg-card);
     --theme-bg-image: none;
     --theme-bg-readonly: var(--theme-bg-card);
@@ -579,7 +618,7 @@ body:where(.theme-aizenfestung, .theme-cordillera, .theme-cosmic, .theme-crystal
 /* =========================================================================
    3. SHARED THEME ENGINE
    ========================================================================= */
-body:is(.theme-aizenfestung, .theme-cordillera, .theme-cosmic, .theme-crystalline, .theme-desolation, .theme-forest, .theme-frosinlands, .theme-gloaming, .theme-great-slough, .theme-lost-kingdom, .theme-magmatic, .theme-medina, .theme-kassan, .theme-orkipelago, .theme-overworld, .theme-paladinic, .theme-rose-gold, .theme-sculpted-darkness) {
+body:is(.theme-aizenfestung, .theme-bel-agor, .theme-cordillera, .theme-cosmic, .theme-crystalline, .theme-desolation, .theme-forest, .theme-frosinlands, .theme-gloaming, .theme-great-slough, .theme-lost-kingdom, .theme-magmatic, .theme-medina, .theme-kassan, .theme-orkipelago, .theme-overworld, .theme-paladinic, .theme-rose-gold, .theme-sculpted-darkness) {
     --primary-red: var(--theme-border);
     --border-light: var(--theme-border);
     --border-warm: var(--theme-border);
@@ -3208,6 +3247,7 @@ details[open] #skills-collapsed-summary {
             <select id="theme-selector" onchange="switchTheme(this.value)" style="width: 100%; padding: 6px; font-size: 0.85rem; margin-bottom: 6px; border: 1px solid var(--border-dark); border-radius: 4px; background: var(--bg-cream); color: var(--text-dark); font-weight: bold; text-align: left;">
                 <option value="light">Default Theme</option>
                 <option value="aizenfestung">Aizenfestung</option>
+                <option value="bel-agor">Bel Agor</option>
                 <option value="cordillera">Cordillera</option>
                 <option value="cosmic">Cosmic</option>
                 <option value="crystalline">Crystalline</option>
@@ -30666,7 +30706,7 @@ document.addEventListener("click", (e) => {
 
 function switchTheme(themeName) {
     // 1. Remove all possible theme classes
-    document.body.classList.remove('theme-aizenfestung', 'theme-cordillera', 'theme-cosmic', 'theme-crystalline', 'theme-desolation', 'theme-forest', 'theme-frosinlands', 'theme-gloaming', 'theme-great-slough', 'theme-lost-kingdom', 'theme-magmatic', 'theme-medina', 'theme-kassan', 'theme-orkipelago', 'theme-overworld', 'theme-paladinic', 'theme-rose-gold', 'theme-sculpted-darkness');
+    document.body.classList.remove('theme-aizenfestung', 'theme-bel-agor', 'theme-cordillera', 'theme-cosmic', 'theme-crystalline', 'theme-desolation', 'theme-forest', 'theme-frosinlands', 'theme-gloaming', 'theme-great-slough', 'theme-lost-kingdom', 'theme-magmatic', 'theme-medina', 'theme-kassan', 'theme-orkipelago', 'theme-overworld', 'theme-paladinic', 'theme-rose-gold', 'theme-sculpted-darkness');
     
     // 2. Add the selected theme class if it's not the default
     if (themeName && themeName !== 'default') {
