@@ -631,7 +631,8 @@ body.theme-sculpted-darkness {
 /* =========================================================================
    2. SHARED DEFAULTS (Zero specificity so palettes always win)
    ========================================================================= */
-body:where(.theme-aizenfestung, .theme-bel-agor, .theme-bel-inaba, .theme-cordillera, .theme-cosmic, .theme-crystalline, .theme-desolation, .theme-forest, .theme-frosinlands, .theme-gloaming, .theme-great-slough, .theme-lost-kingdom, .theme-magmatic, .theme-medina, .theme-kassan, .theme-orkipelago, .theme-overworld, .theme-paladinic, .theme-rose-gold, .theme-sculpted_darkness) {
+body:where(.theme-aizenfestung, .theme-cordillera, .theme-cosmic, .theme-crystalline, .theme-forest, .theme-frosinlands, .theme-gloaming, .theme-great-slough, .theme-lost-kingdom, .theme-magmatic, .theme-kassan, .theme-orkipelago, .theme-overworld, .theme-paladinic, .theme-rose-gold, .theme-sculpted-darkness) {
+    color-scheme: dark;
     --theme-bg-elevated: var(--theme-bg-card);
     --theme-bg-image: none;
     --theme-bg-readonly: var(--theme-bg-card);
@@ -657,7 +658,7 @@ body:where(.theme-aizenfestung, .theme-bel-agor, .theme-bel-inaba, .theme-cordil
 /* =========================================================================
    3. SHARED THEME ENGINE
    ========================================================================= */
-body:is(.theme-aizenfestung, .theme-bel-agor, .theme-bel-inaba, .theme-cordillera, .theme-cosmic, .theme-crystalline, .theme-desolation, .theme-forest, .theme-frosinlands, .theme-gloaming, .theme-great-slough, .theme-lost-kingdom, .theme-magmatic, .theme-medina, .theme-kassan, .theme-orkipelago, .theme-overworld, .theme-paladinic, .theme-rose-gold, .theme-sculpted-darkness) {
+body:is(.theme-aizenfestung, .theme-cordillera, .theme-cosmic, .theme-crystalline, .theme-forest, .theme-frosinlands, .theme-gloaming, .theme-great-slough, .theme-lost-kingdom, .theme-magmatic, .theme-kassan, .theme-orkipelago, .theme-overworld, .theme-paladinic, .theme-rose-gold, .theme-sculpted-darkness) {
     --primary-red: var(--theme-border);
     --border-light: var(--theme-border);
     --border-warm: var(--theme-border);
@@ -911,15 +912,17 @@ body:is(.theme-aizenfestung, .theme-bel-agor, .theme-bel-inaba, .theme-cordiller
     & textarea,
     & .roll-input,
     & .pnp-pool-input,
-    & .locus-builder-select,
-    & #theme-selector {
+    & .locus-builder-select {
         background-color: var(--t-bg-card) !important;
         border-color: var(--theme-border) !important;
         color: var(--theme-text) !important;
     }
 
+    & #sheet-settings-dropdown select,
     & select:open {
         background-color: var(--theme-bg-card) !important;
+        border-color: var(--theme-border) !important;
+        color: var(--theme-text) !important;
     }
 
     & select option,
