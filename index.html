@@ -1990,6 +1990,32 @@ table.wyrd-table .table-icon {
             text-overflow: ellipsis;
         }
 
+.skill-name-col {
+            width: 40%;
+            flex: 0 0 40%;
+            min-width: 0;
+            padding-right: 6px;
+            box-sizing: border-box;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 3px 6px;
+        }
+
+        .skill-name-col .skill-title {
+            width: auto;
+            flex: 0 1 auto;
+            max-width: 100%;
+        }
+
+        .skill-row-badges {
+            display: inline-flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 3px;
+            max-width: 100%;
+        }
+
         .skill-name-lbl {
             text-align: left;
         }
@@ -8675,8 +8701,8 @@ const itemRegistry = {
         rarity: 3,
         description: "Allows the wearer to walk on liquid surfaces for one Mana per Pulse."
     },
-    "greaves_of_sonambulism": {
-        name: "Greaves of Sonambulism",
+    "greaves_of_somnambulism": {
+        name: "Greaves of Somnambulism",
         type: "gear",
         itemSlot: "Greaves",
         cost: 3000,
@@ -8737,7 +8763,7 @@ const itemRegistry = {
         itemSlot: "Mask",
         cost: 2000,
         rarity: 3,
-        description: "Allows the wearer to project and isolate their voice up to thrice their Verve hexes away for one Mana per utterance."
+        description: "Allows the wearer to project and isolate their voice up to six times their Verve hexes away for one Mana per utterance."
     },
     "fey_cloak": {
         name: "Fey Cloak",
@@ -8769,7 +8795,7 @@ const itemRegistry = {
         itemSlot: "Cloak",
         cost: 5000,
         rarity: 3,
-        description: "Teleports the wearer to an unoccupied space up to thrice their Verve hexes away for one Mana per hex."
+        description: "Teleports the wearer to an unoccupied space up to six times their Verve hexes away for one Mana per hex."
     },
     "feathered_cloak_of_flight": {
         name: "Feathered Cloak of Flight",
@@ -9549,13 +9575,6 @@ const enchantmentRegistry = {
         rarity: 3,
         description: "Grants the wearer a <img src='images/HitencWhite.png' alt='Hit' style='height: 1.3em; width: auto; vertical-align: middle; display: inline-block;'> on all Hap Saves and Checks against curses."
     },
-    "athleticism": {
-        name: "Athleticism",
-        allowedTags: ["feet", "legs", "waist"],
-        cost: 1000,
-        rarity: 3,
-        description: "Grants +2d on Strength based Checks and Saves."
-    },
     "awareness": {
         name: "Awareness",
         allowedTags: ["charm", "head", "mask"],
@@ -9731,6 +9750,13 @@ const enchantmentRegistry = {
         cost: 2000,
         rarity: 3,
         description: "Weapon shocks target upon striking, dealing an additional 2d lightning damage. <img src='images/CritencWhite.png' alt='Crit' style='height: 1.3em; width: auto; vertical-align: middle; display: inline-block;'> inflict Weakness."
+    },
+    "strength": {
+        name: "Strength",
+        allowedTags: ["jewelry", "torso", "waist", "arms"],
+        cost: 1000,
+        rarity: 3,
+        description: "Grants +2d on non-attack Strength based Checks or Saves."
     },
     "surestrike": {
         name: "Surestrike",
@@ -15218,6 +15244,178 @@ window.toggleModBadgeGroup = function(groupId) {
     else if (typeof calculateSheet === "function") calculateSheet();
 };
 
+window.getEquippedCastingEnchantments = function() {
+    const results = [];
+    const loci = characterChoicesState.wornLoci || {};
+
+    Object.entries(loci).forEach(([slotId, locus]) => {
+        if (!locus) return;
+        const fallbackName = `Magic ${slotId.charAt(0).toUpperCase() + slotId.slice(1).replace("-", " ")}`;
+        const itemName = (locus.name && locus.name.trim() !== "") ? locus.name.trim() : fallbackName;
+        const slots = [locus.enchant1, locus.enchant2, locus.isDraconic ? locus.enchant3 : null];
+
+        slots.forEach(ench => {
+            if (ench === "casting_chargeable") {
+                results.push({ name: itemName, tag: "Chargeable", tooltip: "enchant_casting_chargeable" });
+            } else if (ench === "casting_sapping") {
+                results.push({ name: itemName, tag: "Sapping", tooltip: "enchant_casting_sapping" });
+            }
+        });
+    });
+
+    const equip = characterChoicesState.equipment || {};
+    const equipList = [equip.armor, equip.shield, ...(equip.weapons || []), ...(equip.gear || [])];
+    equipList.forEach(slot => {
+        if (!slot || !slot.itemId || slot.itemId === "None") return;
+        const baseItem = (typeof itemRegistry !== "undefined") ? itemRegistry[slot.itemId] : null;
+        const itemName = baseItem ? baseItem.name : slot.itemId;
+        const slots = [slot.enchantmentId, slot.enchantment2Id, slot.enchantment3Id];
+
+        slots.forEach(ench => {
+            if (ench === "casting_chargeable") {
+                results.push({ name: itemName, tag: "Chargeable", tooltip: "enchant_casting_chargeable" });
+            } else if (ench === "casting_sapping") {
+                results.push({ name: itemName, tag: "Sapping", tooltip: "enchant_casting_sapping" });
+            }
+        });
+    });
+
+    return results;
+};
+
+window.getWornLociItemSet = function() {
+    const wornSet = new Set();
+    const loci = characterChoicesState.wornLoci || {};
+    Object.values(loci).forEach(locus => {
+        if (!locus) return;
+        if (locus.enchant1 && locus.enchant1 !== "None") wornSet.add(locus.enchant1);
+        if (locus.enchant2 && locus.enchant2 !== "None") wornSet.add(locus.enchant2);
+        if (locus.isDraconic && locus.enchant3 && locus.enchant3 !== "None") wornSet.add(locus.enchant3);
+    });
+    return wornSet;
+};
+
+window.renderOctagonBadges = function(targetElId, groupId, title, badgeList, useParentCard = true) {
+    const targetEl = document.getElementById(targetElId);
+    const host = useParentCard ? targetEl?.parentElement : targetEl;
+    if (!host) return;
+
+    let badgeDiv = host.querySelector(`.locus-badge-container[data-badge-group="${groupId}"]`) ||
+                   host.querySelector(".locus-badge-container");
+    if (!badgeDiv) {
+        badgeDiv = document.createElement("div");
+        badgeDiv.className = "locus-badge-container";
+        badgeDiv.setAttribute("data-badge-group", groupId);
+        badgeDiv.style.justifyContent = "center";
+        badgeDiv.style.marginTop = "4px";
+        host.appendChild(badgeDiv);
+    }
+
+    if (!badgeList || badgeList.length === 0) {
+        badgeDiv.style.display = "none";
+        badgeDiv.innerHTML = "";
+    } else {
+        badgeDiv.style.display = "flex";
+        badgeDiv.innerHTML = renderCompactModBadges(groupId, title, badgeList);
+    }
+};
+
+window.updateSkillsOverviewBadges = function(wornItems) {
+    const skillBadgeRules = {
+        "empathy":      [{ keys: ["helm_of_intuition"], label: "Helm of Intuition", tooltip: "helm_of_intuition" }],
+        "discern_lie":  [{ keys: ["helm_of_intuition"], label: "Helm of Intuition", tooltip: "helm_of_intuition" }],
+        "disguise":     [{ keys: ["mask_of_impersonation"], label: "Mask of Impersonation", tooltip: "mask_of_impersonation" }],
+        "disbelieve_illusion": [{ keys: ["mask_of_true_sight"], label: "Mask of True Sight", tooltip: "mask_of_true_sight" }],
+        "spot":         [{ keys: ["mask_of_true_sight"], label: "Mask of True Sight", tooltip: "mask_of_true_sight" }],
+        "search":       [{ keys: ["mask_of_true_sight"], label: "Mask of True Sight", tooltip: "mask_of_true_sight" }],
+        "persuade":     [{ keys: ["charm_of_attraction"], label: "Charm of Attraction", tooltip: "charm_of_attraction" }],
+        "hide": [
+            { keys: ["fey_cloak"], label: "Fey Cloak", tooltip: "fey_cloak" },
+            { keys: ["cloak_of_the_street_urchin"], label: "Cloak of the Street Urchin", tooltip: "cloak_of_the_street_urchin" }
+        ],
+        "forgery":      [{ keys: ["gloves_of_amanuensis"], label: "Gloves of Amanuensis", tooltip: "gloves_of_amanuensis" }],
+        "drive_cart":   [{ keys: ["gloves_of_driving"], label: "Gloves of Driving", tooltip: "gloves_of_driving" }],
+        "pick_locks":   [{ keys: ["gloves_of_the_locksmith"], label: "Gloves of the Locksmith", tooltip: "gloves_of_the_locksmith" }],
+        "set_traps":    [{ keys: ["gloves_of_the_trapsmith"], label: "Gloves of the Trapsmith", tooltip: "gloves_of_the_trapsmith" }],
+        "disarm_traps": [{ keys: ["gloves_of_the_trapsmith"], label: "Gloves of the Trapsmith", tooltip: "gloves_of_the_trapsmith" }],
+        "run":          [{ keys: ["greaves_of_athleticism"], label: "Greaves of Athleticism", tooltip: "greaves_of_athleticism" }],
+        "jump": [
+            { keys: ["greaves_of_athleticism"], label: "Greaves of Athleticism", tooltip: "greaves_of_athleticism" },
+            { keys: ["ring_of_the_cat"], label: "Ring of the Cat", tooltip: "ring_of_the_cat" }
+        ],
+        "swim": [
+            { keys: ["greaves_of_athleticism"], label: "Greaves of Athleticism", tooltip: "greaves_of_athleticism" },
+            { keys: ["mask_of_fresh_air"], label: "Mask of Fresh Air", tooltip: "mask_of_fresh_air" },
+            { keys: ["sandals_of_waterwalking"], label: "Sandals of Waterwalking", tooltip: "sandals_of_waterwalking" }
+        ],
+        "balance":      [{ keys: ["greaves_of_athleticism"], label: "Greaves of Athleticism", tooltip: "greaves_of_athleticism" }],
+        "climb":        [{ keys: ["greaves_of_athleticism"], label: "Greaves of Athleticism", tooltip: "greaves_of_athleticism" }],
+        "charge": [
+            { keys: ["greaves_of_athleticism"], label: "Greaves of Athleticism", tooltip: "greaves_of_athleticism" },
+            { keys: ["greaves_of_the_juggernaut"], label: "Greaves of the Juggernaut", tooltip: "greaves_of_the_juggernaut" }
+        ]
+    };
+
+    const activeEnchants = characterChoicesState.activeWornEnchantments || {};
+    const attackSkills = ["arc_bows", "brutal_weapons", "common_weapons", "pugil_weapons", "shrewd_weapons"];
+
+    document.querySelectorAll("#nonCastSkillsContainer .skill-row, #castSkillsContainer .skill-row").forEach(row => {
+        const cb = row.querySelector('input[data-skill]');
+        if (!cb) return;
+        const skillKey = cb.dataset.skill;
+        const isCastRow = !!row.closest("#castSkillsContainer");
+        const rules = skillBadgeRules[skillKey] || [];
+        const activeBadges = rules
+            .filter(r => r.keys.some(k => wornItems.has(k)))
+            .map(r => ({ label: r.label, tooltip: r.tooltip }));
+
+        const aspectSel = row.querySelector(".aspect-select");
+        const aspectStatic = row.querySelector(".aspect-static");
+        const effAspect = (aspectSel ? aspectSel.value : (aspectStatic ? aspectStatic.textContent : "")).trim().toUpperCase();
+
+        if (activeEnchants["awareness"] && effAspect === "ACT") {
+            activeBadges.push({ label: "Awareness", tooltip: "enchant_awareness" });
+        }
+        if (activeEnchants["intellect"] && effAspect === "INT") {
+            activeBadges.push({ label: "Intellect", tooltip: "enchant_intellect" });
+        }
+        if (activeEnchants["power"] && effAspect === "VER" && !isCastRow) {
+            activeBadges.push({ label: "Power", tooltip: "enchant_power" });
+        }
+        if (activeEnchants["skill"] && effAspect === "DEX" && !attackSkills.includes(skillKey)) {
+            activeBadges.push({ label: "Skill", tooltip: "enchant_skill" });
+        }
+        if (activeEnchants["strength"] && effAspect === "STR" && !attackSkills.includes(skillKey)) {
+            activeBadges.push({ label: "Strength", tooltip: "enchant_strength" });
+        }
+        let nameCol = row.querySelector(".skill-name-col");
+        const titleSpan = row.querySelector(".skill-title");
+        if (!nameCol && titleSpan) {
+            nameCol = document.createElement("div");
+            nameCol.className = "skill-name-col";
+            row.insertBefore(nameCol, titleSpan);
+            nameCol.appendChild(titleSpan);
+        }
+        const badgeHost = nameCol || row;
+
+        let badgeStrip = badgeHost.querySelector(".skill-row-badges");
+        if (activeBadges.length === 0) {
+            if (badgeStrip) badgeStrip.remove();
+            return;
+        }
+
+        if (!badgeStrip) {
+            badgeStrip = document.createElement("div");
+            badgeStrip.className = "skill-row-badges";
+            badgeHost.appendChild(badgeStrip);
+        }
+
+        badgeStrip.innerHTML = activeBadges.map(b =>
+            `<span class="locus-ench-tag" data-tooltip="${b.tooltip}" style="font-size:0.65rem; padding:1px 5px; margin:0;">${b.label}</span>`
+        ).join("");
+    });
+};
+
 function renderCompactModBadges(groupId, title, badges) {
     if (!badges || badges.length === 0) return "";
 
@@ -15911,7 +16109,7 @@ document.getElementById("pnp-display-rank").innerText = `Rank ${currentCharacter
     // Apply a +2 bonus to each save pool if the matching enchantment is equipped
     let renderDex = finalDex + (maxMap["skill"] || 0) * 2;
     let renderHel = finalHel + (maxMap["fortitude"] || 0) * 2; 
-    let renderStr = finalStr + (maxMap["athleticism"] || 0) * 2;
+    let renderStr = finalStr + (maxMap["strength"] || 0) * 2;
     let renderAct = finalAct + (maxMap["awareness"] || 0) * 2;
     let renderInt = finalInt + (maxMap["intellect"] || 0) * 2;
     let renderVer = finalVer + (maxMap["power"] || 0) * 2;
@@ -16923,7 +17121,11 @@ if (isSbM) {
         else if (sizeVal.includes("C")) baseRate = 12;
         else if (sizeVal.includes("D")) baseRate = 24;
 
-        const totalCharge = multiplier * baseRate;
+        let totalCharge = multiplier * baseRate;
+        const wornForCharge = window.getWornLociItemSet();
+        if (wornForCharge.has("greaves_of_the_juggernaut")) {
+            totalCharge += 6;
+        }
         afootEl.innerText = `+${totalCharge}`;
     }
 
@@ -16972,6 +17174,9 @@ const chargeContainer = document.getElementById("charge-badge-container");
         if (hasChargeM)       chargeList.push({ label: "Mastery", tooltip: "skill_mastery_badge" });
         else if (hasChargeET) chargeList.push({ label: "Extra Training", tooltip: "extra_training_badge" });
         else if (hasChargeP)  chargeList.push({ label: "Proficiency", tooltip: "proficiency" });
+        if (window.getWornLociItemSet().has("greaves_of_the_juggernaut")) {
+            chargeList.push({ label: "Greaves of the Juggernaut", tooltip: "greaves_of_the_juggernaut" });
+        }
 
         chargeContainer.style.display = chargeList.length ? "flex" : "none";
         chargeContainer.innerHTML = renderCompactModBadges("charge", "Charge Modifiers", chargeList);
@@ -17312,7 +17517,10 @@ document.getElementById("pnp-oct-position").innerText = formatCappedDicePool(fin
 
 // Initiative Cap Calculations (Dexterity + Acuity)
 let totalInitDice = finalDex + finalAct;
-document.getElementById("pnp-oct-initiative").innerText = formatCappedDicePool(totalInitDice);
+const initFlatBonus = window.getWornLociItemSet().has("charm_of_quickness") ? 2 : 0;
+const initDice = Math.min(6, totalInitDice);
+const initPlus = Math.max(0, totalInitDice - 6) + initFlatBonus;
+document.getElementById("pnp-oct-initiative").innerText = initPlus > 0 ? `${initDice}d+${initPlus}` : `${initDice}d`;
 
 // Mounted pace defaults to an em dash until a beast is selected
 document.getElementById("pnp-subpace-mounted").innerText = "—";
@@ -17540,11 +17748,20 @@ document.getElementById("pnp-subpace-swim").innerText    = swimPace;
          });
      }
 
-     // E. Sort your non-native tongues alphabetically
+    // E. Sort your non-native tongues alphabetically
      sortedSecondaryLanguagesList.sort((a, b) => a.localeCompare(b));
      const finalLanguagesMasterList = [...primaryLanguagesList, ...sortedSecondaryLanguagesList];
 
-     if (finalLanguagesMasterList.length > 0) {
+     const wornForLang = window.getWornLociItemSet();
+     const langBadges = [];
+     if (wornForLang.has("helm_of_understanding")) {
+         langBadges.push({ label: "Helm of Understanding", tooltip: "helm_of_understanding" });
+     }
+     if (wornForLang.has("spectacles_of_understanding")) {
+         langBadges.push({ label: "Spectacles of Understanding", tooltip: "spectacles_of_understanding" });
+     }
+
+     if (finalLanguagesMasterList.length > 0 || langBadges.length > 0) {
          let langHtml = `
          <div class="aspect-card" style="background:#f4f1ea; border:2px solid #bdae93; border-radius:6px; padding:15px; margin-bottom:15px; box-shadow:0 2px 4px rgba(0,0,0,0.05);">
              <div style="font-weight:bold; font-size:1rem; color:#7d3c1b; margin-bottom:6px; display:flex; align-items:center; gap:6px;">Languages</div>
@@ -17554,6 +17771,13 @@ document.getElementById("pnp-subpace-swim").innerText    = swimPace;
              const isNative = lang.includes("(Native)");
              langHtml += `<span style="background:${isNative ? '#e1eddf' : '#eae6df'}; border:1px solid ${isNative ? '#b9d6b5' : '#decdaf'}; color:${isNative ? '#2e7d32' : '#4e3e33'}; font-weight:${isNative ? 'bold' : '500'}; padding:3px 8px; font-size:0.8rem; border-radius:4px; white-space:nowrap;">${lang}</span>`;
          });
+
+         if (langBadges.length > 0) {
+             langHtml += `</div><div style="display:flex; flex-wrap:wrap; gap:4px; margin-top:8px;">`;
+             langBadges.forEach(b => {
+                 langHtml += `<span class="locus-ench-tag" data-tooltip="${b.tooltip}">${b.label}</span>`;
+             });
+         }
          
          langHtml += `</div></div>`;
          langContainer.innerHTML = langHtml;
@@ -17590,6 +17814,9 @@ const avoidList = [];
     if (hasDivineSalvation) avoidList.push({ label: "Divine Salvation", tooltip: "divine_salvation" });
     if (hasSalvation) avoidList.push({ label: "Salvation", tooltip: "salvation" });
     if (activeEnchants["defending"]) avoidList.push({ label: "Defending", tooltip: "enchant_defending" });
+const wornForAvoid = window.getWornLociItemSet();
+    if (wornForAvoid.has("bracers_of_deflection")) avoidList.push({ label: "Bracers of Deflection", tooltip: "bracers_of_deflection" });
+    if (wornForAvoid.has("girdle_of_fortitude")) avoidList.push({ label: "Girdle of Fortitude", tooltip: "girdle_of_fortitude" });
 
     const avoidPBox = document.querySelector('input[data-skill="avoidance"][data-type="p"]');
     const hasAvoidP = (avoidPBox && avoidPBox.checked) || (manualEtStates["avoidance"] && manualEtStates["avoidance"].p);
@@ -17646,55 +17873,138 @@ const vitRegenList = [];
     const manaRegenList = [];
     if (activeEnchants["mana"]) manaRegenList.push({ label: "Mana", tooltip: "enchant_mana" });
     if (hasInexhaustibleMana) manaRegenList.push({ label: "Inexhaustible", tooltip: "inexhaustible_mana" });
+    if (hasHearth) manaRegenList.push({ label: "Hearth", tooltip: "charm_of_the_hearth" });
 
     // Output values into their distinct target fields
     document.getElementById("stat-mana-regen").innerText = formatRegenDicePool(finalAct);
     document.getElementById("stat-mana-regen-badges").innerHTML =
         renderCompactModBadges("mana_regen", "Mana Regen Modifiers", manaRegenList);
 
-    // Hap Save Modifiers (Apotropaic)
-    let hapBadges = "";
+    const wornItems = window.getWornLociItemSet();
+
+    // Dexterity Save Modifiers
+    const dexList = [];
+    if (activeEnchants["skill"]) {
+        dexList.push({ label: "Skill", tooltip: "enchant_skill" });
+    }
+    window.renderOctagonBadges("pnp-oct-dex", "save_dex", "Dexterity Save Modifiers", dexList);
+
+    // Health Save Modifiers
+    const helList = [];
+    const zweiInput = document.getElementById("sk-xp-mastery-zweih-nder") || document.getElementById("sk-xp-mastery-zweihänder");
+    const zweiPts = zweiInput ? (parseInt(zweiInput.value) || 0) : 0;
+    const zweihanderLvl = Math.floor(zweiPts / 12);
+    if (zweihanderLvl >= 3) {
+        helList.push({ label: "Fortitudinous", tooltip: "fortitudinous" });
+    }
+    if (activeEnchants["fortitude"]) {
+        helList.push({ label: "Fortitude", tooltip: "enchant_fortitude" });
+    }
+    if (wornItems.has("cloak_of_comfort")) {
+        helList.push({ label: "Cloak of Comfort", tooltip: "cloak_of_comfort" });
+    }
+    if (wornItems.has("mask_of_fresh_air")) {
+        helList.push({ label: "Mask of Fresh Air", tooltip: "mask_of_fresh_air" });
+    }
+    window.renderOctagonBadges("pnp-oct-hel", "save_hel", "Health Save Modifiers", helList);
+
+// Strength Save Modifiers
+    const strList = [];
+    if (activeEnchants["strength"]) {
+        strList.push({ label: "Strength", tooltip: "enchant_strength" });
+    }
+    window.renderOctagonBadges("pnp-oct-str", "save_str", "Strength Save Modifiers", strList);
+
+    // Acuity Save Modifiers
+    const actList = [];
+    if (activeEnchants["awareness"]) {
+        actList.push({ label: "Awareness", tooltip: "enchant_awareness" });
+    }
+    if (wornItems.has("helm_of_iron_will")) {
+        actList.push({ label: "Helm of Iron Will", tooltip: "helm_of_iron_will" });
+    }
+    window.renderOctagonBadges("pnp-oct-act", "save_act", "Acuity Save Modifiers", actList);
+
+    // Intellect Save Modifiers
+    const intList = [];
+    if (activeEnchants["intellect"]) {
+        intList.push({ label: "Intellect", tooltip: "enchant_intellect" });
+    }
+    window.renderOctagonBadges("pnp-oct-int", "save_int", "Intellect Save Modifiers", intList);
+
+    // Verve Save Modifiers
+    const verList = [];
+    if (activeEnchants["power"]) {
+        verList.push({ label: "Power", tooltip: "enchant_power" });
+    }
+    if (wornItems.has("helm_of_iron_will")) {
+        verList.push({ label: "Helm of Iron Will", tooltip: "helm_of_iron_will" });
+    }
+    window.renderOctagonBadges("pnp-oct-ver", "save_ver", "Verve Save Modifiers", verList);
+
+    // Hap Save Modifiers
+    const hapList = [];
     if (activeEnchants["apotropaic"]) {
-        hapBadges += `<span class="locus-ench-tag" data-tooltip="enchant_apotropaic" style="font-size:0.6rem; padding:1px 3px; margin-top:4px;">Apotropaic</span>`;
+        hapList.push({ label: "Apotropaic", tooltip: "enchant_apotropaic" });
     }
-    const hapCard = document.getElementById("pnp-oct-hap")?.parentElement;
-    if (hapCard) {
-        let badgeDiv = hapCard.querySelector(".locus-badge-container");
-        if (!badgeDiv) {
-            badgeDiv = document.createElement("div");
-            badgeDiv.className = "locus-badge-container";
-            badgeDiv.style.display = "flex";
-            badgeDiv.style.justifyContent = "center";
-            badgeDiv.style.marginTop = "4px";
-            hapCard.appendChild(badgeDiv);
-        }
-        badgeDiv.innerHTML = hapBadges;
+    if (wornItems.has("boots_of_good_fortune")) {
+        hapList.push({ label: "Boots of Good Fortune", tooltip: "boots_of_good_fortune" });
     }
+    window.renderOctagonBadges("pnp-oct-hap", "save_hap", "Hap Save Modifiers", hapList);
 
-// Health Save Modifiers (Fortitudinous Skill Check)
-let helBadges = "";
-// Explicitly check input field for Zweihander level
-const zweiInput = document.getElementById("sk-xp-mastery-zweih-nder") || document.getElementById("sk-xp-mastery-zweihänder");
-const zweiPts = zweiInput ? (parseInt(zweiInput.value) || 0) : 0;
-const zweihanderLvl = Math.floor(zweiPts / 12); // Masteries cost 12 Exp per level
-
-if (zweihanderLvl >= 3) {
-    helBadges += `<span class="locus-ench-tag" data-tooltip="fortitudinous" style="font-size:0.6rem; padding:1px 3px; margin-top:4px;">Fortitudinous</span>`;
-}
-
-const helCard = document.getElementById("pnp-oct-hel")?.parentElement;
-if (helCard) {
-    let badgeDiv = helCard.querySelector(".locus-badge-container");
-    if (!badgeDiv) {
-        badgeDiv = document.createElement("div");
-        badgeDiv.className = "locus-badge-container";
-        badgeDiv.style.display = "flex";
-        badgeDiv.style.justifyContent = "center";
-        badgeDiv.style.marginTop = "4px";
-        helCard.appendChild(badgeDiv);
+    // DR Modifiers (Protection)
+    const drList = [];
+    if (activeEnchants["protection"]) {
+        drList.push({ label: "Protection", tooltip: "enchant_protection" });
     }
-    badgeDiv.innerHTML = helBadges;
-}
+    window.renderOctagonBadges("stat-armor-calc", "def_dr", "DR Modifiers", drList);
+
+    // Vitality & Mana Badges (Deathward Amulets)
+    const vitBadges = wornItems.has("deathward_amulet_vitality")
+        ? [{ label: "Deathward Amulet", tooltip: "deathward_amulet_vitality" }]
+        : [];
+    window.renderOctagonBadges("stat-vitality", "pool_vit", "Vitality Modifiers", vitBadges);
+
+    const manaBadges = wornItems.has("deathward_amulet_mana")
+        ? [{ label: "Deathward Amulet", tooltip: "deathward_amulet_mana" }]
+        : [];
+    window.renderOctagonBadges("stat-mana", "pool_mana", "Mana Modifiers", manaBadges);
+
+    // Initiative Badges (Charm of Quickness)
+    const initBadges = wornItems.has("charm_of_quickness")
+        ? [{ label: "Charm of Quickness", tooltip: "charm_of_quickness" }]
+        : [];
+    window.renderOctagonBadges("pnp-oct-initiative", "move_init", "Initiative Modifiers", initBadges);
+
+    // Pace Badges (Feathered Cloak of Flight, Greaves of Sonambulism, Boots, Sandals)
+    const paceBadges = [];
+    if (wornItems.has("feathered_cloak_of_flight")) {
+        paceBadges.push({ label: "Feathered Cloak of Flight", tooltip: "feathered_cloak_of_flight" });
+    }
+    if (wornItems.has("greaves_of_somnambulism")) {
+        paceBadges.push({ label: "Greaves of Somnambulism", tooltip: "greaves_of_somnambulism" });
+    }
+    if (wornItems.has("boots_of_haste")) {
+        paceBadges.push({ label: "Boots of Haste", tooltip: "boots_of_haste" });
+    }
+    if (wornItems.has("boots_of_the_strider")) {
+        paceBadges.push({ label: "Boots of the Strider", tooltip: "boots_of_the_strider" });
+    }
+    if (wornItems.has("sandals_of_waterwalking")) {
+        paceBadges.push({ label: "Sandals of Waterwalking", tooltip: "sandals_of_waterwalking" });
+    }
+    window.renderOctagonBadges("pnp-oct-pace", "move_pace", "Pace Modifiers", paceBadges);
+
+    // Belt Items Badge (Robes of the Pocket Meister)
+    const beltBadges = wornItems.has("robes_of_the_pocket_meister")
+        ? [{ label: "Robes of the Pocket Meister", tooltip: "robes_of_the_pocket_meister" }]
+        : [];
+    window.renderOctagonBadges("pnp-belt-slots-container", "belt_items", "Belt Modifiers", beltBadges);
+    const beltBadgeDiv = document.querySelector('.locus-badge-container[data-badge-group="belt_items"]');
+    if (beltBadgeDiv) {
+        beltBadgeDiv.style.maxWidth = "100%";
+        beltBadgeDiv.style.justifyContent = "flex-start";
+    }
 
     // Update active resource card statuses
     if (typeof window.updateResourceStatusDisplays === "function") {
@@ -17710,6 +18020,10 @@ if (helCard) {
     updateCreationCardTooltips();
     syncCustomSkillSlots();
     refreshCustomSkillRows();
+    if (typeof updateExtraTrainingDicePools === "function") updateExtraTrainingDicePools();
+
+    // Skills Overview Badges
+    window.updateSkillsOverviewBadges(wornItems);
 
 } // Closes calculateSheet
 
@@ -18489,12 +18803,61 @@ window.renderSpecialAbilitiesCard = function () {
         container.innerHTML = "";
         return;
     }
-    const skillKeys = (window.racialSkillsMap || {})[raceVal] || [];
+    const skillKeys = [...((window.racialSkillsMap || {})[raceVal] || [])];
+    const wornAbilities = (typeof window.getWornLociItemSet === "function") ? window.getWornLociItemSet() : new Set();
 
-    if (skillKeys.length === 0) {
-        container.innerHTML = "";   // hide entirely if no racial skills
+    if (wornAbilities.has("mask_of_the_dwarf") && !skillKeys.includes("earthray_vision")) {
+        skillKeys.push("mask_of_the_dwarf");
+    }
+    if (wornAbilities.has("mask_of_the_elf") && !skillKeys.includes("starlight_vision")) {
+        skillKeys.push("mask_of_the_elf");
+    }
+    if (wornAbilities.has("mask_of_the_oldra") && !skillKeys.includes("darkvision")) {
+        skillKeys.push("mask_of_the_oldra");
+    }
+    if (wornAbilities.has("mask_of_true_sight")) {
+        skillKeys.push("mask_of_true_sight");
+    }
+    if (wornAbilities.has("veil_of_ventriloquism")) {
+        skillKeys.push("veil_of_ventriloquism");
+    }
+
+    const castingItems = (typeof window.getEquippedCastingEnchantments === "function")
+        ? window.getEquippedCastingEnchantments()
+        : [];
+
+if (skillKeys.length === 0 && castingItems.length === 0) {
+        container.innerHTML = "";   // hide entirely if no racial or item abilities
         return;
     }
+
+    const reg = (typeof tooltipRegistry !== "undefined") ? tooltipRegistry : {};
+    const itemsReg = (typeof itemRegistry !== "undefined") ? itemRegistry : {};
+    const itemsHtml = skillKeys.map(key => {
+        const entry = reg[key];
+        const label = (entry && entry.title) ? entry.title : ((itemsReg[key] && itemsReg[key].name) ? itemsReg[key].name : key);
+        return `<li data-tooltip="${key}" style="margin-bottom: 8px; list-style-type: none; display: flex; align-items: center; gap: 8px; cursor: help;">
+                    <span style="font-size: 0.9rem; color: #2e2415; font-weight: 600;">${label}</span>
+                </li>`;
+    }).join("") + castingItems.map(c => `
+        <li data-tooltip="${c.tooltip}" style="margin-bottom: 8px; list-style-type: none; display: flex; align-items: center; gap: 6px; cursor: help;">
+            <span style="font-size: 0.9rem; color: #2e2415; font-weight: 600;">${escapeHtml(c.name)}</span>
+            <span class="locus-ench-tag" style="font-size:0.65rem; padding:1px 5px; margin:0;">${escapeHtml(c.tag)}</span>
+        </li>
+    `).join("");
+
+    container.innerHTML = `
+        <div class="aspect-card" style="border-left: 5px solid #5c1d1d; background: #f7f1e3; padding: 12px;">
+            <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px;">
+                <div style="font-weight: bold; font-size: 1rem; color: #5c1d1d;">Special Abilities</div>
+                <div style="font-size: 0.75rem; color: #7d3c1b;">${raceVal}</div>
+            </div>
+            <ul style="margin: 0; padding: 0; list-style: none;">
+                ${itemsHtml}
+            </ul>
+        </div>
+    `;
+};
 
 // ═══════════════════════════════════════════════════════════════════════════
 // RACIAL & SKILL BONUS WIRING
@@ -18665,9 +19028,6 @@ window.applySkillGrantedBonuses = function () {
         const effAspect = getEffectiveAspect(skillKey);
         if (!effAspect) return;
 
-        if (activeEnchants["athleticism"] && effAspect === "STR") {
-            bonusReg.dice[skillKey] = (bonusReg.dice[skillKey] || 0) + maxMap["athleticism"] * 2;
-        }
         if (activeEnchants["awareness"] && effAspect === "ACT") {
             bonusReg.dice[skillKey] = (bonusReg.dice[skillKey] || 0) + maxMap["awareness"] * 2;
         }
@@ -18681,6 +19041,12 @@ window.applySkillGrantedBonuses = function () {
             const attackSkills = ["arc_bows", "brutal_weapons", "common_weapons", "pugil_weapons", "shrewd_weapons"];
             if (!attackSkills.includes(skillKey)) {
                 bonusReg.dice[skillKey] = (bonusReg.dice[skillKey] || 0) + maxMap["skill"] * 2;
+            }
+        }
+        if (activeEnchants["strength"] && effAspect === "STR") {
+            const attackSkills = ["arc_bows", "brutal_weapons", "common_weapons", "pugil_weapons", "shrewd_weapons"];
+            if (!attackSkills.includes(skillKey)) {
+                bonusReg.dice[skillKey] = (bonusReg.dice[skillKey] || 0) + maxMap["strength"] * 2;
             }
         }
     });
@@ -18713,26 +19079,6 @@ window.applyAllBonuses = function () {
 };
 
     const reg = (typeof tooltipRegistry !== "undefined") ? tooltipRegistry : {};
-    const itemsHtml = skillKeys.map(key => {
-        const entry = reg[key];
-        const label = (entry && entry.title) ? entry.title : key;
-        return `<li data-tooltip="${key}" style="margin-bottom: 8px; list-style-type: none; display: flex; align-items: center; gap: 8px; cursor: help;">
-                    <span style="font-size: 0.9rem; color: #2e2415; font-weight: 600;">${label}</span>
-                </li>`;
-    }).join("");
-
-    container.innerHTML = `
-        <div class="aspect-card" style="border-left: 5px solid #5c1d1d; background: #f7f1e3; padding: 12px;">
-            <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px;">
-                <div style="font-weight: bold; font-size: 1rem; color: #5c1d1d;">Special Abilities</div>
-                <div style="font-size: 0.75rem; color: #7d3c1b;">${raceVal}</div>
-            </div>
-            <ul style="margin: 0; padding: 0; list-style: none;">
-                ${itemsHtml}
-            </ul>
-        </div>
-    `;
-};
 
 /**
  * Mastery Talent Automation Controller
@@ -20844,17 +21190,7 @@ function formatTextContent(text) {
                 }
             }
         }
-        if (lookupKey && typeof window.skillBonusRegistry === "object") {
-            const bd = parseInt(window.skillBonusRegistry.dice?.[lookupKey])   || 0;
-            const bx = parseInt(window.skillBonusRegistry.damage?.[lookupKey]) || 0;
-            if (bd > 0 || bx > 0) {
-                const bits = [];
-                if (bd > 0) bits.push(`<span style="color:#7d3c1b">+${bd}d dice</span>`);
-                if (bx > 0) bits.push(`<span style="color:#7d3c1b">+${bx} damage</span>`);
-                parts.push(`<span class="tcs-extra"><strong>Active Bonuses:</strong>${bits.join(", ")}</span>`);
-            }
-        }
-        return parts.join("");
+       return parts.join("");
     }
 
     function renderComposite(entry, ownKey) {
@@ -20865,16 +21201,6 @@ function formatTextContent(text) {
             parts.push(`<span class="tcs-meta"><strong>Action Type:</strong> ${escapeHtml(actionType)}</span>`);
         }
 
-        if (ownKey && typeof window.skillBonusRegistry === "object") {
-            const bd = parseInt(window.skillBonusRegistry.dice?.[ownKey])   || 0;
-            const bx = parseInt(window.skillBonusRegistry.damage?.[ownKey]) || 0;
-            if (bd > 0 || bx > 0) {
-                const bits = [];
-                if (bd > 0) bits.push(`<span style="color:#7d3c1b">+${bd}d dice</span>`);
-                if (bx > 0) bits.push(`<span style="color:#7d3c1b">+${bx} damage</span>`);
-                parts.push(`<span class="tcs-summary"><strong>Active Bonuses:</strong> ${bits.join(", ")}</span>`);
-            }
-        }
         if (entry.summary) {
             parts.push(`<span class="tcs-desc">${formatTextContent(entry.summary)}</span>`);
         }
@@ -21896,10 +22222,28 @@ const offenseLabelsMap = {
     if (activeEnchants["abjure_light"]) defenses.push("Light resistance");
     if (activeEnchants["abjure_lightning"]) defenses.push("Lightning resistance");
     if (activeEnchants["abjure_thunder"]) defenses.push("Thunder resistance");
-    if (activeEnchants["donning"]) defenses.push("Donning");
-    if (activeEnchants["unbreaking"]) defenses.push("Unbreaking");
 
     if (activeEnchants["powered_blade"]) attacks.push("Powered Blade");
+
+    const castingItems = (typeof window.getEquippedCastingEnchantments === "function")
+        ? window.getEquippedCastingEnchantments()
+        : [];
+    castingItems.forEach(c => {
+        defenses.push(c);
+        attacks.push(c);
+    });
+
+    const wornItems = (typeof window.getWornLociItemSet === "function") ? window.getWornLociItemSet() : new Set();
+    if (wornItems.has("pendant_of_opalescent_immunity")) defenses.push("Pendant of Opalescent Immunity");
+    if (wornItems.has("cloak_of_invisibility")) defenses.push("Cloak of Invisibility");
+    if (wornItems.has("cloak_of_vanishing")) defenses.push("Cloak of Vanishing");
+    if (wornItems.has("greaves_of_the_juggernaut")) defenses.push("Greaves of the Juggernaut");
+    if (wornItems.has("mask_of_fresh_air")) defenses.push("Mask of Fresh Air");
+    if (wornItems.has("bracers_of_deflection")) defenses.push("Bracers of Deflection");
+    if (wornItems.has("girdle_of_fortitude")) defenses.push("Girdle of Fortitude");
+    if (wornItems.has("ring_of_the_cat")) defenses.push("Ring of the Cat");
+
+    if (wornItems.has("gloves_of_the_whirlwind")) attacks.push("Gloves of the Whirlwind");
 
     // --- Dynamic Natural Attacks Generation & Worn Modifiers ---
     let naturalKeys = ["punch", "kick"];
@@ -21930,16 +22274,29 @@ const offenseLabelsMap = {
     // Scan Rings and Amulets specifically for properties that modify natural attacks only
     const loci = characterChoicesState.wornLoci || {};
     const naturalSlots = ["ring-1", "ring-2", "neck"];
-    const maxMap = characterChoicesState.activeWornEnchantments || {};
 
-    let painfulBonus = (maxMap["painful"] || 0) * 3;
+    const getMaxNaturalEnchant = (enchId) => {
+        let maxCount = 0;
+        naturalSlots.forEach(slotKey => {
+            const slot = loci[slotKey];
+            if (!slot) return;
+            let count = 0;
+            if (slot.enchant1 === enchId) count++;
+            if (slot.enchant2 === enchId) count++;
+            if (slot.isDraconic && slot.enchant3 === enchId) count++;
+            if (count > maxCount) maxCount = count;
+        });
+        return maxCount;
+    };
+
+    let painfulBonus = getMaxNaturalEnchant("painful") * 3;
     let deadlyActive = false;
-    let surestrikeBonus = (maxMap["surestrike"] || 0) * 1;
+    let surestrikeBonus = getMaxNaturalEnchant("surestrike") * 1;
     
     let activeNaturalVirtues = [];
     const jewelryEnchantsToCheck = [
-        "flaming", "freezing", "sapping", "shining", "sounding", 
-        "static", "returning", "inexhaustible", "powered_blade"
+        "flaming", "freezing", "painful", "sapping", "shining", "sounding", 
+        "static", "surestrike", "inexhaustible", "powered_blade"
     ];
 
     naturalSlots.forEach(slotKey => {
@@ -22424,6 +22781,9 @@ const deificBoonLevel = getLvl("mastery-deific-boon");
 // --- 3. RENDER WRITEOUTS TO DOM WITH TOOLTIP KEY CLEANUP ---
     const buildWriteInHtml = (itemsList) => {
         return itemsList.map(item => {
+            if (item && typeof item === "object") {
+                return `<div style="font-weight: 600; font-size: 0.8rem; padding: 4px 0; cursor: help;" data-tooltip="${item.tooltip}">${escapeHtml(item.name)} <span class="locus-ench-tag" data-tooltip="${item.tooltip}" style="font-size:0.6rem; padding:1px 4px; margin-left:6px; display:inline-block; vertical-align:middle; line-height:1.2;">${escapeHtml(item.tag)}</span></div>`;
+            }
             let cleanKey = item.toLowerCase()
                 .replace(/\[[^\]]+\]/g, "") // Strip custom markup brackets
                 .replace(/\s*\([^)]+\)/g, "") // Strip brackets (e.g. " (Spell)" -> "")
