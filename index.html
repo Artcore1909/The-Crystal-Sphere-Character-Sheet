@@ -919,6 +919,11 @@ body:is(.theme-aizenfestung, .theme-bel-agor, .theme-bel-inaba, .theme-cordiller
         border-color: var(--theme-border) !important;
     }
 
+& #active-unlocked-skills-column .aspect-card > div:first-child > div[style*="background"] {
+        background-color: transparent !important;
+        padding-right: 0 !important;
+    }
+
     & span[style*="background"],
     & div[style*="background: #eae6df"] {
         background-color: var(--t-bg-input) !important;
@@ -4494,7 +4499,7 @@ details[open] #skills-collapsed-summary {
 </tr>
 <tr>
 <td><strong>Untrained</strong></td>
-<td>You can attempt all non-cast skills without training; however, untrained rolls cannot be modified and may suffer Disadvantage.</td>
+<td>You can attempt all non-cast skills without training; however, untrained rolls may suffer Disadvantage and cannot be otherwise modified.</td>
 </tr>
 <tr>
 <td><strong>Proficient</strong></td>
