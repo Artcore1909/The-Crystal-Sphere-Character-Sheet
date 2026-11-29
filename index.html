@@ -429,6 +429,29 @@ body.theme-great-slough {
     --theme-shadow-btn: 0 1px 3px rgba(4, 8, 7, 0.55);
 }
 
+/* --- Hidden Vale Theme --- */
+body.theme-hidden-vale {
+    --theme-bg-image: url("images/HiddenValebg.png");
+    --theme-bg-deep: #0b1210;
+    --theme-bg-base: #111c19;
+    --theme-bg-card: #182622;
+    --theme-bg-elevated: #20312c;
+    --theme-bg-panel-nested: #14201c;
+    --theme-bg-input: #0d1513;
+    --theme-bg-hover: #283d37;
+    --theme-bg-th: #1c2c27;
+    --theme-th-text: #eab86c;
+    --theme-bg-footer: rgba(17, 28, 25, 0.92);
+    --theme-border: #7a6644;
+    --theme-text: #edf2ef;
+    --theme-text-muted: #9cb0a8;
+    --theme-accent: #f0a146;
+    --theme-row-even: rgba(94, 178, 152, 0.055);
+    --theme-row-hover: rgba(240, 161, 70, 0.14);
+    --theme-shadow-card: 0 4px 8px -1px rgba(5, 10, 8, 0.72), 0 2px 4px -1px rgba(240, 161, 70, 0.14);
+    --theme-shadow-btn: 0 1px 3px rgba(5, 10, 8, 0.65);
+}
+
 /* --- Kassan Theme --- */
 body.theme-kassan {
     --theme-bg-image: url("images/Kassanbg.png");
@@ -694,7 +717,7 @@ body.theme-sculpted-darkness {
 /* =========================================================================
    2. SHARED DEFAULTS (Zero specificity so palettes always win)
    ========================================================================= */
-body:where(.theme-aizenfestung, .theme-barrowlands, .theme-cosmic, .theme-crystalline, .theme-forest, .theme-frosinlands, .theme-gloaming, .theme-great-slough, .theme-kassan, .theme-lost-kingdom, .theme-magmatic, .theme-orkipelago, .theme-sculpted-darkness) {
+body:where(.theme-aizenfestung, .theme-barrowlands, .theme-cosmic, .theme-crystalline, .theme-forest, .theme-frosinlands, .theme-gloaming, .theme-great-slough, .theme-hidden-vale, .theme-kassan, .theme-lost-kingdom, .theme-magmatic, .theme-orkipelago, .theme-sculpted-darkness) {
     color-scheme: dark;
     --theme-bg-elevated: var(--theme-bg-card);
     --theme-bg-image: none;
@@ -721,7 +744,7 @@ body:where(.theme-aizenfestung, .theme-barrowlands, .theme-cosmic, .theme-crysta
 /* =========================================================================
    3. SHARED THEME ENGINE
    ========================================================================= */
-body:is(.theme-aizenfestung, .theme-barrowlands, .theme-bel-agor, .theme-bel-inaba, .theme-cordillera, .theme-cosmic, .theme-crystalline, .theme-fey-hegemony, .theme-desolation, .theme-forest, .theme-frosinlands, .theme-gloaming, .theme-great-slough, .theme-kassan, .theme-lost-kingdom, .theme-magmatic, .theme-medina, .theme-orkipelago, .theme-overworld, .theme-paladinic, .theme-rose-gold, .theme-sculpted-darkness) {
+body:is(.theme-aizenfestung, .theme-barrowlands, .theme-bel-agor, .theme-bel-inaba, .theme-cordillera, .theme-cosmic, .theme-crystalline, .theme-fey-hegemony, .theme-desolation, .theme-forest, .theme-frosinlands, .theme-gloaming, .theme-great-slough, .theme-hidden-vale, .theme-kassan, .theme-lost-kingdom, .theme-magmatic, .theme-medina, .theme-orkipelago, .theme-overworld, .theme-paladinic, .theme-rose-gold, .theme-sculpted-darkness) {
     --primary-red: var(--theme-border);
     --border-light: var(--theme-border);
     --border-warm: var(--theme-border);
@@ -3395,6 +3418,7 @@ details[open] #skills-collapsed-summary {
                 <option value="frosinlands">Frosinlands</option>
                 <option value="gloaming">Gloaming</option>
                 <option value="great-slough">Great Slough</option>
+                <option value="hidden-vale">Hidden Vale</option>
                 <option value="kassan">Kassan</option>
                 <option value="lost-kingdom">Lost Kingdom</option>
                 <option value="magmatic">Magmatic</option>
@@ -31187,7 +31211,7 @@ document.addEventListener("click", (e) => {
 
 function switchTheme(themeName) {
     // 1. Remove all possible theme classes
-    document.body.classList.remove('theme-aizenfestung', 'theme-barrowlands', 'theme-bel-agor', 'theme-bel-inaba', 'theme-cordillera', 'theme-cosmic', 'theme-crystalline', 'theme-fey-hegemony', 'theme-desolation', 'theme-forest', 'theme-frosinlands', 'theme-gloaming', 'theme-great-slough', 'theme-lost-kingdom', 'theme-magmatic', 'theme-medina', 'theme-kassan', 'theme-orkipelago', 'theme-overworld', 'theme-paladinic', 'theme-rose-gold', 'theme-sculpted-darkness');
+    document.body.classList.remove('theme-aizenfestung', 'theme-barrowlands', 'theme-bel-agor', 'theme-bel-inaba', 'theme-cordillera', 'theme-cosmic', 'theme-crystalline', 'theme-fey-hegemony', 'theme-desolation', 'theme-forest', 'theme-frosinlands', 'theme-gloaming', 'theme-great-slough', 'theme-lost-kingdom', 'theme-magmatic', 'theme-medina', 'theme-hidden-vale', 'theme-kassan', 'theme-orkipelago', 'theme-overworld', 'theme-paladinic', 'theme-rose-gold', 'theme-sculpted-darkness');
     
     // 2. Add the selected theme class if it's not the default
     if (themeName && themeName !== 'default') {
