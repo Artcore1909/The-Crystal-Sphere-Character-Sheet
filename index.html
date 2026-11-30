@@ -6146,15 +6146,15 @@ details[open] #skills-collapsed-summary {
     <div class="inventory-columns-grid">
         <div class="inventory-column-card">
             <div class="inventory-column-title">On Person</div>
-            <textarea class="inventory-textarea" placeholder="List items carried directly on person..."></textarea>
+            <textarea class="inventory-textarea" placeholder="List items carried directly on your person..."></textarea>
             <div class="laria-input-group">
                 <label>Laria (£)</label>
                 <input type="number" class="laria-input" value="0" min="0">
             </div>
         </div>
         <div class="inventory-column-card">
-            <div class="inventory-column-title">Backpack/Bag</div>
-            <textarea class="inventory-textarea" placeholder="List items kept in backpack/bag..."></textarea>
+            <div class="inventory-column-title">Backpack</div>
+            <textarea class="inventory-textarea" placeholder="List items kept in your backpack..."></textarea>
             <div class="laria-input-group">
                 <label>Laria (£)</label>
                 <input type="number" class="laria-input" value="0" min="0">
@@ -6162,7 +6162,7 @@ details[open] #skills-collapsed-summary {
         </div>
         <div class="inventory-column-card">
             <div class="inventory-column-title">Cart</div>
-            <textarea class="inventory-textarea" placeholder="List items stored on a cart..."></textarea>
+            <textarea class="inventory-textarea" placeholder="List items stored on your cart..."></textarea>
             <div class="laria-input-group">
                 <label>Laria (£)</label>
                 <input type="number" class="laria-input" value="0" min="0">
@@ -7860,7 +7860,7 @@ const itemRegistry = {
     // ── AMMO ────────────────────────────────────────────────────────────
     "arrows": {
         name: "Arrows",
-        type: "gear",
+        type: "munitions",
         modTags: ["arrow", "ammo", "metal_weapon"],
         itemSlot: "Belt",
         cost: 6,
@@ -7868,7 +7868,7 @@ const itemRegistry = {
     },
     "bolts": {
         name: "Bolts",
-        type: "gear",
+        type: "munitions",
         modTags: ["bolt", "ammo", "metal_weapon"],
         itemSlot: "Belt",
         cost: 6,
@@ -7876,7 +7876,7 @@ const itemRegistry = {
     },
     "bullets": {
         name: "Bullets",
-        type: "gear",
+        type: "munitions",
         modTags: ["bullet", "ammo", "metal_weapon"],
         itemSlot: "Belt",
         cost: 6,
@@ -7884,7 +7884,7 @@ const itemRegistry = {
     },
     "handgonne_powder": {
         name: "Handgonne Powder",
-        type: "gear",
+        type: "munitions",
         modTags: ["powder"],
         itemSlot: "Belt",
         cost: 720,
@@ -7893,7 +7893,7 @@ const itemRegistry = {
     },
     "long_darts": {
         name: "Long Darts",
-        type: "gear",
+        type: "munitions",
         modTags: ["long_dart", "ammo", "wood_weapon"],
         itemSlot: "Belt",
         cost: 6,
@@ -8463,9 +8463,9 @@ const itemRegistry = {
     },
 
     // ── GEAR ─────────────────────────────────────────────────────────────
-    "alchemist_fire": {
+"alchemist_fire": {
         name: "Alchemist Fire",
-        type: "gear",
+        type: "munitions",
         itemSlot: "Belt",
         range: "Thrice your Strength hexes",
         cost: 360,
@@ -8474,7 +8474,7 @@ const itemRegistry = {
     },
     "alicorn": {
         name: "Alicorn",
-        type: "gear",
+        type: "arcana",
         itemSlot: "Belt",
         cost: 1440,
         rarity: 5,
@@ -8482,7 +8482,7 @@ const itemRegistry = {
     },
     "beartrap": {
         name: "Beartrap",
-        type: "gear",
+        type: "adventuring_gear",
         itemSlot: "Cart",
         cost: 36,
         rarity: 1,
@@ -8490,7 +8490,7 @@ const itemRegistry = {
     },
     "enchanted_purse": {
         name: "Enchanted Purse",
-        type: "gear",
+        type: "wondrous_gear",
         itemSlot: "Purse",
         cost: 3000,
         rarity: 3,
@@ -8498,7 +8498,7 @@ const itemRegistry = {
     },
     "elemental_essence_air": {
         name: "Elemental Essence: Air",
-        type: "gear",
+        type: "arcana",
         itemSlot: "Belt",
         cost: 36,
         rarity: 3,
@@ -8506,7 +8506,7 @@ const itemRegistry = {
     },
     "elemental_essence_clay": {
         name: "Elemental Essence: Clay",
-        type: "gear",
+        type: "arcana",
         itemSlot: "Belt",
         cost: 36,
         rarity: 3,
@@ -8514,7 +8514,7 @@ const itemRegistry = {
     },
     "elemental_essence_dirt": {
         name: "Elemental Essence: Dirt",
-        type: "gear",
+        type: "arcana",
         itemSlot: "Belt",
         cost: 36,
         rarity: 3,
@@ -8522,7 +8522,7 @@ const itemRegistry = {
     },
     "elemental_essence_fog": {
         name: "Elemental Essence: Fog",
-        type: "gear",
+        type: "arcana",
         itemSlot: "Belt",
         cost: 36,
         rarity: 3,
@@ -8530,7 +8530,7 @@ const itemRegistry = {
     },
     "elemental_essence_magma": {
         name: "Elemental Essence: Magma",
-        type: "gear",
+        type: "arcana",
         itemSlot: "Belt",
         cost: 36,
         rarity: 3,
@@ -8538,7 +8538,7 @@ const itemRegistry = {
     },
     "elemental_essence_mud": {
         name: "Elemental Essence: Mud",
-        type: "gear",
+        type: "arcana",
         itemSlot: "Belt",
         cost: 36,
         rarity: 3,
@@ -8546,7 +8546,7 @@ const itemRegistry = {
     },
     "elemental_essence_sand": {
         name: "Elemental Essence: Sand",
-        type: "gear",
+        type: "arcana",
         itemSlot: "Belt",
         cost: 6,
         rarity: 3,
@@ -8554,7 +8554,7 @@ const itemRegistry = {
     },
     "elemental_essence_smoke": {
         name: "Elemental Essence: Smoke",
-        type: "gear",
+        type: "arcana",
         itemSlot: "Belt",
         cost: 6,
         rarity: 3,
@@ -8562,7 +8562,7 @@ const itemRegistry = {
     },
     "elemental_essence_stone": {
         name: "Elemental Essence: Stone",
-        type: "gear",
+        type: "arcana",
         itemSlot: "Belt",
         cost: 6,
         rarity: 3,
@@ -8570,7 +8570,7 @@ const itemRegistry = {
     },
     "elemental_essence_water": {
         name: "Elemental Essence: Water",
-        type: "gear",
+        type: "arcana",
         itemSlot: "Belt",
         cost: 6,
         rarity: 3,
@@ -8578,7 +8578,7 @@ const itemRegistry = {
     },
     "leaded_chest": {
         name: "Leaded Chest",
-        type: "gear",
+        type: "adventuring_gear",
         itemSlot: "Cart",
         cost: 360,
         rarity: 3,
@@ -8586,7 +8586,7 @@ const itemRegistry = {
     },
     "manastone_i": {
         name: "Manastone I",
-        type: "gear",
+        type: "arcana",
         itemSlot: "Belt",
         cost: 36,
         rarity: 1,
@@ -8594,7 +8594,7 @@ const itemRegistry = {
     },
     "manastone_ii": {
         name: "Manastone II",
-        type: "gear",
+        type: "arcana",
         itemSlot: "Belt",
         cost: 72,
         rarity: 2,
@@ -8602,7 +8602,7 @@ const itemRegistry = {
     },
     "manastone_iii": {
         name: "Manastone III",
-        type: "gear",
+        type: "arcana",
         itemSlot: "Belt",
         cost: 144,
         rarity: 3,
@@ -8610,7 +8610,7 @@ const itemRegistry = {
     },
     "manastone_iv": {
         name: "Manastone IV",
-        type: "gear",
+        type: "arcana",
         itemSlot: "Belt",
         cost: 288,
         rarity: 4,
@@ -8618,7 +8618,7 @@ const itemRegistry = {
     },
     "phoenix_plume": {
         name: "Phoenix Plume",
-        type: "gear",
+        type: "arcana",
         itemSlot: "Belt",
         cost: 6000,
         rarity: 5,
@@ -8626,7 +8626,7 @@ const itemRegistry = {
     },
     "preservator": {
         name: "Preservator",
-        type: "gear",
+        type: "wondrous_gear",
         itemSlot: "Cart",
         cost: 360,
         rarity: 3,
@@ -8634,7 +8634,7 @@ const itemRegistry = {
     },
     "quiver_inexhaustible": {
         name: "Quiver, Inexhaustible",
-        type: "gear",
+        type: "wondrous_gear",
         itemSlot: "Belt",
         cost: 2000,
         rarity: 3,
@@ -8642,7 +8642,7 @@ const itemRegistry = {
     },
     "ritual_stones": {
         name: "Ritual Stones",
-        type: "gear",
+        type: "arcana",
         itemSlot: "Cart",
         cost: 36,
         rarity: 1,
@@ -8650,7 +8650,7 @@ const itemRegistry = {
     },
     "soulstone": {
         name: "Soulstone",
-        type: "gear",
+        type: "arcana",
         itemSlot: "Belt",
         cost: 120,
         rarity: 3,
@@ -8658,7 +8658,7 @@ const itemRegistry = {
     },
     "boots_of_haste": {
         name: "Boots of Haste",
-        type: "gear",
+        type: "worn_enchantments",
         itemSlot: "Footwear",
         cost: 6000,
         rarity: 3,
@@ -8666,7 +8666,7 @@ const itemRegistry = {
     },
     "charm_of_quickness": {
         name: "Charm of Quickness",
-        type: "gear",
+        type: "worn_enchantments",
         itemSlot: "Charm",
         cost: 2000,
         rarity: 3,
@@ -8674,7 +8674,7 @@ const itemRegistry = {
     },
     "cloak_of_comfort": {
         name: "Cloak of Comfort",
-        type: "gear",
+        type: "worn_enchantments",
         itemSlot: "Cloak",
         cost: 1000,
         rarity: 3,
@@ -8682,7 +8682,7 @@ const itemRegistry = {
     },
     "cloak_of_invisibility": {
         name: "Cloak of Invisibility",
-        type: "gear",
+        type: "worn_enchantments",
         itemSlot: "Cloak",
         cost: 2000,
         rarity: 3,
@@ -8690,7 +8690,7 @@ const itemRegistry = {
     },
     "gloves_of_the_whirlwind": {
         name: "Gloves of the Whirlwind",
-        type: "gear",
+        type: "worn_enchantments",
         itemSlot: "Gloves",
         cost: 6000,
         rarity: 3,
@@ -8698,7 +8698,7 @@ const itemRegistry = {
     },
     "greaves_of_athleticism": {
         name: "Greaves of Athleticism",
-        type: "gear",
+        type: "worn_enchantments",
         itemSlot: "Greaves",
         cost: 4000,
         rarity: 3,
@@ -8706,7 +8706,7 @@ const itemRegistry = {
     },
     "mask_of_fresh_air": {
         name: "Mask of Fresh Air",
-        type: "gear",
+        type: "worn_enchantments",
         itemSlot: "Mask",
         cost: 3000,
         rarity: 3,
@@ -8714,7 +8714,7 @@ const itemRegistry = {
     },
     "mask_of_impersonation": {
         name: "Mask of Impersonation",
-        type: "gear",
+        type: "worn_enchantments",
         itemSlot: "Mask",
         cost: 3000,
         rarity: 3,
@@ -8722,7 +8722,7 @@ const itemRegistry = {
     },
     "mask_of_the_dwarf": {
         name: "Mask of the Dwarf",
-        type: "gear",
+        type: "worn_enchantments",
         itemSlot: "Mask",
         cost: 3000,
         rarity: 3,
@@ -8730,7 +8730,7 @@ const itemRegistry = {
     },
     "mask_of_the_elf": {
         name: "Mask of the Elf",
-        type: "gear",
+        type: "worn_enchantments",
         itemSlot: "Mask",
         cost: 3000,
         rarity: 3,
@@ -8738,7 +8738,7 @@ const itemRegistry = {
     },
     "mask_of_the_oldra": {
         name: "Mask of the Oldra",
-        type: "gear",
+        type: "worn_enchantments",
         itemSlot: "Mask",
         cost: 3000,
         rarity: 3,
@@ -8746,7 +8746,7 @@ const itemRegistry = {
     },
     "mask_of_true_sight": {
         name: "Mask of True Sight",
-        type: "gear",
+        type: "worn_enchantments",
         itemSlot: "Mask",
         cost: 3000,
         rarity: 3,
@@ -8754,7 +8754,7 @@ const itemRegistry = {
     },
     "ring_of_the_cat": {
         name: "Ring of the Cat",
-        type: "gear",
+        type: "worn_enchantments",
         itemSlot: "Ring",
         cost: 3000,
         rarity: 3,
@@ -8762,7 +8762,7 @@ const itemRegistry = {
     },
     "bracers_of_deflection": {
         name: "Bracers of Deflection",
-        type: "gear",
+        type: "worn_enchantments",
         itemSlot: "Bracers",
         cost: 4000,
         rarity: 3,
@@ -8770,7 +8770,7 @@ const itemRegistry = {
     },
     "shackles_of_imprisonment": {
         name: "Shackles of Imprisonment",
-        type: "gear",
+        type: "worn_enchantments",
         itemSlot: "Bracers",
         cost: 5000,
         rarity: 4,
@@ -8778,7 +8778,7 @@ const itemRegistry = {
     },
     "gloves_of_amanuensis": {
         name: "Gloves of Amanuensis",
-        type: "gear",
+        type: "worn_enchantments",
         itemSlot: "Gloves",
         cost: 2000,
         rarity: 3,
@@ -8786,7 +8786,7 @@ const itemRegistry = {
     },
     "sandals_of_waterwalking": {
         name: "Sandals of Waterwalking",
-        type: "gear",
+        type: "worn_enchantments",
         itemSlot: "Footwear",
         cost: 3000,
         rarity: 3,
@@ -8794,7 +8794,7 @@ const itemRegistry = {
     },
     "greaves_of_somnambulism": {
         name: "Greaves of Somnambulism",
-        type: "gear",
+        type: "worn_enchantments",
         itemSlot: "Greaves",
         cost: 3000,
         rarity: 3,
@@ -8802,7 +8802,7 @@ const itemRegistry = {
     },
     "gloves_of_driving": {
         name: "Gloves of Driving",
-        type: "gear",
+        type: "worn_enchantments",
         itemSlot: "Gloves",
         cost: 2500,
         rarity: 3,
@@ -8810,7 +8810,7 @@ const itemRegistry = {
     },
     "helm_of_understanding": {
         name: "Helm of Understanding",
-        type: "gear",
+        type: "worn_enchantments",
         itemSlot: "Helmet",
         cost: 3000,
         rarity: 3,
@@ -8818,7 +8818,7 @@ const itemRegistry = {
     },
     "spectacles_of_understanding": {
         name: "Spectacles of Understanding",
-        type: "gear",
+        type: "worn_enchantments",
         itemSlot: "Mask",
         cost: 3000,
         rarity: 3,
@@ -8826,7 +8826,7 @@ const itemRegistry = {
     },
     "collar_of_tongues": {
         name: "Collar of Tongues",
-        type: "gear",
+        type: "worn_enchantments",
         itemSlot: "Amulet",
         cost: 3000,
         rarity: 3,
@@ -8834,7 +8834,7 @@ const itemRegistry = {
     },
     "charm_of_attraction": {
         name: "Charm of Attraction",
-        type: "gear",
+        type: "worn_enchantments",
         itemSlot: "Charm",
         cost: 2000,
         rarity: 3,
@@ -8842,7 +8842,7 @@ const itemRegistry = {
     },
     "helm_of_iron_will": {
         name: "Helm of Iron Will",
-        type: "gear",
+        type: "worn_enchantments",
         itemSlot: "Helmet",
         cost: 6000,
         rarity: 4,
@@ -8850,7 +8850,7 @@ const itemRegistry = {
     },
     "veil_of_ventriloquism": {
         name: "Veil of Ventriloquism",
-        type: "gear",
+        type: "worn_enchantments",
         itemSlot: "Mask",
         cost: 2000,
         rarity: 3,
@@ -8858,7 +8858,7 @@ const itemRegistry = {
     },
     "fey_cloak": {
         name: "Fey Cloak",
-        type: "gear",
+        type: "worn_enchantments",
         itemSlot: "Cloak",
         cost: 3000,
         rarity: 3,
@@ -8866,7 +8866,7 @@ const itemRegistry = {
     },
     "robes_of_the_pocket_meister": {
         name: "Robes of the Pocket Meister",
-        type: "gear",
+        type: "worn_enchantments",
         itemSlot: "Torso",
         cost: 4000,
         rarity: 3,
@@ -8874,7 +8874,7 @@ const itemRegistry = {
     },
     "cloak_of_the_street_urchin": {
         name: "Cloak of the Street Urchin",
-        type: "gear",
+        type: "worn_enchantments",
         itemSlot: "Cloak",
         cost: 3000,
         rarity: 3,
@@ -8882,7 +8882,7 @@ const itemRegistry = {
     },
     "cloak_of_vanishing": {
         name: "Cloak of Vanishing",
-        type: "gear",
+        type: "worn_enchantments",
         itemSlot: "Cloak",
         cost: 5000,
         rarity: 3,
@@ -8890,7 +8890,7 @@ const itemRegistry = {
     },
     "feathered_cloak_of_flight": {
         name: "Feathered Cloak of Flight",
-        type: "gear",
+        type: "worn_enchantments",
         itemSlot: "Cloak",
         cost: 8000,
         rarity: 4,
@@ -8898,7 +8898,7 @@ const itemRegistry = {
     },
     "gloves_of_the_locksmith": {
         name: "Gloves of the Locksmith",
-        type: "gear",
+        type: "worn_enchantments",
         itemSlot: "Gloves",
         cost: 3000,
         rarity: 3,
@@ -8906,7 +8906,7 @@ const itemRegistry = {
     },
     "gloves_of_the_trapsmith": {
         name: "Gloves of the Trapsmith",
-        type: "gear",
+        type: "worn_enchantments",
         itemSlot: "Gloves",
         cost: 3000,
         rarity: 3,
@@ -8914,7 +8914,7 @@ const itemRegistry = {
     },
     "greaves_of_the_juggernaut": {
         name: "Greaves of the Juggernaut",
-        type: "gear",
+        type: "worn_enchantments",
         itemSlot: "Greaves",
         cost: 5000,
         rarity: 3,
@@ -8922,7 +8922,7 @@ const itemRegistry = {
     },
     "boots_of_the_strider": {
         name: "Boots of the Strider",
-        type: "gear",
+        type: "worn_enchantments",
         itemSlot: "Footwear",
         cost: 4000,
         rarity: 3,
@@ -8930,7 +8930,7 @@ const itemRegistry = {
     },
     "boots_of_good_fortune": {
         name: "Boots of Good Fortune",
-        type: "gear",
+        type: "worn_enchantments",
         itemSlot: "Footwear",
         cost: 2500,
         rarity: 3,
@@ -8938,7 +8938,7 @@ const itemRegistry = {
     },
     "charm_of_the_hearth": {
         name: "Charm of the Hearth",
-        type: "gear",
+        type: "worn_enchantments",
         itemSlot: "Charm",
         cost: 2000,
         rarity: 3,
@@ -8946,7 +8946,7 @@ const itemRegistry = {
     },
     "fons_lucas": {
         name: "Fons Lucas",
-        type: "gear",
+        type: "worn_enchantments",
         itemSlot: "Ring",
         cost: 1500,
         rarity: 2,
@@ -8954,7 +8954,7 @@ const itemRegistry = {
     },
     "ring_of_sustenance": {
         name: "Ring of Sustenance",
-        type: "gear",
+        type: "worn_enchantments",
         itemSlot: "Ring",
         cost: 3000,
         rarity: 3,
@@ -8962,7 +8962,7 @@ const itemRegistry = {
     },
     "ring_of_reach_i": {
         name: "Ring of Reach I",
-        type: "gear",
+        type: "worn_enchantments",
         itemSlot: "Ring",
         cost: 1000,
         rarity: 2,
@@ -8970,7 +8970,7 @@ const itemRegistry = {
     },
     "ring_of_reach_ii": {
         name: "Ring of Reach II",
-        type: "gear",
+        type: "worn_enchantments",
         itemSlot: "Ring",
         cost: 2000,
         rarity: 2,
@@ -8978,7 +8978,7 @@ const itemRegistry = {
     },
     "ring_of_reach_iii": {
         name: "Ring of Reach III",
-        type: "gear",
+        type: "worn_enchantments",
         itemSlot: "Ring",
         cost: 3000,
         rarity: 3,
@@ -8986,7 +8986,7 @@ const itemRegistry = {
     },
     "ring_of_reach_iv": {
         name: "Ring of Reach IV",
-        type: "gear",
+        type: "worn_enchantments",
         itemSlot: "Ring",
         cost: 4000,
         rarity: 3,
@@ -8994,7 +8994,7 @@ const itemRegistry = {
     },
     "ring_of_reach_v": {
         name: "Ring of Reach V",
-        type: "gear",
+        type: "worn_enchantments",
         itemSlot: "Ring",
         cost: 5000,
         rarity: 4,
@@ -9002,7 +9002,7 @@ const itemRegistry = {
     },
     "ring_of_reach_vi": {
         name: "Ring of Reach VI",
-        type: "gear",
+        type: "worn_enchantments",
         itemSlot: "Ring",
         cost: 6000,
         rarity: 4,
@@ -9010,7 +9010,7 @@ const itemRegistry = {
     },
     "helm_of_intuition": {
         name: "Helm of Intuition",
-        type: "gear",
+        type: "worn_enchantments",
         itemSlot: "Helmet",
         cost: 4000,
         rarity: 3,
@@ -9018,7 +9018,7 @@ const itemRegistry = {
     },
     "deathward_amulet_vitality": {
         name: "Deathward Amulet [Vitality]",
-        type: "gear",
+        type: "worn_enchantments",
         itemSlot: "Amulet",
         cost: 5000,
         rarity: 4,
@@ -9026,7 +9026,7 @@ const itemRegistry = {
     },
     "deathward_amulet_mana": {
         name: "Deathward Amulet [Mana]",
-        type: "gear",
+        type: "worn_enchantments",
         itemSlot: "Amulet",
         cost: 5000,
         rarity: 4,
@@ -9034,7 +9034,7 @@ const itemRegistry = {
     },
     "girdle_of_fortitude": {
         name: "Girdle of Fortitude",
-        type: "gear",
+        type: "worn_enchantments",
         itemSlot: "Girdle",
         cost: 4000,
         rarity: 3,
@@ -9042,7 +9042,7 @@ const itemRegistry = {
     },
     "purse_of_liquification": {
         name: "Purse of Liquification",
-        type: "gear",
+        type: "wondrous_gear",
         itemSlot: "Purse",
         cost: 5000,
         rarity: 3,
@@ -9050,7 +9050,7 @@ const itemRegistry = {
     },
     "purse_of_need": {
         name: "Purse of Need",
-        type: "gear",
+        type: "wondrous_gear",
         itemSlot: "Purse",
         cost: 6000,
         rarity: 4,
@@ -9058,11 +9058,394 @@ const itemRegistry = {
     },
     "pendant_of_opalescent_immunity": {
         name: "Pendant of Opalescent Immunity",
-        type: "gear",
+        type: "worn_enchantments",
         itemSlot: "Amulet",
         cost: 8000,
         rarity: 4,
         description: "When commanded, this pendant will absorb all damage of a particular kind for six Mana per Pulse. When commanded a second time, the pendant will release the attack in whichever direction the bearer aims it."
+    },
+
+    // ── Adventuring Gear ─────────────────────────────────────────────────────────────
+// --- Light & Fire ---
+    "torch": {
+        name: "Torch",
+        type: "adventuring_gear",
+        itemSlot: "Light",
+        cost: 1,
+        rarity: 1,
+        description: "A pitch-soaked wooden brand that burns brightly for roughly one hour, shedding light and serving as an improvised flame source."
+    },
+    "lantern_hooded": {
+        name: "Hooded Lantern",
+        type: "adventuring_gear",
+        itemSlot: "Belt",
+        cost: 18,
+        rarity: 1,
+        description: "A brass-and-glass oil lantern with sliding shutters to dim or conceal its flame. Can be carried in hand or hung from a belt hook."
+    },
+    "lantern_bullseye": {
+        name: "Bullseye Lantern",
+        type: "adventuring_gear",
+        itemSlot: "Light",
+        cost: 24,
+        rarity: 1,
+        description: "A focused oil lantern fitted with a polished reflector and lens, casting a narrow, long-range beam of bright light."
+    },
+    "lamp_oil": {
+        name: "Lamp Oil (Flask)",
+        type: "adventuring_gear",
+        itemSlot: "Consumable",
+        cost: 3,
+        rarity: 1,
+        description: "A sealed clay or glass flask holding enough refined oil to fuel a lantern for several hours—or coat a small patch of floor."
+    },
+    "tinderbox": {
+        name: "Tinderbox",
+        type: "adventuring_gear",
+        itemSlot: "Belt",
+        cost: 6,
+        rarity: 1,
+        description: "A small tin containing flint, high-carbon steel, and dry charcloth for striking sparks and lighting fires."
+    },
+    "candles_bundle": {
+        name: "Candles (Bundle of 6)",
+        type: "adventuring_gear",
+        itemSlot: "Light",
+        cost: 2,
+        rarity: 1,
+        description: "Six tallow candles providing modest indoor illumination, wax for sealing, or a quiet way to gauge air currents."
+    },
+
+    // --- Climbing & Delving ---
+    "rope_hemp": {
+        name: "Hemp Rope (50 ft.)",
+        type: "adventuring_gear",
+        itemSlot: "Rope",
+        cost: 6,
+        rarity: 1,
+        description: "Sturdy, coarse twisted hemp rope rated for heavy loads, hauling gear, and standard climbing."
+    },
+    "rope_silk": {
+        name: "Silk Rope (50 ft.)",
+        type: "adventuring_gear",
+        itemSlot: "Rope",
+        cost: 36,
+        rarity: 2,
+        description: "Finely braided silk cordage that is far lighter, smoother, and easier to conceal than standard hemp while retaining high tensile strength."
+    },
+    "grappling_hook": {
+        name: "Grappling Hook",
+        type: "adventuring_gear",
+        itemSlot: "Tool",
+        cost: 12,
+        rarity: 1,
+        description: "A three-pronged forged iron hook with an eyelet for tying rope, used to scale walls or snag distant objects."
+    },
+    "pitons_set": {
+        name: "Iron Pitons & Hammer",
+        type: "adventuring_gear",
+        itemSlot: "Tool",
+        cost: 12,
+        rarity: 1,
+        description: "Half a dozen forged iron spikes and a short mallet for anchoring ropes into stone or wedging doors shut."
+    },
+    "crowbar": {
+        name: "Crowbar",
+        type: "adventuring_gear",
+        itemSlot: "Tool",
+        cost: 12,
+        rarity: 1,
+        description: "A heavy, curved iron pry bar built for forcing stuck doors, rusted chests, and nailed crates."
+    },
+    "ten_foot_pole": {
+        name: "10-Foot Pole",
+        type: "adventuring_gear",
+        itemSlot: "Tool",
+        cost: 2,
+        rarity: 1,
+        description: "A lightweight ashwood pole ideal for prodding suspicious flagstones, tripwires, and chests from a safe distance."
+    },
+    "block_and_tackle": {
+        name: "Block and Tackle",
+        type: "adventuring_gear",
+        itemSlot: "Tool",
+        cost: 24,
+        rarity: 1,
+        description: "A wooden pulley system that multiplies lifting leverage, allowing a single person to hoist heavy chests or fallen companions."
+    },
+    "shovel": {
+        name: "Folding Spade",
+        type: "adventuring_gear",
+        itemSlot: "Tool",
+        cost: 12,
+        rarity: 1,
+        description: "A compact iron spade with a detachable ash handle for clearing rubble, digging trenches, or unearthing buried caches."
+    },
+
+    // --- Tactical, Traps & Security ---
+    "caltrops": {
+        name: "Caltrops (Bag)",
+        type: "adventuring_gear",
+        itemSlot: "Belt",
+        cost: 12,
+        rarity: 1,
+        description: "A leather pouch of four-pointed iron spikes designed to scatter across corridors and slow or injure pursuing foes."
+    },
+    "ball_bearings": {
+        name: "Ball Bearings (Bag)",
+        type: "adventuring_gear",
+        itemSlot: "Belt",
+        cost: 12,
+        rarity: 1,
+        description: "A pouch of small steel spheres useful for creating treacherous footing, testing floor slopes, or judging pit depths."
+    },
+    "chalk_sticks": {
+        name: "Chalk (Bundle)",
+        type: "adventuring_gear",
+        itemSlot: "Belt",
+        cost: 1,
+        rarity: 1,
+        description: "A small bundle of white and colored chalk sticks for marking labyrinth passages and leaving coded signs."
+    },
+    "flour_pouch": {
+        name: "Pouch of Flour",
+        type: "adventuring_gear",
+        itemSlot: "Belt",
+        cost: 2,
+        rarity: 1,
+        description: "Fine milled flour kept in an oilcloth pouch; can be dusted across floors to reveal footprints, drafts, or unseen presences."
+    },
+    "steel_mirror": {
+        name: "Small Steel Mirror",
+        type: "adventuring_gear",
+        itemSlot: "Belt",
+        cost: 18,
+        rarity: 1,
+        description: "A palm-sized polished steel mirror for peeking safely around corners, signaling with sunlight, or averting direct gazes."
+    },
+    "manacles": {
+        name: "Iron Manacles",
+        type: "adventuring_gear",
+        itemSlot: "Restraint",
+        cost: 24,
+        rarity: 1,
+        description: "Heavy hinged wrist shackles with an integrated lock and key, built to secure captives."
+    },
+    "padlock": {
+        name: "Padlock & Key",
+        type: "adventuring_gear",
+        itemSlot: "Lock",
+        cost: 18,
+        rarity: 1,
+        description: "A sturdy iron padlock with two matching keys for securing doors, gates, or strongboxes."
+    },
+    "signal_whistle": {
+        name: "Signal Whistle",
+        type: "adventuring_gear",
+        itemSlot: "Belt",
+        cost: 6,
+        rarity: 1,
+        description: "A shrill brass or bone whistle audible over wind and battle din for coordinating separated allies."
+    },
+    "twine_and_bell": {
+        name: "Tripwire & Brass Bell",
+        type: "adventuring_gear",
+        itemSlot: "Trap",
+        cost: 12,
+        rarity: 1,
+        description: "A spool of thin waxed twine paired with a small brass bell to rig simple perimeter alarms around a camp or doorway."
+    },
+
+    // --- Camping, Rations & Survival ---
+    "rations_travel": {
+        name: "Travel Rations (1 Day)",
+        type: "adventuring_gear",
+        itemSlot: "Consumable",
+        cost: 3,
+        rarity: 1,
+        description: "Salted jerky, hardtack, dried fruit, and nuts wrapped in oiled paper to resist spoilage on the road."
+    },
+    "waterskin": {
+        name: "Waterskin",
+        type: "adventuring_gear",
+        itemSlot: "Belt",
+        cost: 3,
+        rarity: 1,
+        description: "A stitched leather bladder sealed with pitch, holding enough water for a full day's march."
+    },
+    "bedroll": {
+        name: "Bedroll & Wool Blanket",
+        type: "adventuring_gear",
+        itemSlot: "Camping",
+        cost: 12,
+        rarity: 1,
+        description: "A canvas sleeping mat rolled with a thick wool blanket to keep out damp ground and night chill."
+    },
+    "tent_two_person": {
+        name: "Canvas Tent",
+        type: "adventuring_gear",
+        itemSlot: "Camping",
+        cost: 36,
+        rarity: 1,
+        description: "A waxed canvas shelter with collapsible poles and stakes, large enough to keep two travelers out of wind and rain."
+    },
+    "mess_kit": {
+        name: "Mess Kit",
+        type: "adventuring_gear",
+        itemSlot: "Camping",
+        cost: 6,
+        rarity: 1,
+        description: "A nesting tin pan, cup, plate, and utensils fastened with a leather strap for cooking over campfires."
+    },
+    "whetstone": {
+        name: "Whetstone",
+        type: "adventuring_gear",
+        itemSlot: "Belt",
+        cost: 2,
+        rarity: 1,
+        description: "A fine-grained sharpening stone kept in a small leather sleeve for maintaining blades and arrowheads."
+    },
+    "fishing_tackle": {
+        name: "Fishing Tackle",
+        type: "adventuring_gear",
+        itemSlot: "Tool",
+        cost: 6,
+        rarity: 1,
+        description: "Silk line, iron hooks, lead sinkers, and cork bobbers coiled onto a wooden spool for foraging near rivers or lakes."
+    },
+    "healers_kit": {
+        name: "Healer's Kit",
+        type: "adventuring_gear",
+        itemSlot: "Belt",
+        cost: 36,
+        rarity: 1,
+        description: "A compact satchel of linen bandages, splints, antiseptic spirits, needles, and salves for treating wounds in the field."
+    },
+
+    // --- Containers & Carry Gear ---
+    "backpack": {
+        name: "Canvas Backpack",
+        type: "adventuring_gear",
+        itemSlot: "Back",
+        cost: 12,
+        rarity: 1,
+        description: "A reinforced canvas pack with leather straps and side loops for hauling rations, bedrolls, and recovered loot."
+    },
+    "belt_pouch": {
+        name: "Belt Pouch",
+        type: "adventuring_gear",
+        itemSlot: "Belt",
+        cost: 6,
+        rarity: 1,
+        description: "A drawstring leather pouch worn at the waist for quick access to coins, sling stones, or small trinkets."
+    },
+    "burlap_sacks": {
+        name: "Burlap Sacks (Pair)",
+        type: "adventuring_gear",
+        itemSlot: "Container",
+        cost: 2,
+        rarity: 1,
+        description: "Two rugged woven sacks for hauling loose treasure, supplies, or bulky objects."
+    },
+    "map_case": {
+        name: "Leather Map Case",
+        type: "adventuring_gear",
+        itemSlot: "Belt",
+        cost: 12,
+        rarity: 1,
+        description: "A rigid, wax-sealed leather cylinder designed to keep maps, deeds, and letters dry and uncreased."
+    },
+    "ironbound_chest": {
+        name: "Ironbound Chest",
+        type: "adventuring_gear",
+        itemSlot: "Container",
+        cost: 72,
+        rarity: 1,
+        description: "A heavy oak strongbox reinforced with iron bands and a built-in hasp for wagon or base-camp storage."
+    },
+
+    // --- Observation, Writing & Specialist Kits ---
+    "spyglass": {
+        name: "Brass Spyglass",
+        type: "adventuring_gear",
+        itemSlot: "Optic",
+        cost: 240,
+        rarity: 2,
+        description: "A collapsible brass telescope fitted with ground glass lenses, bringing distant ships, towers, and camps into sharp focus."
+    },
+    "compass": {
+        name: "Magnetic Compass",
+        type: "adventuring_gear",
+        itemSlot: "Belt",
+        cost: 72,
+        rarity: 2,
+        description: "A magnetized needle suspended in a lidded brass housing that reliably points north beneath overcast skies or deep canopies."
+    },
+    "magnifying_glass": {
+        name: "Magnifying Glass",
+        type: "adventuring_gear",
+        itemSlot: "Optic",
+        cost: 72,
+        rarity: 2,
+        description: "A brass-rimmed convex lens for inspecting fine engravings, hairline trap seams, or focusing sunlight to ignite tinder."
+    },
+    "writing_kit": {
+        name: "Scribe's Kit",
+        type: "adventuring_gear",
+        itemSlot: "Writing",
+        cost: 18,
+        rarity: 1,
+        description: "A leather folio holding parchment sheets, charcoal sticks, two cut quills, a stoppered vial of ink, and sealing wax."
+    },
+    "thieves_tools": {
+        name: "Lockpicks & Thieves' Tools",
+        type: "adventuring_gear",
+        itemSlot: "Belt",
+        cost: 72,
+        rarity: 2,
+        description: "A rolled suede case containing steel picks, tension wrenches, a small file, and fine pliers for bypassing locks and traps."
+    },
+    "disguise_kit": {
+        name: "Disguise Kit",
+        type: "adventuring_gear",
+        itemSlot: "Kit",
+        cost: 72,
+        rarity: 2,
+        description: "A compartmented case of greasepaint, spirit gum, hair dyes, false facial hair, and spectacles for altering one's appearance."
+    },
+    "sewing_kit": {
+        name: "Traveler's Sewing Kit",
+        type: "adventuring_gear",
+        itemSlot: "Tool",
+        cost: 6,
+        rarity: 1,
+        description: "Bone needles, waxed linen thread, spare buttons, and a small pair of shears for mending torn cloaks and leather straps."
+    },
+
+    // --- Clothing & Climate Gear ---
+    "heavy_cloak": {
+        name: "Waxed Travel Cloak",
+        type: "adventuring_gear",
+        itemSlot: "Back",
+        cost: 18,
+        rarity: 1,
+        description: "A hooded wool cloak treated with beeswax to shed rain, sleet, and biting road wind."
+    },
+    "cold_weather_gear": {
+        name: "Cold-Weather Furs",
+        type: "adventuring_gear",
+        itemSlot: "Torso",
+        cost: 36,
+        rarity: 1,
+        description: "Layered fur-lined boots, thick mittens, and a heavy pelted coat suited for freezing passes and snowy barrows."
+    },
+    "desert_garb": {
+        name: "Desert Wraps & Goggles",
+        type: "adventuring_gear",
+        itemSlot: "Face",
+        cost: 24,
+        rarity: 1,
+        description: "Breathable linen headwraps and tinted leather-framed goggles that guard against blinding glare and blowing sand."
     },
 
     // ── PETS ─────────────────────────────────────────────────────────────
@@ -22012,7 +22395,7 @@ function generateBazaarTab() {
     const accordion = document.querySelector("#tab-bazaar .bazaar-accordion");
     if (!accordion) return;
 
-    const categories = {
+const categories = {
         "Maker": [],
         "Material": [],
         "Quality": [],
@@ -22022,11 +22405,14 @@ function generateBazaarTab() {
         "Brutal Weapons": [],
         "Pugil Weapons": [],
         "Shrewd Weapons": [],
+        "Munitions": [],
         "Armor": [],
         "Shields": [],
         "Poisons": [],
         "Potions": [],
-        "Gear": [],
+        "Adventuring Gear": [],
+        "Arcana": [],
+        "Wondrous Gear": [],
         "Mounts": [],
         "Pets": [],
         "Slaves": [],
@@ -22074,8 +22460,18 @@ function generateBazaarTab() {
                 matchedCats.push("Poisons");
             } else if (item.type === "potion") {
                 matchedCats.push("Potions");
+            } else if (item.type === "munitions") {
+                matchedCats.push("Munitions");
+            } else if (item.type === "adventuring_gear") {
+                matchedCats.push("Adventuring Gear");
+            } else if (item.type === "arcana") {
+                matchedCats.push("Arcana");
+            } else if (item.type === "worn_enchantments") {
+                matchedCats.push("Wondrous Gear");
+            } else if (item.type === "wondrous_gear") {
+                matchedCats.push("Wondrous Gear");
             } else if (item.type === "gear") {
-                matchedCats.push("Gear");
+                matchedCats.push("Adventuring Gear"); // Fallback for any remaining legacy "gear" items
             } else if (item.type === "beast") {
                 matchedCats.push("Mounts");
             } else if (item.type === "pet") {
