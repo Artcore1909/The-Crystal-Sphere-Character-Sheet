@@ -792,6 +792,45 @@ body.theme-thallokarros {
     --theme-icon-filter: none;
 }
 
+/* --- Verdant Straight Theme (Light) --- */
+body.theme-verdant-straight {
+    --theme-bg-image: url("images/VerdantStraightbg.png");
+    --theme-bg-deep: #c7d6df;
+    --theme-bg-base: #dde8ee;
+    --theme-bg-card: #f2f7f9;
+    --theme-bg-elevated: #f9fcfd;
+    --theme-bg-input: #ffffff;
+    --theme-bg-hover: #d6e6eb;
+    --theme-bg-footer: rgba(221, 232, 238, 0.92);
+    --theme-border: #5b8571;
+    --theme-text: #0f2a3d;
+    --theme-text-muted: #4a6778;
+    --theme-accent: #145d82;
+    --theme-row-even: rgba(20, 93, 130, 0.045);
+    --theme-row-hover: rgba(91, 133, 113, 0.13);
+    --theme-shadow-card: inset 0 1px 0 rgba(255, 255, 255, 0.92), 0 4px 8px -1px rgba(15, 42, 61, 0.14), 0 2px 4px -1px rgba(20, 93, 130, 0.15);
+    --theme-shadow-row: inset 0 1px 0 rgba(255, 255, 255, 0.92), 0 1px 2px rgba(15, 42, 61, 0.08);
+    --theme-shadow-btn: 0 1px 3px rgba(15, 42, 61, 0.16);
+    --theme-header-shadow: 0 1px 0 rgba(255, 255, 255, 0.92), 0 1px 2px rgba(15, 42, 61, 0.2);
+
+    /* Light-mode surface & control mappings */
+    --theme-bg-readonly: var(--theme-bg-elevated);
+    --theme-bg-panel-nested: var(--theme-bg-elevated);
+    --theme-bg-placeholder: var(--theme-bg-card);
+    --theme-bg-tcs-member: var(--theme-bg-card);
+    --theme-bg-tcs-close: var(--theme-bg-input);
+    --theme-bg-select-option: var(--theme-bg-input);
+    --theme-bg-th: var(--theme-bg-card);
+    --theme-th-text: #16473e;
+    --theme-checkbox-filter: none;
+    --theme-checkbox-after: none;
+    --theme-icon-hit: url("images/Hitenc.png");
+    --theme-icon-crit: url("images/Critenc.png");
+    --theme-icon-skill: url("images/Skillenc.png");
+    --theme-icon-wyrd: url("images/Wyrdenc.png");
+    --theme-icon-filter: none;
+}
+
 /* =========================================================================
    2. SHARED DEFAULTS (Zero specificity so palettes always win)
    ========================================================================= */
@@ -822,7 +861,7 @@ body:where(.theme-aizenfestung, .theme-barrowlands, .theme-cosmic, .theme-crysta
 /* =========================================================================
    3. SHARED THEME ENGINE
    ========================================================================= */
-body:is(.theme-aizenfestung, .theme-barrowlands, .theme-bel-agor, .theme-bel-inaba, .theme-cordillera, .theme-cosmic, .theme-crystalline, .theme-fey-hegemony, .theme-desolation, .theme-forest, .theme-frosinlands, .theme-gloaming, .theme-great-slough, .theme-hidden-vale, .theme-kassan, .theme-lost-kingdom, .theme-magmatic, .theme-medina, .theme-oobar, .theme-orkipelago, .theme-overworld, .theme-paladinic, .theme-rose-gold, .theme-sculpted-darkness, .theme-thallokarros) {
+body:is(.theme-aizenfestung, .theme-barrowlands, .theme-bel-agor, .theme-bel-inaba, .theme-cordillera, .theme-cosmic, .theme-crystalline, .theme-fey-hegemony, .theme-desolation, .theme-forest, .theme-frosinlands, .theme-gloaming, .theme-great-slough, .theme-hidden-vale, .theme-kassan, .theme-lost-kingdom, .theme-magmatic, .theme-medina, .theme-oobar, .theme-orkipelago, .theme-overworld, .theme-paladinic, .theme-rose-gold, .theme-sculpted-darkness, .theme-thallokarros, .theme-verdant-straight) {
     --primary-red: var(--theme-border);
     --border-light: var(--theme-border);
     --border-warm: var(--theme-border);
@@ -3508,6 +3547,7 @@ details[open] #skills-collapsed-summary {
                 <option value="rose-gold">Rose Gold</option>
                 <option value="sculpted-darkness">Sculpted Darkness</option>
                 <option value="thallokarros">Thallokarros</option>
+                <option value="verdant-straight">Verdant Straight</option>
             </select>
 
             <label class="btn-sm" style="display: flex; align-items: center; gap: 6px; width: 100%; padding: 6px 8px; box-sizing: border-box; font-size: 0.82rem; font-weight: bold; cursor: pointer; line-height: 1.2;">
@@ -31687,7 +31727,7 @@ document.addEventListener("click", (e) => {
 
 function switchTheme(themeName) {
     // 1. Remove all possible theme classes
-    document.body.classList.remove('theme-aizenfestung', 'theme-barrowlands', 'theme-bel-agor', 'theme-bel-inaba', 'theme-cordillera', 'theme-cosmic', 'theme-crystalline', 'theme-fey-hegemony', 'theme-desolation', 'theme-forest', 'theme-frosinlands', 'theme-gloaming', 'theme-great-slough', 'theme-lost-kingdom', 'theme-magmatic', 'theme-medina', 'theme-hidden-vale', 'theme-kassan', 'theme-oobar', 'theme-orkipelago', 'theme-overworld', 'theme-paladinic', 'theme-rose-gold', 'theme-sculpted-darkness', 'theme-thallokarros');
+    document.body.classList.remove('theme-aizenfestung', 'theme-barrowlands', 'theme-bel-agor', 'theme-bel-inaba', 'theme-cordillera', 'theme-cosmic', 'theme-crystalline', 'theme-fey-hegemony', 'theme-desolation', 'theme-forest', 'theme-frosinlands', 'theme-gloaming', 'theme-great-slough', 'theme-lost-kingdom', 'theme-magmatic', 'theme-medina', 'theme-hidden-vale', 'theme-kassan', 'theme-oobar', 'theme-orkipelago', 'theme-overworld', 'theme-paladinic', 'theme-rose-gold', 'theme-sculpted-darkness', 'theme-thallokarros', 'verdant-straight');
     
     // 2. Add the selected theme class if it's not the default
     if (themeName && themeName !== 'default') {
