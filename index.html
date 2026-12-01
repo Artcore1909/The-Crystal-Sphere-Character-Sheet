@@ -792,9 +792,9 @@ body.theme-thallokarros {
     --theme-icon-filter: none;
 }
 
-/* --- Verdant Straight Theme (Light) --- */
-body.theme-verdant-straight {
-    --theme-bg-image: url("images/VerdantStraightbg.png");
+/* --- Verdant Strait Theme (Light) --- */
+body.theme-verdant-strait {
+    --theme-bg-image: url("images/VerdantStraitbg.png");
     --theme-bg-deep: #c7d6df;
     --theme-bg-base: #dde8ee;
     --theme-bg-card: #f2f7f9;
@@ -861,7 +861,7 @@ body:where(.theme-aizenfestung, .theme-barrowlands, .theme-cosmic, .theme-crysta
 /* =========================================================================
    3. SHARED THEME ENGINE
    ========================================================================= */
-body:is(.theme-aizenfestung, .theme-barrowlands, .theme-bel-agor, .theme-bel-inaba, .theme-cordillera, .theme-cosmic, .theme-crystalline, .theme-fey-hegemony, .theme-desolation, .theme-forest, .theme-frosinlands, .theme-gloaming, .theme-great-slough, .theme-hidden-vale, .theme-kassan, .theme-lost-kingdom, .theme-magmatic, .theme-medina, .theme-oobar, .theme-orkipelago, .theme-overworld, .theme-paladinic, .theme-rose-gold, .theme-sculpted-darkness, .theme-thallokarros, .theme-verdant-straight) {
+body:is(.theme-aizenfestung, .theme-barrowlands, .theme-bel-agor, .theme-bel-inaba, .theme-cordillera, .theme-cosmic, .theme-crystalline, .theme-fey-hegemony, .theme-desolation, .theme-forest, .theme-frosinlands, .theme-gloaming, .theme-great-slough, .theme-hidden-vale, .theme-kassan, .theme-lost-kingdom, .theme-magmatic, .theme-medina, .theme-oobar, .theme-orkipelago, .theme-overworld, .theme-paladinic, .theme-rose-gold, .theme-sculpted-darkness, .theme-thallokarros, .theme-verdant-strait) {
     --primary-red: var(--theme-border);
     --border-light: var(--theme-border);
     --border-warm: var(--theme-border);
@@ -3547,7 +3547,7 @@ details[open] #skills-collapsed-summary {
                 <option value="rose-gold">Rose Gold</option>
                 <option value="sculpted-darkness">Sculpted Darkness</option>
                 <option value="thallokarros">Thallokarros</option>
-                <option value="verdant-straight">Verdant Straight</option>
+                <option value="verdant-strait">Verdant Strait</option>
             </select>
 
             <label class="btn-sm" style="display: flex; align-items: center; gap: 6px; width: 100%; padding: 6px 8px; box-sizing: border-box; font-size: 0.82rem; font-weight: bold; cursor: pointer; line-height: 1.2;">
@@ -30141,7 +30141,7 @@ const encounterChartsRegistry = {
         moderate: ["Antlion", "Bear [Grizzly]", "Canivir [Grey Wolf]", "Felivir [Snow Leopard]", "Goblin", "Jorōgumo", "Leonthrope", "Lupine", "Snow Leopard", "Weftlings [Arctic Wolf Spider]"],
         major: ["Badgerknight", "Dragon, Argent", "Drake, White", "Ettin", "Giant, Frost", "Giant, Hill", "Thura", "Troll, Frost", "Wight", "Wyrm, Frost-"]
     },
-    "Cliffs of the Verdant Straight": {
+    "Cliffs of the Verdant Strait": {
         minor: ["Blood Hornet", "Boar", "Crab, Lightning", "Eagle, Screeching", "Raven, Wise", "Snake, Constrictor [Leopard Snake]", "Snake, Venomous [Nose-horned Viper]", "Wasps, Giant"],
         moderate: ["Bear [Eurasian Brown]", "Eagle, Giant", "Fishfolk", "Harpy", "Hawk, Giant", "Jorōgumo", "Minotaur", "Naga [Nose-horned Viper]", "Orc", "Polyps", "Raven, Giant", "Weftlings [Sulpher Cave Spider]"],
         major: ["Chimera", "Dragon, Azure", "Drake, Blue", "Manticore", "Nagaraja", "Roc", "Thura", "Undine", "Wyrm, Glow-", "Wyvern"]
@@ -31727,7 +31727,7 @@ document.addEventListener("click", (e) => {
 
 function switchTheme(themeName) {
     // 1. Remove all possible theme classes
-    document.body.classList.remove('theme-aizenfestung', 'theme-barrowlands', 'theme-bel-agor', 'theme-bel-inaba', 'theme-cordillera', 'theme-cosmic', 'theme-crystalline', 'theme-fey-hegemony', 'theme-desolation', 'theme-forest', 'theme-frosinlands', 'theme-gloaming', 'theme-great-slough', 'theme-lost-kingdom', 'theme-magmatic', 'theme-medina', 'theme-hidden-vale', 'theme-kassan', 'theme-oobar', 'theme-orkipelago', 'theme-overworld', 'theme-paladinic', 'theme-rose-gold', 'theme-sculpted-darkness', 'theme-thallokarros', 'theme-verdant-straight');
+    document.body.classList.remove('theme-aizenfestung', 'theme-barrowlands', 'theme-bel-agor', 'theme-bel-inaba', 'theme-cordillera', 'theme-cosmic', 'theme-crystalline', 'theme-fey-hegemony', 'theme-desolation', 'theme-forest', 'theme-frosinlands', 'theme-gloaming', 'theme-great-slough', 'theme-lost-kingdom', 'theme-magmatic', 'theme-medina', 'theme-hidden-vale', 'theme-kassan', 'theme-oobar', 'theme-orkipelago', 'theme-overworld', 'theme-paladinic', 'theme-rose-gold', 'theme-sculpted-darkness', 'theme-thallokarros', 'theme-verdant-strait');
     
     // 2. Add the selected theme class if it's not the default
     if (themeName && themeName !== 'default') {
