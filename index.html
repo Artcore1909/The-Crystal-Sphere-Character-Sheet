@@ -1126,7 +1126,7 @@ body:is(.theme-aizenfestung, .theme-barrowlands, .theme-bel-agor, .theme-bel-ina
         color: var(--theme-text) !important;
     }
 
-    & #sheet-settings-dropdown select,
+
     & select:open {
         background-color: var(--theme-bg-card) !important;
         border-color: var(--theme-border) !important;
@@ -1205,6 +1205,10 @@ body:is(.theme-aizenfestung, .theme-barrowlands, .theme-bel-agor, .theme-bel-ina
     }
 
     /* 4. Hovers & Active Interactive States */
+    & button[title="Sheet Settings"]:hover,
+    & #sheet-settings-dropdown button:hover,
+    & #sheet-settings-dropdown select:hover,
+    & div[style*="background: #faf3e8"],
     & .skill-header:hover,
     & .tab-btn:hover,
     & .tab-btn.active,
@@ -9153,7 +9157,7 @@ const itemRegistry = {
         itemSlot: "Light",
         cost: 1,
         rarity: 1,
-        description: "A pitch-soaked wooden brand that burns brightly for roughly one hour, shedding light and serving as an improvised flame source."
+        description: "Provides light out to twelve hexes for up to ¼ Phase when lit."
     },
     "lantern_hooded": {
         name: "Hooded Lantern",
@@ -9161,7 +9165,7 @@ const itemRegistry = {
         itemSlot: "Belt",
         cost: 18,
         rarity: 1,
-        description: "A brass-and-glass oil lantern with sliding shutters to dim or conceal its flame. Can be carried in hand or hung from a belt hook."
+        description: ""
     },
     "lantern_bullseye": {
         name: "Bullseye Lantern",
@@ -9169,7 +9173,7 @@ const itemRegistry = {
         itemSlot: "Light",
         cost: 24,
         rarity: 1,
-        description: "A focused oil lantern fitted with a polished reflector and lens, casting a narrow, long-range beam of bright light."
+        description: ""
     },
     "lamp_oil": {
         name: "Lamp Oil (Flask)",
@@ -9177,7 +9181,7 @@ const itemRegistry = {
         itemSlot: "Consumable",
         cost: 3,
         rarity: 1,
-        description: "A sealed clay or glass flask holding enough refined oil to fuel a lantern for several hours—or coat a small patch of floor."
+        description: ""
     },
     "tinderbox": {
         name: "Tinderbox",
@@ -9185,7 +9189,7 @@ const itemRegistry = {
         itemSlot: "Belt",
         cost: 6,
         rarity: 1,
-        description: "A small tin containing flint, high-carbon steel, and dry charcloth for striking sparks and lighting fires."
+        description: ""
     },
     "candles_bundle": {
         name: "Candles (Bundle of 6)",
@@ -9193,7 +9197,7 @@ const itemRegistry = {
         itemSlot: "Light",
         cost: 2,
         rarity: 1,
-        description: "Six tallow candles providing modest indoor illumination, wax for sealing, or a quiet way to gauge air currents."
+        description: ""
     },
 
     // --- Climbing & Delving ---
@@ -9203,7 +9207,7 @@ const itemRegistry = {
         itemSlot: "Rope",
         cost: 6,
         rarity: 1,
-        description: "Sturdy, coarse twisted hemp rope rated for heavy loads, hauling gear, and standard climbing."
+        description: ""
     },
     "rope_silk": {
         name: "Silk Rope (50 ft.)",
@@ -9211,7 +9215,7 @@ const itemRegistry = {
         itemSlot: "Rope",
         cost: 36,
         rarity: 2,
-        description: "Finely braided silk cordage that is far lighter, smoother, and easier to conceal than standard hemp while retaining high tensile strength."
+        description: ""
     },
     "grappling_hook": {
         name: "Grappling Hook",
@@ -9219,7 +9223,7 @@ const itemRegistry = {
         itemSlot: "Tool",
         cost: 12,
         rarity: 1,
-        description: "A three-pronged forged iron hook with an eyelet for tying rope, used to scale walls or snag distant objects."
+        description: ""
     },
     "pitons_set": {
         name: "Iron Pitons & Hammer",
@@ -9227,7 +9231,7 @@ const itemRegistry = {
         itemSlot: "Tool",
         cost: 12,
         rarity: 1,
-        description: "Half a dozen forged iron spikes and a short mallet for anchoring ropes into stone or wedging doors shut."
+        description: ""
     },
     "crowbar": {
         name: "Crowbar",
@@ -9235,7 +9239,7 @@ const itemRegistry = {
         itemSlot: "Tool",
         cost: 12,
         rarity: 1,
-        description: "A heavy, curved iron pry bar built for forcing stuck doors, rusted chests, and nailed crates."
+        description: ""
     },
     "ten_foot_pole": {
         name: "10-Foot Pole",
@@ -9243,7 +9247,7 @@ const itemRegistry = {
         itemSlot: "Tool",
         cost: 2,
         rarity: 1,
-        description: "A lightweight ashwood pole ideal for prodding suspicious flagstones, tripwires, and chests from a safe distance."
+        description: ""
     },
     "block_and_tackle": {
         name: "Block and Tackle",
@@ -9251,7 +9255,7 @@ const itemRegistry = {
         itemSlot: "Tool",
         cost: 24,
         rarity: 1,
-        description: "A wooden pulley system that multiplies lifting leverage, allowing a single person to hoist heavy chests or fallen companions."
+        description: ""
     },
     "shovel": {
         name: "Folding Spade",
@@ -9259,7 +9263,7 @@ const itemRegistry = {
         itemSlot: "Tool",
         cost: 12,
         rarity: 1,
-        description: "A compact iron spade with a detachable ash handle for clearing rubble, digging trenches, or unearthing buried caches."
+        description: ""
     },
 
     // --- Tactical, Traps & Security ---
@@ -9269,7 +9273,7 @@ const itemRegistry = {
         itemSlot: "Belt",
         cost: 12,
         rarity: 1,
-        description: "A leather pouch of four-pointed iron spikes designed to scatter across corridors and slow or injure pursuing foes."
+        description: ""
     },
     "ball_bearings": {
         name: "Ball Bearings (Bag)",
@@ -9277,7 +9281,7 @@ const itemRegistry = {
         itemSlot: "Belt",
         cost: 12,
         rarity: 1,
-        description: "A pouch of small steel spheres useful for creating treacherous footing, testing floor slopes, or judging pit depths."
+        description: ""
     },
     "chalk_sticks": {
         name: "Chalk (Bundle)",
@@ -9285,7 +9289,7 @@ const itemRegistry = {
         itemSlot: "Belt",
         cost: 1,
         rarity: 1,
-        description: "A small bundle of white and colored chalk sticks for marking labyrinth passages and leaving coded signs."
+        description: ""
     },
     "flour_pouch": {
         name: "Pouch of Flour",
@@ -9293,7 +9297,7 @@ const itemRegistry = {
         itemSlot: "Belt",
         cost: 2,
         rarity: 1,
-        description: "Fine milled flour kept in an oilcloth pouch; can be dusted across floors to reveal footprints, drafts, or unseen presences."
+        description: ""
     },
     "steel_mirror": {
         name: "Small Steel Mirror",
@@ -9301,7 +9305,7 @@ const itemRegistry = {
         itemSlot: "Belt",
         cost: 18,
         rarity: 1,
-        description: "A palm-sized polished steel mirror for peeking safely around corners, signaling with sunlight, or averting direct gazes."
+        description: ""
     },
     "manacles": {
         name: "Iron Manacles",
@@ -9309,7 +9313,7 @@ const itemRegistry = {
         itemSlot: "Restraint",
         cost: 24,
         rarity: 1,
-        description: "Heavy hinged wrist shackles with an integrated lock and key, built to secure captives."
+        description: ""
     },
     "padlock": {
         name: "Padlock & Key",
@@ -9317,7 +9321,7 @@ const itemRegistry = {
         itemSlot: "Lock",
         cost: 18,
         rarity: 1,
-        description: "A sturdy iron padlock with two matching keys for securing doors, gates, or strongboxes."
+        description: ""
     },
     "signal_whistle": {
         name: "Signal Whistle",
@@ -9325,7 +9329,7 @@ const itemRegistry = {
         itemSlot: "Belt",
         cost: 6,
         rarity: 1,
-        description: "A shrill brass or bone whistle audible over wind and battle din for coordinating separated allies."
+        description: ""
     },
     "twine_and_bell": {
         name: "Tripwire & Brass Bell",
@@ -9333,7 +9337,7 @@ const itemRegistry = {
         itemSlot: "Trap",
         cost: 12,
         rarity: 1,
-        description: "A spool of thin waxed twine paired with a small brass bell to rig simple perimeter alarms around a camp or doorway."
+        description: ""
     },
 
     // --- Camping, Rations & Survival ---
@@ -9343,7 +9347,7 @@ const itemRegistry = {
         itemSlot: "Consumable",
         cost: 3,
         rarity: 1,
-        description: "Salted jerky, hardtack, dried fruit, and nuts wrapped in oiled paper to resist spoilage on the road."
+        description: ""
     },
     "waterskin": {
         name: "Waterskin",
@@ -9351,7 +9355,7 @@ const itemRegistry = {
         itemSlot: "Belt",
         cost: 3,
         rarity: 1,
-        description: "A stitched leather bladder sealed with pitch, holding enough water for a full day's march."
+        description: ""
     },
     "bedroll": {
         name: "Bedroll & Wool Blanket",
@@ -9359,7 +9363,7 @@ const itemRegistry = {
         itemSlot: "Camping",
         cost: 12,
         rarity: 1,
-        description: "A canvas sleeping mat rolled with a thick wool blanket to keep out damp ground and night chill."
+        description: ""
     },
     "tent_two_person": {
         name: "Canvas Tent",
@@ -9367,7 +9371,7 @@ const itemRegistry = {
         itemSlot: "Camping",
         cost: 36,
         rarity: 1,
-        description: "A waxed canvas shelter with collapsible poles and stakes, large enough to keep two travelers out of wind and rain."
+        description: ""
     },
     "mess_kit": {
         name: "Mess Kit",
@@ -9375,7 +9379,7 @@ const itemRegistry = {
         itemSlot: "Camping",
         cost: 6,
         rarity: 1,
-        description: "A nesting tin pan, cup, plate, and utensils fastened with a leather strap for cooking over campfires."
+        description: ""
     },
     "whetstone": {
         name: "Whetstone",
@@ -9383,7 +9387,7 @@ const itemRegistry = {
         itemSlot: "Belt",
         cost: 2,
         rarity: 1,
-        description: "A fine-grained sharpening stone kept in a small leather sleeve for maintaining blades and arrowheads."
+        description: ""
     },
     "fishing_tackle": {
         name: "Fishing Tackle",
@@ -9391,7 +9395,7 @@ const itemRegistry = {
         itemSlot: "Tool",
         cost: 6,
         rarity: 1,
-        description: "Silk line, iron hooks, lead sinkers, and cork bobbers coiled onto a wooden spool for foraging near rivers or lakes."
+        description: ""
     },
     "healers_kit": {
         name: "Healer's Kit",
@@ -9399,7 +9403,7 @@ const itemRegistry = {
         itemSlot: "Belt",
         cost: 36,
         rarity: 1,
-        description: "A compact satchel of linen bandages, splints, antiseptic spirits, needles, and salves for treating wounds in the field."
+        description: ""
     },
 
     // --- Containers & Carry Gear ---
@@ -9409,7 +9413,7 @@ const itemRegistry = {
         itemSlot: "Back",
         cost: 12,
         rarity: 1,
-        description: "A reinforced canvas pack with leather straps and side loops for hauling rations, bedrolls, and recovered loot."
+        description: ""
     },
     "belt_pouch": {
         name: "Belt Pouch",
@@ -9417,7 +9421,7 @@ const itemRegistry = {
         itemSlot: "Belt",
         cost: 6,
         rarity: 1,
-        description: "A drawstring leather pouch worn at the waist for quick access to coins, sling stones, or small trinkets."
+        description: ""
     },
     "burlap_sacks": {
         name: "Burlap Sacks (Pair)",
@@ -9425,7 +9429,7 @@ const itemRegistry = {
         itemSlot: "Container",
         cost: 2,
         rarity: 1,
-        description: "Two rugged woven sacks for hauling loose treasure, supplies, or bulky objects."
+        description: ""
     },
     "map_case": {
         name: "Leather Map Case",
@@ -9433,7 +9437,7 @@ const itemRegistry = {
         itemSlot: "Belt",
         cost: 12,
         rarity: 1,
-        description: "A rigid, wax-sealed leather cylinder designed to keep maps, deeds, and letters dry and uncreased."
+        description: ""
     },
     "ironbound_chest": {
         name: "Ironbound Chest",
@@ -9441,7 +9445,7 @@ const itemRegistry = {
         itemSlot: "Container",
         cost: 72,
         rarity: 1,
-        description: "A heavy oak strongbox reinforced with iron bands and a built-in hasp for wagon or base-camp storage."
+        description: ""
     },
 
     // --- Observation, Writing & Specialist Kits ---
@@ -9451,7 +9455,7 @@ const itemRegistry = {
         itemSlot: "Optic",
         cost: 240,
         rarity: 2,
-        description: "A collapsible brass telescope fitted with ground glass lenses, bringing distant ships, towers, and camps into sharp focus."
+        description: ""
     },
     "compass": {
         name: "Magnetic Compass",
@@ -9459,7 +9463,7 @@ const itemRegistry = {
         itemSlot: "Belt",
         cost: 72,
         rarity: 2,
-        description: "A magnetized needle suspended in a lidded brass housing that reliably points north beneath overcast skies or deep canopies."
+        description: ""
     },
     "magnifying_glass": {
         name: "Magnifying Glass",
@@ -9467,7 +9471,7 @@ const itemRegistry = {
         itemSlot: "Optic",
         cost: 72,
         rarity: 2,
-        description: "A brass-rimmed convex lens for inspecting fine engravings, hairline trap seams, or focusing sunlight to ignite tinder."
+        description: ""
     },
     "writing_kit": {
         name: "Scribe's Kit",
@@ -9475,7 +9479,7 @@ const itemRegistry = {
         itemSlot: "Writing",
         cost: 18,
         rarity: 1,
-        description: "A leather folio holding parchment sheets, charcoal sticks, two cut quills, a stoppered vial of ink, and sealing wax."
+        description: ""
     },
     "thieves_tools": {
         name: "Lockpicks & Thieves' Tools",
@@ -9483,7 +9487,7 @@ const itemRegistry = {
         itemSlot: "Belt",
         cost: 72,
         rarity: 2,
-        description: "A rolled suede case containing steel picks, tension wrenches, a small file, and fine pliers for bypassing locks and traps."
+        description: ""
     },
     "disguise_kit": {
         name: "Disguise Kit",
@@ -9491,7 +9495,7 @@ const itemRegistry = {
         itemSlot: "Kit",
         cost: 72,
         rarity: 2,
-        description: "A compartmented case of greasepaint, spirit gum, hair dyes, false facial hair, and spectacles for altering one's appearance."
+        description: ""
     },
     "sewing_kit": {
         name: "Traveler's Sewing Kit",
@@ -9499,7 +9503,7 @@ const itemRegistry = {
         itemSlot: "Tool",
         cost: 6,
         rarity: 1,
-        description: "Bone needles, waxed linen thread, spare buttons, and a small pair of shears for mending torn cloaks and leather straps."
+        description: ""
     },
 
     // --- Clothing & Climate Gear ---
@@ -9509,7 +9513,7 @@ const itemRegistry = {
         itemSlot: "Back",
         cost: 18,
         rarity: 1,
-        description: "A hooded wool cloak treated with beeswax to shed rain, sleet, and biting road wind."
+        description: ""
     },
     "cold_weather_gear": {
         name: "Cold-Weather Furs",
@@ -9517,7 +9521,7 @@ const itemRegistry = {
         itemSlot: "Torso",
         cost: 36,
         rarity: 1,
-        description: "Layered fur-lined boots, thick mittens, and a heavy pelted coat suited for freezing passes and snowy barrows."
+        description: ""
     },
     "desert_garb": {
         name: "Desert Wraps & Goggles",
@@ -9525,7 +9529,7 @@ const itemRegistry = {
         itemSlot: "Face",
         cost: 24,
         rarity: 1,
-        description: "Breathable linen headwraps and tinted leather-framed goggles that guard against blinding glare and blowing sand."
+        description: ""
     },
 
     // ── PETS ─────────────────────────────────────────────────────────────
