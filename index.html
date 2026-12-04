@@ -1023,7 +1023,6 @@ body:is(.theme-aizenfestung, .theme-barrowlands, .theme-bel-agor, .theme-bel-ina
     & #tab-compendium .skill-accordion .skill-body,
     & #tab-compendium .skill-accordion .skill-header,
     & #encounter-display-grid > div,
-    & .locus-builder,
     & .tab-btn {
         background-color: var(--t-bg-card) !important;
         border-color: var(--theme-border) !important;
@@ -1031,7 +1030,8 @@ body:is(.theme-aizenfestung, .theme-barrowlands, .theme-bel-agor, .theme-bel-ina
         box-shadow: var(--theme-shadow-card) !important;
     }
 
-    & .creation-skill-drawer {
+    & .creation-skill-drawer,
+    & .locus-builder {
         background-color: var(--theme-bg-card) !important;
         border-color: var(--theme-border) !important;
         color: var(--theme-text) !important;
@@ -3213,10 +3213,23 @@ details[open] #skills-collapsed-summary {
             grid-template-columns: 1fr 1fr;
             gap: 8px;
         }
-        .worn-locus-slot {
+        .purse-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 8px;
+        }
+       .worn-locus-slot {
             display: flex;
             flex-direction: column;
             gap: 2px;
+            position: relative;
+        }
+        .worn-locus-slot:has(> .locus-builder:not([style*="display: none"])) {
+            z-index: 200;
+        }
+        .enchant-group-box:has(.locus-builder:not([style*="display: none"])) {
+            position: relative;
+            z-index: 200;
         }
         .worn-locus-slot label {
             font-size: 0.68rem;
@@ -3275,12 +3288,17 @@ details[open] #skills-collapsed-summary {
             cursor: help;
         }
         .locus-builder {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            width: 100%;
+            z-index: 201;
             background: #fffcf7;
             border: 1.5px dashed var(--border-dark);
             border-radius: 6px;
             padding: 12px;
-            margin-top: 6px;
-            box-shadow: inset 0 1px 3px rgba(0,0,0,0.03);
+            margin-top: 4px;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.25);
             display: flex;
             flex-direction: column;
             gap: 8px;
@@ -5743,6 +5761,13 @@ details[open] #skills-collapsed-summary {
     </tbody>
 </table>
                 <br>
+                <strong>Weapons:</strong>
+                <ul>
+                    <li> Weapons inflcit a base amount of damage that reflects their mass/lethality, a bonus amount of damage equal to the appropriate Aspect according to their use, an additional ½ Aspect of torque bonus for two handed grips, and various critical effects according to their damage type.</li>
+<br>
+                    <li>Nearly every weapon can be used in a variety of ways. When fighting at a particular range from your target, you must use the appropriate grip or fight at disadvantage.</li>
+                </ul>
+<br>
                 <strong>Armor & Shields:</strong>
                 <ul>
                     <li> Armor increases the wearer's Crit Count (default 1), and provides Damage Reduction (DR). Sleeping in armor cuts regeneration in half and inflicts Fatigue unless the character passes a Health Save, TN 3.</li>
@@ -6219,6 +6244,13 @@ details[open] #skills-collapsed-summary {
                 <div class="enchant-group-box">
                     <div class="enchant-group-title">Rings</div>
                     <div class="rings-grid" id="container-ring-loci">
+                        <!-- Generated Dynamically -->
+                    </div>
+                </div>
+
+                <div class="enchant-group-box">
+                    <div class="enchant-group-title">Purse</div>
+                    <div class="purse-grid" id="container-purse-loci">
                         <!-- Generated Dynamically -->
                     </div>
                 </div>
@@ -9157,7 +9189,7 @@ const itemRegistry = {
         itemSlot: "Light",
         cost: 1,
         rarity: 1,
-        description: "Provides light out to twelve hexes for up to ¼ Phase when lit."
+        description: "Provides light out to eight Hexes in all directions for up to ¼ Phase."
     },
     "lantern_hooded": {
         name: "Hooded Lantern",
@@ -9165,7 +9197,7 @@ const itemRegistry = {
         itemSlot: "Belt",
         cost: 18,
         rarity: 1,
-        description: ""
+        description: "Provides an adjustable amount of light up to 12 Hexes out in all directions."
     },
     "lantern_bullseye": {
         name: "Bullseye Lantern",
@@ -9173,7 +9205,7 @@ const itemRegistry = {
         itemSlot: "Light",
         cost: 24,
         rarity: 1,
-        description: ""
+        description: "Provides a beam of light 20 Hexes long in a single direction."
     },
     "lamp_oil": {
         name: "Lamp Oil (Flask)",
@@ -9181,7 +9213,7 @@ const itemRegistry = {
         itemSlot: "Consumable",
         cost: 3,
         rarity: 1,
-        description: ""
+        description: "Enough lantern fuel for three Phases of continuous use."
     },
     "tinderbox": {
         name: "Tinderbox",
@@ -9189,7 +9221,7 @@ const itemRegistry = {
         itemSlot: "Belt",
         cost: 6,
         rarity: 1,
-        description: ""
+        description: "A waterproof box containing a pyroignitor and fair supply of tinder, which can be replinished by a TN 2 Survival Check."
     },
     "candles_bundle": {
         name: "Candles (Bundle of 6)",
@@ -9197,17 +9229,17 @@ const itemRegistry = {
         itemSlot: "Light",
         cost: 2,
         rarity: 1,
-        description: ""
+        description: "Six tallow candles that illuminate three Hexes in all directions and burn for one Phase of continuous use each."
     },
 
     // --- Climbing & Delving ---
     "rope_hemp": {
-        name: "Hemp Rope (50 ft.)",
+        name: "Hemp Rope",
         type: "adventuring_gear",
         itemSlot: "Rope",
         cost: 6,
         rarity: 1,
-        description: ""
+        description: "24 Hexes of rope. The price and length can be adjusting proportionally down to two Hexes (one fathom) for a Half-Laria."
     },
     "rope_silk": {
         name: "Silk Rope (50 ft.)",
@@ -9215,7 +9247,7 @@ const itemRegistry = {
         itemSlot: "Rope",
         cost: 36,
         rarity: 2,
-        description: ""
+        description: "24 Hexes of silken rope. The price and length can be adjusting proportionally down to two Hexes (one fathom) for £3."
     },
     "grappling_hook": {
         name: "Grappling Hook",
@@ -9223,7 +9255,7 @@ const itemRegistry = {
         itemSlot: "Tool",
         cost: 12,
         rarity: 1,
-        description: ""
+        description: "A three pronged hook designed to facilitate climbing. When thrown blindly, a Hap save is required to see if it catches."
     },
     "pitons_set": {
         name: "Iron Pitons & Hammer",
@@ -10150,14 +10182,14 @@ const enchantmentRegistry = {
     },
     "casting_chargeable": {
         name: "Casting (chargeable)",
-        allowedTags: ["weapon", "ammo", "armor", "shield", "helmet", "cloak", "hands", "legs", "mask", "torso", "arms", "waist", "feet", "jewelry"],
+        allowedTags: ["weapon", "ammo", "armor", "shield", "helmet", "cloak", "hands", "legs", "mask", "torso", "arms", "waist", "feet", "jewelry", "purse"],
         cost: 6000,
         rarity: 3,
         description: "Allows the user to cast a specific spell (Rank III or IV) on command, consuming six Mana from an attached Manastone."
     },
     "casting_sapping": {
         name: "Casting (sapping)",
-        allowedTags: ["weapon",  "ammo", "armor", "shield", "helmet", "cloak", "hands", "legs", "mask", "torso", "arms", "waist", "feet", "jewelry"],
+        allowedTags: ["weapon",  "ammo", "armor", "shield", "helmet", "cloak", "hands", "legs", "mask", "torso", "arms", "waist", "feet", "jewelry", "purse"],
         cost: 6000,
         rarity: 3,
         description: "Allows the user to cast a specific spell (Rank V or VI) on command, sapping six Mana the user."
@@ -10178,7 +10210,7 @@ const enchantmentRegistry = {
     },
     "donning": {
         name: "Donning",
-        allowedTags: ["armor", "helmet", "cloak", "hands", "legs", "mask", "torso", "arms", "waist", "feet", "jewelry"],
+        allowedTags: ["armor", "helmet", "cloak", "hands", "legs", "mask", "torso", "arms", "waist", "feet", "jewelry", "purse"],
         cost: 1000,
         rarity: 3,
         description: "The enchanted armor clasps and tightens itself when commanded, making it possible to don as a word."
@@ -10262,7 +10294,7 @@ const enchantmentRegistry = {
     },
     "returning": {
         name: "Returning",
-        allowedTags: ["weapon", "ammo", "armor", "shield", "helmet", "cloak", "hands", "legs", "mask", "torso", "arms", "waist", "feet", "jewelry"],
+        allowedTags: ["weapon", "ammo", "armor", "shield", "helmet", "cloak", "hands", "legs", "mask", "torso", "arms", "waist", "feet", "jewelry", "purse"],
         cost: 2000,
         rarity: 3,
         description: "Enchated item telekinetically returns to you upon command from as far as six times your Verve hexes away."
@@ -10325,7 +10357,7 @@ const enchantmentRegistry = {
     },
     "unbreaking": {
         name: "Unbreaking",
-        allowedTags: ["weapon",  "ammo", "armor", "shield", "helmet", "cloak", "hands", "legs", "mask", "torso", "arms", "waist", "feet", "jewelry"],
+        allowedTags: ["weapon",  "ammo", "armor", "shield", "helmet", "cloak", "hands", "legs", "mask", "torso", "arms", "waist", "feet", "jewelry", "purse"],
         cost: 2000,
         rarity: 3,
         description: "The object must be fully disenchanted before it can be damaged."
@@ -21814,9 +21846,11 @@ function formatTextContent(text) {
         });
     }
 
-let hoverDelayMs = 450;
+    let hoverDelayMs = 450;
     let hoverTimer = null;
     let pendingTrigger = null;
+    let activeTrigger = null;
+    let activeKey = null;
     let lastMouseX = 0;
     let lastMouseY = 0;
 
@@ -21835,9 +21869,19 @@ let hoverDelayMs = 450;
         hide();
     };
 
+    function isTriggerStillValid(trig, expectedKey, evTarget) {
+        if (!trig || !document.body.contains(trig)) return false;
+        const currentKey = getKey(trig);
+        if (!currentKey || (expectedKey && currentKey !== expectedKey)) return false;
+        if (evTarget && !trig.contains(evTarget)) return false;
+        return true;
+    }
+
     function show(key, x, y, anchor) {
         const entry = lookup(key, anchor);
         if (!entry) return;
+        activeTrigger = anchor || null;
+        activeKey = key;
         const el = getRoot();
         el.innerHTML = render(entry, key);
         el.classList.add("tcs-visible");
@@ -21850,6 +21894,8 @@ let hoverDelayMs = 450;
             hoverTimer = null;
         }
         pendingTrigger = null;
+        activeTrigger = null;
+        activeKey = null;
         const el = getRoot();
         el.classList.remove("tcs-visible");
     }
@@ -21962,6 +22008,10 @@ function onMouseOver(ev) {
         lastMouseY = ev.clientY;
         const el = getRoot();
         if (!el.classList.contains("tcs-visible")) return;
+        if (activeTrigger && !isTriggerStillValid(activeTrigger, activeKey, ev.target)) {
+            hide();
+            return;
+        }
         positionAt(ev.clientX, ev.clientY);
     }
 
@@ -22001,7 +22051,13 @@ function onMouseOver(ev) {
         document.addEventListener("mouseover", onMouseOver, true);
         document.addEventListener("mousemove", onMouseMove,  true);
         document.addEventListener("mouseout",  onMouseOut,  true);
-        document.addEventListener("dblclick",  onDblClick,  true); // Changed from 'click' to 'dblclick'
+        document.addEventListener("dblclick",  onDblClick,  true);
+        document.addEventListener("mousedown", (ev) => {
+            if (ev.target && ev.target.tagName === "SELECT") hide();
+        }, true);
+        document.addEventListener("change", (ev) => {
+            if (ev.target && ev.target.tagName === "SELECT") hide();
+        }, true);
         document.addEventListener("keydown",   onKeyDown);
         window.addEventListener("scroll",    onScrollOrResize, true);
         window.addEventListener("resize",    onScrollOrResize);
@@ -25557,7 +25613,7 @@ const wornLociMetadata = {
         { id: "back", label: "Back", tags: ["cloak", "back"], gearSlots: ["Cloak"] },
         { id: "arms", label: "Arms", tags: ["gloves", "bracelet", "bracers", "arms"], gearSlots: ["Bracers"] },
         { id: "hands", label: "Hands", tags: ["gloves", "hands"], gearSlots: ["Gloves"] },
-        { id: "waist", label: "Waist", tags: ["girdle", "waist"], gearSlots: ["Girdle", "Purse"] },
+        { id: "waist", label: "Waist", tags: ["girdle", "waist"], gearSlots: ["Girdle"] },
         { id: "legs", label: "Legs", tags: ["greaves", "legs"], gearSlots: ["Greaves"] },
         { id: "feet", label: "Feet", tags: ["footware", "feet"], gearSlots: ["Footwear"] }
     ],
@@ -25568,6 +25624,9 @@ const wornLociMetadata = {
     ring: [
         { id: "ring-1", label: "Ring 1", tags: ["ring", "jewelry"], gearSlots: ["Ring"] },
         { id: "ring-2", label: "Ring 2", tags: ["ring", "jewelry"], gearSlots: ["Ring"] }
+    ],
+    purse: [
+        { id: "purse", label: "", tags: ["purse"], gearSlots: ["Purse"] }
     ]
 };
 
@@ -25587,6 +25646,18 @@ if (!characterChoicesState.wornLoci) {
 
 // Global build wrapper function
 window.populateWornEnchantmentDropdowns = function() {
+    Object.values(wornLociMetadata).flat().forEach(slot => {
+        if (!characterChoicesState.wornLoci[slot.id]) {
+            characterChoicesState.wornLoci[slot.id] = {
+                name: "",
+                isDraconic: false,
+                enchant1: "None",
+                enchant2: "None",
+                enchant3: "None"
+            };
+        }
+    });
+
     const renderGroupLoci = (slotsArray, targetContainerId) => {
         const container = document.getElementById(targetContainerId);
         if (!container) return;
@@ -25614,6 +25685,7 @@ window.populateWornEnchantmentDropdowns = function() {
     renderGroupLoci(wornLociMetadata.body, "container-body-loci");
     renderGroupLoci(wornLociMetadata.charm, "container-charm-loci");
     renderGroupLoci(wornLociMetadata.ring, "container-ring-loci");
+    renderGroupLoci(wornLociMetadata.purse, "container-purse-loci");
 };
 
 // Render Card Summary or Default Dropdown View
