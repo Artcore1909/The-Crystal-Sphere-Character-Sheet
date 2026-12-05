@@ -5501,6 +5501,10 @@ details[open] #skills-collapsed-summary {
                             <td>Charge at a target at least three Hexes away to add a momentum bonus to your attack.</td>
                         </tr>
                         <tr>
+                            <td><strong>Engage/Disengage</strong></td>
+                            <td>To move to and from Engaged and Close range relative to a uncooperative combatant of combatants, you must first pass a Positioning Confrontation.</td>
+                        </tr>
+                        <tr>
                             <td><strong>Free</strong></td>
                             <td>Actions that require little to no time. These include Words and are only limited by LM discretion.</td>
                         </tr>
@@ -5525,7 +5529,7 @@ details[open] #skills-collapsed-summary {
 
                 <div style="font-size: 0.9rem; color: var(--text-dark); line-height: 1.5; display: flex; flex-direction: column; gap: 8px;">
                     <div><strong>Simultaneous Actions:</strong> When sharing initiative, both combatants resolve their respective actions fully, although incantations and move actions can be interrupted.</div>
-                    <div><strong>Right of Firststrike:</strong> When your melee range is breached, you can immediately attack the approaching combatant so long as you are neither engaged nor grappled. Your target must pass a Verve Save against the damage dealt to engage or move past you.</div>
+                    <div><strong>Right of Firststrike:</strong> When your melee range is breached, you can immediately attack the approaching combatant so long as you are neither engaged nor grappled. Your target must first pass a Verve Save against the damage dealt to attempt an Engage action or to move past you.</div>
                     <div><strong>Follow Through:</strong> Move actions performed to facilitate further action allow you to act after they resolve.</div>
                 </div>
             </div>
@@ -9263,7 +9267,7 @@ const itemRegistry = {
         itemSlot: "Tool",
         cost: 12,
         rarity: 1,
-        description: ""
+        description: "Prevents catastrophic falls when climbing."
     },
     "crowbar": {
         name: "Crowbar",
@@ -11497,7 +11501,7 @@ const tooltipRegistry = {
   "positioning": {
     title: "Positioning",
     actionType: "Move + Skill Check [Acuity]",
-    description: "So long as you are aware of your target or targets, you can use this skill to gain a favorable position against them. E.g. move behind them to render them “blind” against your attacks or rotate to keep one between you and their archer. This skill is confronted by itself."
+    description: "So long as you are aware of your target or targets, you can use this skill to gain or maintain a favorable position against them. It is also the mechanism for changing or maintaining relative Range Bands with an uncooperaive opponent. This skill is confronted by itself."
   },
   "pugil_weapons": {
     title: "Pugil Weapons",
@@ -25531,14 +25535,37 @@ window.renderMountMiniSheet = function() {
         return;
     }
 
-    // Generate output with vertical lists for attacks
+    const mountAttacks = Array.isArray(mount.attacks) && mount.attacks.length > 0
+        ? mount.attacks.map(a => {
+            const idx = a.indexOf(":");
+            return idx !== -1
+                ? { name: a.slice(0, idx).trim(), roll: a.slice(idx + 1).trim() }
+                : { name: "Attack", roll: a.trim() };
+        })
+        : [
+            mount.attack1Name && mount.attack1Roll !== "" ? { name: mount.attack1Name, roll: mount.attack1Roll } : null,
+            mount.attack2Name && mount.attack2Roll !== "" ? { name: mount.attack2Name, roll: mount.attack2Roll } : null,
+            mount.attack3Name && mount.attack3Roll !== "" ? { name: mount.attack3Name, roll: mount.attack3Roll } : null
+        ].filter(Boolean);
+
+    const mountDefParts = [];
+    if (mount.immunities?.length) mountDefParts.push(`<strong>Immunities:</strong> ${mount.immunities.join(", ")}`);
+    if (mount.resistances?.length) mountDefParts.push(`<strong>Resistances:</strong> ${mount.resistances.join(", ")}`);
+    if (mount.vulnerabilities?.length) mountDefParts.push(`<strong>Vulnerabilities:</strong> ${mount.vulnerabilities.join(", ")}`);
+    const mountAbHtml = mount.abilities?.length
+        ? `<div><strong>Abilities:</strong> ${mount.abilities.map(ab => {
+            const k = typeof getAbilityTooltipKey === "function" ? getAbilityTooltipKey(ab) : "";
+            return `<span data-tooltip="${k}" style="cursor: help;">${escapeHtml(ab)}</span>`;
+        }).join(", ")}</div>`
+        : "";
+
     container.innerHTML = `
         <div style="box-sizing: border-box; width: 100%; background: #fffcf7; border: 1px solid #c8be9c; border-radius: 6px; padding: 8px; font-family: 'Segoe UI', sans-serif; box-shadow: inset 0 1px 3px rgba(0,0,0,0.02);">
             
             <!-- Row 1: Header Name & Details -->
             <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1.5px solid #5c1d1d; padding-bottom: 2px; margin-bottom: 6px;">
-                <span style="font-weight: bold; font-size: 0.82rem; color: #5c1d1d;">${mount.name}</span>
-                <span style="font-size: 0.72rem; color: #7c6f64; font-weight: bold; text-transform: uppercase;">Size ${mount.size} | Pace ${mount.pace}</span>
+                <span style="font-weight: bold; font-size: 0.82rem; color: #5c1d1d;">${escapeHtml(mount.name)}</span>
+                <span style="font-size: 0.72rem; color: #7c6f64; font-weight: bold; text-transform: uppercase;">Size ${escapeHtml(mount.size)} | Pace ${mount.pace}</span>
             </div>
 
             <!-- Row 2: Tight Aspect Strip -->
@@ -25577,17 +25604,21 @@ window.renderMountMiniSheet = function() {
             <!-- Row 4: Movement and Core Combat Stats -->
             <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.72rem; border-bottom: 1px dashed #decdaf; padding-bottom: 4px; margin-bottom: 4px;">
                 <div>
-                    <span style="font-weight: bold; color: #4a3f35; margin-right: 4px;">Avoid:</span> <span style="font-weight: bold; color: #1b6b55;">${mount.avoidance}</span>
-                    <span style="font-weight: bold; color: #4a3f35; margin-left: 8px; margin-right: 4px;">Run:</span> <span style="font-weight: bold; color: #1b6b55;">${mount.run}</span>
-                    <span style="font-weight: bold; color: #4a3f35; margin-left: 8px; margin-right: 4px;">Init:</span> <span style="font-weight: bold; color: #1b6b55;">${mount.initiative}</span>
+                    <span style="font-weight: bold; color: #4a3f35; margin-right: 4px;">Avoid:</span> <span style="font-weight: bold; color: #1b6b55;">${escapeHtml(mount.avoidance)}</span>
+                    <span style="font-weight: bold; color: #4a3f35; margin-left: 8px; margin-right: 4px;">Run:</span> <span style="font-weight: bold; color: #1b6b55;">${escapeHtml(mount.run)}</span>
+                    <span style="font-weight: bold; color: #4a3f35; margin-left: 8px; margin-right: 4px;">Init:</span> <span style="font-weight: bold; color: #1b6b55;">${escapeHtml(mount.initiative)}</span>
                 </div>
             </div>
 
-            <!-- Row 5: Vertical Attack Roster -->
+            <!-- Row 5: Vertical Attack Roster & Traits -->
             <div style="display: flex; flex-direction: column; gap: 2px; font-size: 0.7rem;">
-                ${mount.attack1Name && mount.attack1Roll !== "" ? `<div><strong>${mount.attack1Name}:</strong> <span style="color: #5c1d1d; font-weight: bold;">${mount.attack1Roll}</span></div>` : ''}
-                ${mount.attack2Name && mount.attack2Roll !== "" ? `<div><strong>${mount.attack2Name}:</strong> <span style="color: #5c1d1d; font-weight: bold;">${mount.attack2Roll}</span></div>` : ''}
-                ${mount.attack3Name && mount.attack3Roll !== "" ? `<div><strong>${mount.attack3Name}:</strong> <span style="color: #5c1d1d; font-weight: bold;">${mount.attack3Roll}</span></div>` : ''}
+                ${mountAttacks.map(a => `<div><strong>${escapeHtml(a.name)}:</strong> <span style="color: #5c1d1d; font-weight: bold;">${escapeHtml(a.roll)}</span></div>`).join("")}
+                ${(mountAbHtml || mountDefParts.length) ? `
+                    <div style="margin-top: 4px; padding-top: 4px; border-top: 1px dotted #decdaf; color: #4a3f35;">
+                        ${mountAbHtml}
+                        ${mountDefParts.join(" | ")}
+                    </div>
+                ` : ""}
             </div>
 
         </div>
@@ -27791,7 +27822,7 @@ const compendiumRegistry = {
         },
         { 
             name: "Rat, Giant", 
-            description: "A single dire rat is a formidable foe for an unarmed haubid, but is otherwise a nuisance only. However, when driven by hunger, fire, magic, or some other force majeure, swarms of giant rats plague the imperial countryside eating all crops, livestock, and even the denizens of small farmsteads. When attacking, giant rats become frenzied and swarm a single foe ignoring all threats until their victim is dead then, if undisturbed, will feast until all that is left is bone.",
+            description: "A single giant rat is a formidable foe for an unarmed haubid, but is otherwise a nuisance only. However, when driven by hunger, fire, magic, or some other force majeure, swarms of giant rats plague the imperial countryside eating all crops, livestock, and even the denizens of small farmsteads. When attacking, giant rats become frenzied and swarm a single foe ignoring all threats until their victim is dead then, if undisturbed, will feast until all that is left is bone.",
             size: "A", 
             pace: "10", 
             vit: 1, 
@@ -30022,187 +30053,7 @@ function getAllCompendiumCreatures() {
     return masterList;
 }
 
-// Global state memory for the inspector
-if (!characterChoicesState.compendiumInspector) {
-    characterChoicesState.compendiumInspector = {
-        selectedCreatureName: "None",
-        currentLostVit: 0,
-        currentLostMana: 0
-    };
-}
 
-function renderCompendiumInspectorUI() {
-    const tabCompendium = document.getElementById("tab-compendium");
-    if (!tabCompendium) return;
-
-    if (document.getElementById("compendium-inspector-card")) return;
-
-    const allCreatures = getAllCompendiumCreatures();
-    allCreatures.sort((a, b) => a.name.localeCompare(b.name));
-
-    let optionsHtml = `<option value="None">-- Select Creature to Inspect --</option>`;
-    
-    const categorized = {};
-    allCreatures.forEach(c => {
-        if (!categorized[c.category]) categorized[c.category] = [];
-        categorized[c.category].push(c);
-    });
-
-    Object.entries(categorized).forEach(([cat, creatures]) => {
-        optionsHtml += `<optgroup label="${cat}">`;
-        creatures.forEach(c => {
-            const isSelected = characterChoicesState.compendiumInspector.selectedCreatureName === c.name ? "selected" : "";
-            optionsHtml += `<option value="${escapeHtml(c.name)}" ${isSelected}>${escapeHtml(c.name)}</option>`;
-        });
-        optionsHtml += `</optgroup>`;
-    });
-
-    const inspectorCard = document.createElement("div");
-    inspectorCard.id = "compendium-inspector-card";
-    inspectorCard.className = "aspect-card";
-    inspectorCard.style.cssText = "margin-bottom: 20px; padding: 15px; background: #fffcf7; border: 1px solid #d97706; text-align: left;";
-    
-    inspectorCard.innerHTML = `
-        <h3 style="margin-top: 0; margin-bottom: 10px; color: var(--primary-red); border-bottom: 1px solid var(--border-light); padding-bottom: 5px;">Creature Quick Inspector</h3>
-        <div style="display: flex; gap: 15px; align-items: center; flex-wrap: wrap;">
-            <div class="builder-group" style="margin-bottom: 0; flex: 1; min-width: 240px;">
-                <label>Select Creature</label>
-                <select id="compendium-creature-select" onchange="window.selectCompendiumCreature(this.value)" style="width: 100%; padding: 6px; border: 1px solid var(--border-dark); border-radius: 4px; background: #fff; font-weight: bold;">
-                    ${optionsHtml}
-                </select>
-            </div>
-        </div>
-        <div id="compendium-creature-sheet-container" style="margin-top: 15px;">
-            <div style="font-style: italic; color: var(--text-muted); font-size: 0.85rem; text-align: center; padding: 10px;">
-                Select a creature above to load its interactive mini character sheet.
-            </div>
-        </div>
-    `;
-
-    // Insert inspector right at the top before the accordion list container
-    const accordionEl = tabCompendium.querySelector(".compendium-accordion");
-    if (accordionEl) {
-        tabCompendium.insertBefore(inspectorCard, accordionEl);
-    } else {
-        tabCompendium.appendChild(inspectorCard);
-    }
-    
-    if (characterChoicesState.compendiumInspector.selectedCreatureName !== "None") {
-        window.renderCompendiumMiniSheet(characterChoicesState.compendiumInspector.selectedCreatureName);
-    }
-}
-
-window.selectCompendiumCreature = function(creatureName) {
-    characterChoicesState.compendiumInspector.selectedCreatureName = creatureName;
-    characterChoicesState.compendiumInspector.currentLostVit = 0;
-    characterChoicesState.compendiumInspector.currentLostMana = 0;
-    window.renderCompendiumMiniSheet(creatureName);
-};
-
-window.updateInspectorVit = function(val) {
-    characterChoicesState.compendiumInspector.currentLostVit = Math.max(0, parseInt(val) || 0);
-};
-
-window.updateInspectorMana = function(val) {
-    characterChoicesState.compendiumInspector.currentLostMana = Math.max(0, parseInt(val) || 0);
-};
-
-window.renderCompendiumMiniSheet = function(creatureName) {
-    const container = document.getElementById("compendium-creature-sheet-container");
-    if (!container) return;
-
-    if (!creatureName || creatureName === "None") {
-        container.innerHTML = ``;
-        return;
-    }
-
-    const allCreatures = getAllCompendiumCreatures();
-    const creature = allCreatures.find(c => c.name === creatureName);
-    if (!creature) return;
-
-    const asp = creature.aspects || {};
-    const inspectorState = characterChoicesState.compendiumInspector;
-
-    // --- Initiative Calculation Logic ---
-    const dexVal = parseInt(asp.dex) || 0;
-    const actVal = parseInt(asp.act ?? asp.acu) || 0; // Checks act or acu
-    const rawTotal = dexVal + actVal;
-
-    let initString = "—";
-    if (asp.dex !== undefined || (asp.act !== undefined || asp.acu !== undefined)) {
-        const diceCount = Math.min(6, rawTotal);
-        const remainder = Math.max(0, rawTotal - 6);
-        initString = `${diceCount}d${remainder > 0 ? ` + ${remainder}` : ''}`;
-    }
-
-    container.innerHTML = `
-        <div style="box-sizing: border-box; width: 100%; background: #fffcf7; border: 1px solid #c8be9c; border-radius: 6px; padding: 12px; font-family: 'Segoe UI', sans-serif; box-shadow: inset 0 1px 3px rgba(0,0,0,0.02);">
-            
-            <!-- Row 1: Header Name & Details -->
-            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1.5px solid #5c1d1d; padding-bottom: 4px; margin-bottom: 8px;">
-                <span style="font-weight: bold; font-size: 0.95rem; color: #5c1d1d;">${escapeHtml(creature.name)} <span style="font-size: 0.75rem; color: var(--text-muted); font-weight: normal;">[${escapeHtml(creature.category)}]</span></span>
-                <span style="font-size: 0.78rem; color: #7c6f64; font-weight: bold; text-transform: uppercase;">Size ${escapeHtml(creature.size || 'B')} | Pace ${escapeHtml(creature.pace || '8')}</span>
-            </div>
-
-            <!-- Row 1.5: Description / Details -->
-            <div style="font-size: 0.8rem; font-style: italic; color: #5c1d1d; line-height: 1.25; margin-bottom: 8px;">
-                ${escapeHtml(creature.description)}
-            </div>
-
-            <!-- Row 2: Aspect Strip -->
-            <div style="display: flex; justify-content: space-between; background: #faf3e8; border-radius: 4px; padding: 4px 8px; font-size: 0.75rem; font-weight: bold; color: #5c1d1d; margin-bottom: 8px;">
-                <span>DEX: ${asp.dex ?? '—'}</span>
-                <span>HEL: ${asp.hel ?? '—'}</span>
-                <span>STR: ${asp.str ?? '—'}</span>
-                <span>ACT: ${asp.act ?? '—'}</span>
-                <span>INT: ${asp.int ?? '—'}</span>
-                <span>VER: ${asp.ver ?? '—'}</span>
-                <span>HAP: ${asp.hap ?? '—'}</span>
-            </div>
-
-            <!-- Row 3: Resources and Tracker boxes -->
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 8px; border-bottom: 1px dashed #decdaf; padding-bottom: 6px;">
-                <div style="display: flex; align-items: center; gap: 6px; font-size: 0.75rem;">
-                    <span style="font-weight: bold; color: #1b6b55;">VIT:</span>
-                    <span style="font-weight: bold;">${creature.vit ?? '—'}</span>
-                    <label style="font-size: 0.7rem; color: #7c6f64; margin: 0;">Lost:</label>
-                    <input type="number" value="${inspectorState.currentLostVit}" onchange="window.updateInspectorVit(this.value)" style="width: 38px; padding: 2px; text-align: center; font-size: 0.75rem; border: 1px solid #bdae93; border-radius: 3px;">
-                </div>
-                <div style="display: flex; align-items: center; gap: 6px; font-size: 0.75rem;">
-                    <span style="font-weight: bold; color: #2b6cb0;">MANA:</span>
-                    <span style="font-weight: bold;">${creature.mana ?? '—'}</span>
-                    <label style="font-size: 0.7rem; color: #7c6f64; margin: 0;">Lost:</label>
-                    <input type="number" value="${inspectorState.currentLostMana}" onchange="window.updateInspectorMana(this.value)" style="width: 38px; padding: 2px; text-align: center; font-size: 0.75rem; border: 1px solid #bdae93; border-radius: 3px;">
-                </div>
-            </div>
-
-            <!-- Row 4: Avoidance & Initiative Defense Stats -->
-            <div style="display: flex; gap: 15px; font-size: 0.78rem; margin-bottom: 8px; border-bottom: 1px dashed #decdaf; padding-bottom: 6px;">
-                <div>
-                    <span style="font-weight: bold; color: #4a3f35; margin-right: 4px;">Avoidance:</span> 
-                    <span style="font-weight: bold; color: #1b6b55;">${escapeHtml(creature.avoid || '—')}</span>
-                </div>
-                <div>
-                    <span style="font-weight: bold; color: #4a3f35; margin-right: 4px;">Initiative:</span> 
-                    <span style="font-weight: bold; color: #d97706;">${initString}</span>
-                </div>
-            </div>
-
-            <!-- Row 5: Attacks & Abilities Columns -->
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; font-size: 0.75rem;">
-                <div>
-                    <div style="font-weight: bold; color: #5c1d1d; margin-bottom: 3px; text-transform: uppercase; font-size: 0.7rem; padding-bottom: 2px;">Attacks</div>
-                    ${creature.attacks && creature.attacks.length > 0 ? creature.attacks.map(a => `<div style="margin-bottom: 2px; color: var(--text-dark);">• ${escapeHtml(a)}</div>`).join('') : '<div style="color:var(--text-muted); font-style:italic;">None</div>'}
-                </div>
-                <div>
-                    <div style="font-weight: bold; color: #5c1d1d; margin-bottom: 3px; text-transform: uppercase; font-size: 0.7rem;">Special Abilities</div>
-                    ${creature.abilities && creature.abilities.length > 0 ? creature.abilities.map(ab => `<div style="margin-bottom: 2px; color: var(--text-dark);">• ${escapeHtml(ab)}</div>`).join('') : '<div style="color:var(--text-muted); font-style:italic;">None</div>'}
-                </div>
-            </div>
-
-        </div>
-    `;
-};
 
 
 // Master Encounter Charts Registry compiled from the Creature Compendium
@@ -30423,46 +30274,13 @@ if (!characterChoicesState.compendiumInspectorCards) {
     characterChoicesState.compendiumInspectorCards = [
         { 
             id: 'inspector-0', 
-            selectedCreatureName: "None", 
+            selectedCreatureName: "None",
+            templates: { grim: false, wise: false, zombie: false, skeletal: false },
             instances: [
                 { lostVit: 0, lostMana: 0, notes: "" }
             ] 
         }
     ];
-}
-
-function renderCompendiumInspectorUI() {
-    const tabCompendium = document.getElementById("tab-compendium");
-    if (!tabCompendium) return;
-
-    let wrapper = document.getElementById("compendium-inspector-wrapper");
-    if (!wrapper) {
-        wrapper = document.createElement("div");
-        wrapper.id = "compendium-inspector-wrapper";
-        
-        const accordionEl = tabCompendium.querySelector(".compendium-accordion");
-        if (accordionEl) {
-            tabCompendium.insertBefore(wrapper, accordionEl);
-        } else {
-            tabCompendium.appendChild(wrapper);
-        }
-    }
-
-    wrapper.innerHTML = characterChoicesState.compendiumInspectorCards.map((inspector, index) => {
-        return renderInspectorCardHTML(inspector, index);
-    }).join('') + `
-        <div style="margin-bottom: 20px;">
-            <button onclick="window.addCompendiumInspector()" style="padding: 6px 12px; background: #5c1d1d; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 0.8rem;">
-                + Inspect Another Creature
-            </button>
-        </div>
-    `;
-
-    characterChoicesState.compendiumInspectorCards.forEach((inspector, index) => {
-        if (inspector.selectedCreatureName && inspector.selectedCreatureName !== "None") {
-            window.renderCompendiumMiniSheet(inspector.selectedCreatureName, index);
-        }
-    });
 }
 
 if (typeof window.escapeHtml !== "function") {
@@ -30481,13 +30299,10 @@ window.getAbilityTooltipKey = function(abilityStr) {
     let clean = abilityStr.replace(/^[†‡⹋⸸\*\s]+/g, "");
     clean = clean.split(/\[/)[0].trim();
     
-    // 🧠 UPGRADED KEY NORMALIZATION:
-    // 1. Convert "Battle Magic: Fire" -> "battle_magic__fire"
-    // 2. Convert standard names to snake_case safely
     let key = clean.toLowerCase()
-        .replace(/:\s*/g, "__")          // Converts colon + space to double underscore "__" (matches "battle_magic__fire")
+        .replace(/:\s*/g, "__")
         .replace(/&/g, "and")
-        .replace(/[^a-z0-9_]+/g, "_")    // Keeps underscores intact
+        .replace(/[^a-z0-9_]+/g, "_")
         .replace(/^_+|_+$/g, "");
     
     const explicitMapping = {
@@ -30554,6 +30369,7 @@ function renderCompendiumInspectorUI() {
             characterChoicesState.compendiumInspector || {
                 id: 'inspector-0',
                 selectedCreatureName: "None",
+                templates: { grim: false, wise: false, zombie: false, skeletal: false },
                 instances: [{ lostVit: 0, lostMana: 0, notes: "" }]
             }
         ];
@@ -30589,8 +30405,199 @@ function renderCompendiumInspectorUI() {
     });
 }
 
+window.applyCompendiumTemplates = function(baseCreature, templates) {
+    if (!baseCreature) return null;
+    const t = templates || {};
+    const c = {
+        ...baseCreature,
+        aspects: { ...(baseCreature.aspects || {}) },
+        attacks: [...(baseCreature.attacks || [])],
+        abilities: [...(baseCreature.abilities || [])],
+        immunities: [...(baseCreature.immunities || [])],
+        resistances: [...(baseCreature.resistances || [])],
+        vulnerabilities: [...(baseCreature.vulnerabilities || [])],
+        weaknesses: [...(baseCreature.weaknesses || [])]
+    };
+
+    const parseNum = (val) => {
+        if (typeof val === "number" && !isNaN(val)) return val;
+        if (typeof val === "string" && /^\d+$/.test(val.trim())) return parseInt(val.trim(), 10);
+        return null;
+    };
+
+    let vit = parseNum(c.vit);
+    let mana = parseNum(c.mana);
+
+    const origDex = typeof c.aspects.dex === "number" ? c.aspects.dex : 0;
+    const origStr = typeof c.aspects.str === "number" ? c.aspects.str : 0;
+
+    let deltaDex = 0, deltaHel = 0, deltaStr = 0, deltaAct = 0, deltaVer = 0;
+
+    const addDiceToPoolString = (poolStr, delta, defaultCap = 6) => {
+        if (!poolStr || !delta) return poolStr;
+        return poolStr.replace(/^(\d+)d(?:\s*\+\s*(\d+))?/i, (_, dStr, bStr) => {
+            const d = parseInt(dStr, 10) || 0;
+            const b = parseInt(bStr, 10) || 0;
+            const cap = Math.max(defaultCap, d);
+            const total = Math.max(0, d + b + delta);
+            const newDice = Math.min(cap, total);
+            const newBonus = total - newDice;
+            return newBonus > 0 ? `${newDice}d+${newBonus}` : `${newDice}d`;
+        });
+    };
+
+    const isSquishy = c.abilities.some(a => /squishy/i.test(a));
+    const isInept = c.abilities.some(a => /inept/i.test(a));
+
+    // 1. Grim: double Health, Strength, and Dexterity (+ derived Vitality & Avoidance)
+    if (t.grim) {
+        if (typeof c.aspects.hel === "number") {
+            deltaHel = c.aspects.hel;
+            c.aspects.hel *= 2;
+        }
+        if (typeof c.aspects.str === "number") {
+            deltaStr = c.aspects.str;
+            c.aspects.str *= 2;
+        }
+        if (typeof c.aspects.dex === "number") {
+            deltaDex = c.aspects.dex;
+            c.aspects.dex *= 2;
+        }
+        if (vit !== null && !isSquishy) {
+            vit += (3 * deltaHel) + (2 * deltaStr);
+        }
+        if (c.avoid && deltaDex !== 0) {
+            c.avoid = addDiceToPoolString(c.avoid, deltaDex);
+        }
+    }
+
+    // 2. Wise: double Acuity, Intellect, and Verve (+ derived Mana)
+    if (t.wise) {
+        if (typeof c.aspects.act === "number") {
+            deltaAct = c.aspects.act;
+            c.aspects.act *= 2;
+        }
+        if (typeof c.aspects.int === "number") {
+            c.aspects.int *= 2;
+        }
+        if (typeof c.aspects.ver === "number") {
+            deltaVer = c.aspects.ver;
+            c.aspects.ver *= 2;
+        }
+        if (mana !== null && !isInept) {
+            mana += (3 * deltaAct) + (2 * deltaVer);
+        }
+    }
+
+// Scale attacks when Grim / Wise alters physical or casting aspects
+    if (deltaDex || deltaStr || deltaAct || deltaVer) {
+        c.attacks = c.attacks.map(atkStr => {
+            const colonIdx = atkStr.indexOf(":");
+            if (colonIdx === -1) return atkStr;
+            const atkName = atkStr.slice(0, colonIdx).trim();
+            const atkBody = atkStr.slice(colonIdx + 1).trim();
+            const lowerName = atkName.toLowerCase();
+
+            // Fixed or size-based attacks
+            if (/^(trample|rot|poison|venom|infect|mind\s*rot|mindrot|asphyxiate|dive|explode|gorge|web)$/i.test(lowerName)) {
+                return atkStr;
+            }
+
+            let atkDelta = 0;
+            if (/^(gaze|petrify)/i.test(lowerName)) {
+                atkDelta = deltaAct;
+            } else if (/^(casting|fire|frost|light|lightning|thunder|acid|breath|arcane|transfer mana|ravage|heal|half-jann|mischief|blade)/i.test(lowerName)) {
+                atkDelta = deltaVer;
+            } else if (/^(bite|claw|gore|sting|rend|swat|pinch|talon|pugil)/i.test(lowerName)) {
+                const oldHalf = Math.floor((origDex + origStr) / 2);
+                const newHalf = Math.floor((origDex + deltaDex + origStr + deltaStr) / 2);
+                atkDelta = newHalf - oldHalf;
+            } else if (/^(touch|bow|war\s*bow|warbow|great-?bow|hunting bow|yumi|crossbow|prodd|handgonne|sling|atlatl|rapier|spear|atgeir|saber|sword|arming sword|longsword|estoc|katana|odachi|dagger|knife|tanto)/i.test(lowerName)) {
+                atkDelta = deltaDex;
+            } else {
+                atkDelta = deltaStr;
+            }
+
+            if (!atkDelta) return atkStr;
+            return `${atkName}: ${addDiceToPoolString(atkBody, atkDelta)}`;
+        });
+    }
+
+    const pushUnique = (arr, val) => {
+        if (!arr.some(item => item.toLowerCase() === val.toLowerCase())) {
+            arr.push(val);
+        }
+    };
+
+    // 3. Zombie / 4. Skeletal (mutually exclusive)
+    if (t.zombie) {
+        const effectiveHel = typeof c.aspects.hel === "number" ? c.aspects.hel : 0;
+        if (vit !== null) {
+            vit = Math.max(1, vit - (3 * effectiveHel));
+        }
+        delete c.aspects.hel;
+
+        pushUnique(c.abilities, "Undead Bite");
+        if (!c.attacks.some(a => /^rot\s*:/i.test(a.trim()))) {
+            c.attacks.push("Rot: 2d");
+        }
+        pushUnique(c.immunities, "Thrust");
+        pushUnique(c.resistances, "Bash");
+        pushUnique(c.vulnerabilities, "Slash");
+    } else if (t.skeletal) {
+        const effectiveHel = typeof c.aspects.hel === "number" ? c.aspects.hel : 0;
+        if (vit !== null) {
+            vit = Math.max(1, vit - (3 * effectiveHel));
+        }
+        delete c.aspects.hel;
+
+        pushUnique(c.immunities, "Thrust");
+        pushUnique(c.resistances, "Slash");
+        pushUnique(c.vulnerabilities, "Bash");
+    }
+
+    if (vit !== null) c.vit = vit;
+    if (mana !== null) c.mana = mana;
+
+    const prefixes = [];
+    if (t.grim) prefixes.push("Grim");
+    if (t.wise) prefixes.push("Wise");
+    if (t.zombie) prefixes.push("Zombie");
+    if (t.skeletal) prefixes.push("Skeletal");
+    if (prefixes.length > 0) {
+        c.name = `${prefixes.join(" ")} ${c.name}`;
+    }
+
+    return c;
+};
+
+window.toggleCompendiumTemplate = function(cardIndex, templateKey, isChecked) {
+    const card = characterChoicesState.compendiumInspectorCards[cardIndex];
+    if (!card) return;
+    if (!card.templates) {
+        card.templates = { grim: false, wise: false, zombie: false, skeletal: false };
+    }
+
+    card.templates[templateKey] = !!isChecked;
+
+    if (templateKey === "zombie" && isChecked) {
+        card.templates.skeletal = false;
+        const skelChk = document.getElementById(`comp-tpl-${cardIndex}-skeletal`);
+        if (skelChk) skelChk.checked = false;
+    } else if (templateKey === "skeletal" && isChecked) {
+        card.templates.zombie = false;
+        const zomChk = document.getElementById(`comp-tpl-${cardIndex}-zombie`);
+        if (zomChk) zomChk.checked = false;
+    }
+
+    if (card.selectedCreatureName && card.selectedCreatureName !== "None") {
+        window.renderCompendiumMiniSheet(card.selectedCreatureName, cardIndex);
+    }
+};
+
 function renderInspectorCardHTML(inspector, index) {
     const allCreatures = getAllCompendiumCreatures();
+    const t = inspector.templates || { grim: false, wise: false, zombie: false, skeletal: false };
     allCreatures.sort((a, b) => a.name.localeCompare(b.name));
 
     let optionsHtml = `<option value="None">-- Select Creature to Inspect --</option>`;
@@ -30621,12 +30628,26 @@ function renderInspectorCardHTML(inspector, index) {
                     <button onclick="window.removeCompendiumInspector(${index})" style="background: #b91c1c; border: none; color: white; padding: 2px 8px; border-radius: 3px; cursor: pointer; font-size: 0.75rem; font-weight: bold;">Delete</button>
                 `}
             </div>
-            <div style="display: flex; gap: 15px; align-items: center; flex-wrap: wrap;">
-<div class="builder-group" style="margin-bottom: 0; flex: 1; min-width: 240px;">
+            <div style="display: flex; gap: 15px; align-items: flex-end; flex-wrap: wrap;">
+                <div class="builder-group" style="margin-bottom: 0; flex: 1; min-width: 240px;">
                     <label style="font-size: 0.8rem; font-weight: bold;">Select Creature</label>
                     <select onchange="window.selectCompendiumCreature(this.value, ${index})" style="width: 100%; padding: 6px; border: 1px solid var(--border-dark); border-radius: 4px; background: #fff; font-weight: bold; text-align: left;">
                         ${optionsHtml}
                     </select>
+                </div>
+                <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding-bottom: 4px;">
+                    <label style="display: inline-flex; align-items: center; gap: 4px; margin: 0; font-size: 0.8rem; font-weight: bold; cursor: pointer;">
+                        <input type="checkbox" id="comp-tpl-${index}-grim" ${t.grim ? 'checked' : ''} onchange="window.toggleCompendiumTemplate(${index}, 'grim', this.checked)"> Grim
+                    </label>
+                    <label style="display: inline-flex; align-items: center; gap: 4px; margin: 0; font-size: 0.8rem; font-weight: bold; cursor: pointer;">
+                        <input type="checkbox" id="comp-tpl-${index}-wise" ${t.wise ? 'checked' : ''} onchange="window.toggleCompendiumTemplate(${index}, 'wise', this.checked)"> Wise
+                    </label>
+                    <label style="display: inline-flex; align-items: center; gap: 4px; margin: 0; font-size: 0.8rem; font-weight: bold; cursor: pointer;">
+                        <input type="checkbox" id="comp-tpl-${index}-zombie" ${t.zombie ? 'checked' : ''} onchange="window.toggleCompendiumTemplate(${index}, 'zombie', this.checked)"> Zombie
+                    </label>
+                    <label style="display: inline-flex; align-items: center; gap: 4px; margin: 0; font-size: 0.8rem; font-weight: bold; cursor: pointer;">
+                        <input type="checkbox" id="comp-tpl-${index}-skeletal" ${t.skeletal ? 'checked' : ''} onchange="window.toggleCompendiumTemplate(${index}, 'skeletal', this.checked)"> Skeletal
+                    </label>
                 </div>
             </div>
             <div id="compendium-creature-sheet-container-${index}" style="margin-top: 15px;">
@@ -30652,11 +30673,12 @@ window.renderCompendiumMiniSheet = function(creatureName, index = 0) {
     }
 
     const allCreatures = getAllCompendiumCreatures();
-    const creature = allCreatures.find(c => c.name === creatureName);
-    if (!creature) return;
+    const baseCreature = allCreatures.find(c => c.name === creatureName);
+    if (!baseCreature) return;
 
-    const asp = creature.aspects || {};
     const inspectorState = characterChoicesState.compendiumInspectorCards[index] || { instances: [{ lostVit: 0, lostMana: 0, notes: "" }] };
+    const creature = window.applyCompendiumTemplates(baseCreature, inspectorState.templates);
+    const asp = creature.aspects || {};
 
     if (!inspectorState.instances || inspectorState.instances.length === 0) {
         inspectorState.instances = [{ lostVit: 0, lostMana: 0, notes: "" }];
@@ -30690,7 +30712,6 @@ window.renderCompendiumMiniSheet = function(creatureName, index = 0) {
         `;
     });
 
-    // Build defenses HTML block for the Inspector view
     let inspectorDefensesHtml = '';
     const inspectorDefenseParts = [];
     if (creature.immunities && creature.immunities.length > 0) inspectorDefenseParts.push(`<strong>Immunities:</strong> ${creature.immunities.join(", ")}`);
@@ -30794,6 +30815,7 @@ window.addCompendiumInspector = function() {
     characterChoicesState.compendiumInspectorCards.push({
         id: `inspector-${Date.now()}`,
         selectedCreatureName: "None",
+        templates: { grim: false, wise: false, zombie: false, skeletal: false },
         instances: [{ lostVit: 0, lostMana: 0, notes: "" }]
     });
     renderCompendiumInspectorUI();
@@ -30808,6 +30830,7 @@ window.clearCompendiumInspector = function(index) {
     characterChoicesState.compendiumInspectorCards[index] = {
         id: characterChoicesState.compendiumInspectorCards[index].id,
         selectedCreatureName: "None",
+        templates: { grim: false, wise: false, zombie: false, skeletal: false },
         instances: [{ lostVit: 0, lostMana: 0, notes: "" }]
     };
     renderCompendiumInspectorUI();
@@ -31179,6 +31202,16 @@ function restoreCalculatorStateFromMemory() {
     });
 }
 
+window.syncCatalogTemplateCheckboxes = function(prefix, changedKey, isChecked) {
+    if (changedKey === "zombie" && isChecked) {
+        const skel = document.getElementById(`${prefix}-skeletal`);
+        if (skel) skel.checked = false;
+    } else if (changedKey === "skeletal" && isChecked) {
+        const zom = document.getElementById(`${prefix}-zombie`);
+        if (zom) zom.checked = false;
+    }
+};
+
 window.toggleMountCatalogModal = function() {
     let modal = document.getElementById("mount-catalog-modal");
     if (!modal) {
@@ -31189,14 +31222,11 @@ window.toggleMountCatalogModal = function() {
         
         let optionsHtml = `<option value="None">-- Select Mount --</option>`;
         const sourceCats = ["Animal", "Beast"];
-        
-const knownMounts = ["Bear", "Bear, Sun", "Boar", "Boar-croc", "Camel", "Crocodile", "Dog", "Eagle, Giant", "Goat, War", "Granas", "Gryphon", "Hawk, Giant", "Hellhound", "Horse", "Hyena", "Hyena, Six-paw", "Jaguar", "Keck", "Keck [Terror Bird]", "Lion", "Lion, Fire", "Lion, Mountain", "Pony", "Pegasus", "Raven, Giant", "Shadowcat", "Sheep", "Snow Leopard", "Spider, Giant", "Tarantula, Giant", "Tiger", "Unicorn", "Urox", "Urox [Juggernaut]", "Wolf", "Wolf, Frost", "Badgerknight", "Drake, Black", "Drake, Blue", "Drake, Green", "Drake, Red", "Drake, White", "Drake, Yellow", "Manticore", "Quadricorn", "Roc", "Wyrm, Cloud", "Wyrm, Fire", "Wyrm, Frost", "Wyrm, Glow", "Wyrm [Sarpa]", "Wyvern"];
+        const knownMounts = ["Bear", "Bear, Sun", "Boar", "Boar-croc", "Camel", "Crocodile", "Dog", "Eagle, Giant", "Goat, War", "Granas", "Gryphon", "Hawk, Giant", "Hellhound", "Horse", "Hyena", "Hyena, Six-paw", "Jaguar", "Keck", "Keck [Terror Bird]", "Lion", "Lion, Fire", "Lion, Mountain", "Pony", "Pegasus", "Raven, Giant", "Shadowcat", "Sheep", "Snow Leopard", "Spider, Giant", "Tarantula, Giant", "Tiger", "Unicorn", "Urox", "Urox [Juggernaut]", "Wolf", "Wolf, Frost", "Badgerknight", "Drake, Black", "Drake, Blue", "Drake, Green", "Drake, Red", "Drake, White", "Drake, Yellow", "Manticore", "Quadricorn", "Roc", "Wyrm, Cloud", "Wyrm, Fire", "Wyrm, Frost", "Wyrm, Glow", "Wyrm [Sarpa]", "Wyvern"];
 
         sourceCats.forEach(cat => {
             if (compendiumRegistry[cat]) {
-                // Filter the list first so it ONLY includes known mounts
                 const mountList = compendiumRegistry[cat].filter(c => knownMounts.includes(c.name));
-                
                 if (mountList.length > 0) {
                     optionsHtml += `<optgroup label="${cat}">`;
                     mountList.forEach(c => {
@@ -31213,11 +31243,25 @@ const knownMounts = ["Bear", "Bear, Sun", "Boar", "Boar-croc", "Camel", "Crocodi
                     <h3 style="margin: 0; color: var(--primary-red);">Select Mount</h3>
                     <button onclick="document.getElementById('mount-catalog-modal').style.display='none'" style="background: transparent; border: none; font-size: 1.2rem; cursor: pointer; color: var(--text-muted);">&times;</button>
                 </div>
-                <div class="builder-group" style="margin-bottom: 15px;">
+                <div class="builder-group" style="margin-bottom: 12px;">
                     <label>Choose Riding Beast</label>
                     <select id="catalog-mount-select" style="width: 100%; padding: 2px; border: 1px solid var(--border-dark); border-radius: 4px; background: #fff; font-weight: bold;">
                         ${optionsHtml}
                     </select>
+                </div>
+                <div style="display: flex; gap: 14px; align-items: center; flex-wrap: wrap; margin-bottom: 15px;">
+                    <label style="display: inline-flex; align-items: center; gap: 4px; margin: 0; font-size: 0.82rem; font-weight: bold; cursor: pointer;">
+                        <input type="checkbox" id="catalog-mount-tpl-grim" onchange="window.syncCatalogTemplateCheckboxes('catalog-mount-tpl', 'grim', this.checked)"> Grim
+                    </label>
+                    <label style="display: inline-flex; align-items: center; gap: 4px; margin: 0; font-size: 0.82rem; font-weight: bold; cursor: pointer;">
+                        <input type="checkbox" id="catalog-mount-tpl-wise" onchange="window.syncCatalogTemplateCheckboxes('catalog-mount-tpl', 'wise', this.checked)"> Wise
+                    </label>
+                    <label style="display: inline-flex; align-items: center; gap: 4px; margin: 0; font-size: 0.82rem; font-weight: bold; cursor: pointer;">
+                        <input type="checkbox" id="catalog-mount-tpl-zombie" onchange="window.syncCatalogTemplateCheckboxes('catalog-mount-tpl', 'zombie', this.checked)"> Zombie
+                    </label>
+                    <label style="display: inline-flex; align-items: center; gap: 4px; margin: 0; font-size: 0.82rem; font-weight: bold; cursor: pointer;">
+                        <input type="checkbox" id="catalog-mount-tpl-skeletal" onchange="window.syncCatalogTemplateCheckboxes('catalog-mount-tpl', 'skeletal', this.checked)"> Skeletal
+                    </label>
                 </div>
                 <div class="builder-actions" style="display: flex; justify-content: space-between;">
                     <button type="button" class="builder-btn" onclick="deleteMount(); document.getElementById('mount-catalog-modal').style.display='none';" style="background:#7a1f1f; color:#fff;">Delete</button>
@@ -31231,13 +31275,18 @@ const knownMounts = ["Bear", "Bear, Sun", "Boar", "Boar-croc", "Camel", "Crocodi
         document.body.appendChild(modal);
     } else {
         modal.style.display = "flex";
-        
-        // Sync dropdown to currently active mount if configured
-        const sel = document.getElementById("catalog-mount-select");
-        if (sel && characterChoicesState.mount && characterChoicesState.mount.isConfigured) {
-            sel.value = characterChoicesState.mount.name;
-        }
     }
+
+    const m = characterChoicesState.mount || {};
+    const sel = document.getElementById("catalog-mount-select");
+    if (sel && m.isConfigured) {
+        sel.value = m.catalogName || m.name;
+    }
+    const tpl = m.templates || { grim: false, wise: false, zombie: false, skeletal: false };
+    ["grim", "wise", "zombie", "skeletal"].forEach(k => {
+        const cb = document.getElementById(`catalog-mount-tpl-${k}`);
+        if (cb) cb.checked = !!tpl[k];
+    });
 };
 
 window.applySelectedCatalogMount = function() {
@@ -31256,38 +31305,64 @@ window.applySelectedCatalogMount = function() {
 
     if (!foundCreature) return;
 
-    // Parse pace number safely from strings like "22" or "30 land; 30 fly"
-    const paceMatch = (foundCreature.pace || "30").match(/\d+/);
+    const templates = {
+        grim: !!document.getElementById("catalog-mount-tpl-grim")?.checked,
+        wise: !!document.getElementById("catalog-mount-tpl-wise")?.checked,
+        zombie: !!document.getElementById("catalog-mount-tpl-zombie")?.checked,
+        skeletal: !!document.getElementById("catalog-mount-tpl-skeletal")?.checked
+    };
+
+    const creature = window.applyCompendiumTemplates(foundCreature, templates);
+    const asp = creature.aspects || {};
+
+    const paceMatch = (creature.pace || "30").match(/\d+/);
     const parsedPace = paceMatch ? parseInt(paceMatch[0], 10) : 30;
 
-    // Map Compendium creature data into the mount state structure
+    const formatCappedPool = (total) => {
+        if (total <= 0) return "—";
+        const dice = Math.min(6, total);
+        const rem = Math.max(0, total - 6);
+        return rem > 0 ? `${dice}d+${rem}` : `${dice}d`;
+    };
+
+    const dexNum = typeof asp.dex === "number" ? asp.dex : 0;
+    const strNum = typeof asp.str === "number" ? asp.str : 0;
+    const actNum = typeof (asp.act ?? asp.acu) === "number" ? (asp.act ?? asp.acu) : 0;
+
     characterChoicesState.mount = {
         isConfigured: true,
-        name: foundCreature.name,
-        size: foundCreature.size || "2B",
+        catalogName: foundCreature.name,
+        templates: templates,
+        name: creature.name,
+        size: creature.size || "2B",
         pace: parsedPace,
-        dex: foundCreature.aspects?.dex || 4,
-        hel: foundCreature.aspects?.hel || 10,
-        str: foundCreature.aspects?.str || 10,
-        act: foundCreature.aspects?.act || 4,
-        int: foundCreature.aspects?.int || 2,
-        ver: foundCreature.aspects?.ver || 2,
-        hap: foundCreature.aspects?.hap || 3,
-        vitalityMax: parseInt(foundCreature.vit) || 50,
+        dex: asp.dex ?? "—",
+        hel: asp.hel ?? "—",
+        str: asp.str ?? "—",
+        act: asp.act ?? asp.acu ?? "—",
+        int: asp.int ?? "—",
+        ver: asp.ver ?? "—",
+        hap: asp.hap ?? 3,
+        vitalityMax: creature.vit ?? "—",
         vitalityLost: 0,
-        manaMax: parseInt(foundCreature.mana) || 16,
+        manaMax: creature.mana ?? "—",
         manaLost: 0,
         luckMax: 3,
         luckSpent: 0,
-        initiative: "6d+2",
-        avoidance: foundCreature.avoid || "4d",
-        run: "6d+4",
-        attack1Name: foundCreature.attacks?.[0] ? foundCreature.attacks[0].split(":")[0] : "Attack 1",
-        attack1Roll: foundCreature.attacks?.[0] ? foundCreature.attacks[0].split(":").slice(1).join(":").trim() : "6d+4; Bash",
-        attack2Name: foundCreature.attacks?.[1] ? foundCreature.attacks[1].split(":")[0] : "",
-        attack2Roll: foundCreature.attacks?.[1] ? foundCreature.attacks[1].split(":").slice(1).join(":").trim() : "",
-        attack3Name: foundCreature.attacks?.[2] ? foundCreature.attacks[2].split(":")[0] : "",
-        attack3Roll: foundCreature.attacks?.[2] ? foundCreature.attacks[2].split(":").slice(1).join(":").trim() : ""
+        initiative: formatCappedPool(dexNum + actNum),
+        avoidance: creature.avoid || "4d",
+        run: formatCappedPool(strNum),
+        attacks: [...(creature.attacks || [])],
+        abilities: [...(creature.abilities || [])],
+        immunities: [...(creature.immunities || [])],
+        resistances: [...(creature.resistances || [])],
+        vulnerabilities: [...(creature.vulnerabilities || [])],
+        attack1Name: creature.attacks?.[0] ? creature.attacks[0].split(":")[0] : "",
+        attack1Roll: creature.attacks?.[0] ? creature.attacks[0].split(":").slice(1).join(":").trim() : "",
+        attack2Name: creature.attacks?.[1] ? creature.attacks[1].split(":")[0] : "",
+        attack2Roll: creature.attacks?.[1] ? creature.attacks[1].split(":").slice(1).join(":").trim() : "",
+        attack3Name: creature.attacks?.[2] ? creature.attacks[2].split(":")[0] : "",
+        attack3Roll: creature.attacks?.[2] ? creature.attacks[2].split(":").slice(1).join(":").trim() : ""
     };
 
     document.getElementById("mount-catalog-modal").style.display = "none";
@@ -31479,64 +31554,6 @@ window.addPetBuilderAttackRow = function(index, name = "", roll = "") {
     container.appendChild(div);
 };
 
-
-
-window.applySelectedCatalogPet = function() {
-    const modal = document.getElementById("pet-catalog-modal");
-    const sel = document.getElementById("catalog-pet-select");
-    if (!modal || !sel || sel.value === "None") return;
-
-    const index = parseInt(modal.getAttribute("data-target-index"), 10);
-    const petName = sel.value;
-    let foundCreature = null;
-    
-    Object.values(compendiumRegistry).forEach(catList => {
-        if (Array.isArray(catList)) {
-            const match = catList.find(c => c.name === petName);
-            if (match) foundCreature = match;
-        }
-    });
-
-    if (!foundCreature) return;
-
-    const paceMatch = (foundCreature.pace || "22").match(/\d+/);
-    const parsedPace = paceMatch ? parseInt(paceMatch[0], 10) : 22;
-
-    if (!characterChoicesState.pets[index]) {
-        characterChoicesState.pets[index] = {};
-    }
-
-    characterChoicesState.pets[index] = {
-        isConfigured: true,
-        name: foundCreature.name,
-        size: foundCreature.size || "A",
-        pace: parsedPace,
-        dex: foundCreature.aspects?.dex || 6,
-        hel: foundCreature.aspects?.hel || 3,
-        str: foundCreature.aspects?.str || 5,
-        act: foundCreature.aspects?.act || 4,
-        int: foundCreature.aspects?.int || 2,
-        ver: foundCreature.aspects?.ver || 2,
-        hap: foundCreature.aspects?.hap || 3,
-        vitalityMax: parseInt(foundCreature.vit) || 19,
-        vitalityLost: 0,
-        manaMax: parseInt(foundCreature.mana) || 16,
-        manaLost: 0,
-        luckMax: 3,
-        luckSpent: 0,
-        avoidance: foundCreature.avoid || "6d",
-        run: "6d",
-        initiative: "4d",
-        attack1Name: foundCreature.attacks?.[0] ? foundCreature.attacks[0].split(":")[0] : "Bite",
-        attack1Roll: foundCreature.attacks?.[0] ? foundCreature.attacks[0].split(":").slice(1).join(":").trim() : "5d; Crush",
-        attack2Name: foundCreature.attacks?.[1] ? foundCreature.attacks[1].split(":")[0] : "",
-        attack2Roll: foundCreature.attacks?.[1] ? foundCreature.attacks[1].split(":").slice(1).join(":").trim() : ""
-    };
-
-    modal.style.display = "none";
-    if (typeof calculateSheet === "function") calculateSheet();
-};
-
 window.renderPetMiniSheet = function() {
     const container = document.getElementById("pets-master-container");
     const countDisplay = document.getElementById("pet-count-display");
@@ -31688,11 +31705,25 @@ window.togglePetCatalogModal = function(index) {
                     <h3 style="margin: 0; color: var(--primary-red);">Select Pet/Thrall from Catalog</h3>
                     <button onclick="document.getElementById('pet-catalog-modal').style.display='none'" style="background: transparent; border: none; font-size: 1.2rem; cursor: pointer; color: var(--text-muted);">&times;</button>
                 </div>
-                <div class="builder-group" style="margin-bottom: 15px;">
+                <div class="builder-group" style="margin-bottom: 12px;">
                     <label>Choose Creature</label>
                     <select id="catalog-pet-select" style="width: 100%; padding: 4px; border: 1px solid var(--border-dark); border-radius: 4px; background: #fff; font-weight: bold;">
                         ${optionsHtml}
                     </select>
+                </div>
+                <div style="display: flex; gap: 14px; align-items: center; flex-wrap: wrap; margin-bottom: 15px;">
+                    <label style="display: inline-flex; align-items: center; gap: 4px; margin: 0; font-size: 0.82rem; font-weight: bold; cursor: pointer;">
+                        <input type="checkbox" id="catalog-pet-tpl-grim" onchange="window.syncCatalogTemplateCheckboxes('catalog-pet-tpl', 'grim', this.checked)"> Grim
+                    </label>
+                    <label style="display: inline-flex; align-items: center; gap: 4px; margin: 0; font-size: 0.82rem; font-weight: bold; cursor: pointer;">
+                        <input type="checkbox" id="catalog-pet-tpl-wise" onchange="window.syncCatalogTemplateCheckboxes('catalog-pet-tpl', 'wise', this.checked)"> Wise
+                    </label>
+                    <label style="display: inline-flex; align-items: center; gap: 4px; margin: 0; font-size: 0.82rem; font-weight: bold; cursor: pointer;">
+                        <input type="checkbox" id="catalog-pet-tpl-zombie" onchange="window.syncCatalogTemplateCheckboxes('catalog-pet-tpl', 'zombie', this.checked)"> Zombie
+                    </label>
+                    <label style="display: inline-flex; align-items: center; gap: 4px; margin: 0; font-size: 0.82rem; font-weight: bold; cursor: pointer;">
+                        <input type="checkbox" id="catalog-pet-tpl-skeletal" onchange="window.syncCatalogTemplateCheckboxes('catalog-pet-tpl', 'skeletal', this.checked)"> Skeletal
+                    </label>
                 </div>
                 <div class="builder-actions" style="display: flex; justify-content: flex-end; gap: 8px;">
                     <button class="builder-btn builder-btn-cancel" onclick="document.getElementById('pet-catalog-modal').style.display='none'">Cancel</button>
@@ -31706,6 +31737,20 @@ window.togglePetCatalogModal = function(index) {
     }
 
     modal.setAttribute("data-target-index", index);
+
+    const pet = characterChoicesState.pets[index] || {};
+    const sel = document.getElementById("catalog-pet-select");
+    if (sel) {
+        const targetVal = pet.catalogName || pet.name || "None";
+        if (Array.from(sel.options).some(o => o.value === targetVal)) {
+            sel.value = targetVal;
+        }
+    }
+    const tpl = pet.templates || { grim: false, wise: false, zombie: false, skeletal: false };
+    ["grim", "wise", "zombie", "skeletal"].forEach(k => {
+        const cb = document.getElementById(`catalog-pet-tpl-${k}`);
+        if (cb) cb.checked = !!tpl[k];
+    });
 };
 
 window.applySelectedCatalogPet = function() {
@@ -31726,14 +31771,33 @@ window.applySelectedCatalogPet = function() {
 
     if (!foundCreature) return;
 
-    const paceMatch = (foundCreature.pace || "22").match(/\d+/);
-    const parsedPace = paceMatch ? parseInt(paceMatch[0], 10) : 22;
-    const asp = foundCreature.aspects || {};
+    const templates = {
+        grim: !!document.getElementById("catalog-pet-tpl-grim")?.checked,
+        wise: !!document.getElementById("catalog-pet-tpl-wise")?.checked,
+        zombie: !!document.getElementById("catalog-pet-tpl-zombie")?.checked,
+        skeletal: !!document.getElementById("catalog-pet-tpl-skeletal")?.checked
+    };
 
-    // Map all attacks from the compendium array into the object array format
+    const creature = window.applyCompendiumTemplates(foundCreature, templates);
+    const asp = creature.aspects || {};
+
+    const paceMatch = (creature.pace || "22").match(/\d+/);
+    const parsedPace = paceMatch ? parseInt(paceMatch[0], 10) : 22;
+
+    const formatCappedPool = (total) => {
+        if (total <= 0) return "—";
+        const dice = Math.min(6, total);
+        const rem = Math.max(0, total - 6);
+        return rem > 0 ? `${dice}d+${rem}` : `${dice}d`;
+    };
+
+    const dexNum = typeof asp.dex === "number" ? asp.dex : 0;
+    const strNum = typeof asp.str === "number" ? asp.str : 0;
+    const actNum = typeof (asp.act ?? asp.acu) === "number" ? (asp.act ?? asp.acu) : 0;
+
     const mappedAttacks = [];
-    if (foundCreature.attacks && foundCreature.attacks.length > 0) {
-        foundCreature.attacks.forEach(atkStr => {
+    if (creature.attacks && creature.attacks.length > 0) {
+        creature.attacks.forEach(atkStr => {
             const parts = atkStr.split(":");
             if (parts.length >= 2) {
                 mappedAttacks.push({ name: parts[0].trim(), roll: parts.slice(1).join(":").trim() });
@@ -31751,30 +31815,32 @@ window.applySelectedCatalogPet = function() {
 
     characterChoicesState.pets[index] = {
         isConfigured: true,
-        name: foundCreature.name,
-        size: foundCreature.size || "A",
+        catalogName: foundCreature.name,
+        templates: templates,
+        name: creature.name,
+        size: creature.size || "A",
         pace: parsedPace,
-        dex: asp.dex ?? 6,
-        hel: asp.hel ?? 3,
-        str: asp.str ?? 5,
-        act: asp.act ?? 4,
-        int: asp.int ?? 2,
-        ver: asp.ver ?? 2,
+        dex: asp.dex ?? "—",
+        hel: asp.hel ?? "—",
+        str: asp.str ?? "—",
+        act: asp.act ?? asp.acu ?? "—",
+        int: asp.int ?? "—",
+        ver: asp.ver ?? "—",
         hap: asp.hap ?? 3,
-        vitalityMax: parseInt(foundCreature.vit) || 19,
+        vitalityMax: creature.vit ?? "—",
         vitalityLost: 0,
-        manaMax: parseInt(foundCreature.mana) || 16,
+        manaMax: creature.mana ?? "—",
         manaLost: 0,
         luckMax: 3,
         luckSpent: 0,
-        avoidance: foundCreature.avoid || "6d",
-        run: "6d",
-        initiative: "4d",
+        avoidance: creature.avoid || "6d",
+        run: formatCappedPool(strNum),
+        initiative: formatCappedPool(dexNum + actNum),
         attacks: mappedAttacks,
-        immunities: foundCreature.immunities || [],
-        resistances: foundCreature.resistances || [],
-        vulnerabilities: foundCreature.vulnerabilities || [],
-        abilities: foundCreature.abilities || [],
+        immunities: creature.immunities || [],
+        resistances: creature.resistances || [],
+        vulnerabilities: creature.vulnerabilities || [],
+        abilities: creature.abilities || [],
         notes: characterChoicesState.pets[index].notes || ""
     };
 
