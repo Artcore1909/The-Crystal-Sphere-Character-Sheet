@@ -261,6 +261,29 @@ body.theme-crystalline {
     --theme-shadow-btn: 0 1px 3px rgba(8, 16, 28, 0.4);
 }
 
+/* --- Daar Gate Theme (Dark) --- */
+body.theme-daar-gate {
+    --theme-bg-image: url("images/DaarGatebg.png");
+    --theme-bg-deep: #0c0f17;
+    --theme-bg-base: #141824;
+    --theme-bg-card: #1c2233;
+    --theme-bg-elevated: #252d42;
+    --theme-bg-panel-nested: #171c2b;
+    --theme-bg-input: #0f131d;
+    --theme-bg-hover: #2e3852;
+    --theme-bg-th: #22293d;
+    --theme-th-text: #e6d2a2;
+    --theme-bg-footer: rgba(20, 24, 36, 0.92);
+    --theme-border: #8a6f3e;
+    --theme-text: #ebe7df;
+    --theme-text-muted: #9da4b8;
+    --theme-accent: #e3b559;
+    --theme-row-even: rgba(227, 181, 89, 0.045);
+    --theme-row-hover: rgba(76, 82, 140, 0.22);
+    --theme-shadow-card: 0 4px 8px -1px rgba(6, 8, 14, 0.72), 0 2px 4px -1px rgba(227, 181, 89, 0.14);
+    --theme-shadow-btn: 0 1px 3px rgba(6, 8, 14, 0.65);
+}
+
 /* --- Desolation Theme (Light) --- */
 body.theme-desolation {
     --theme-bg-image: url("images/Desolationbg.png");
@@ -834,7 +857,7 @@ body.theme-verdant-strait {
 /* =========================================================================
    2. SHARED DEFAULTS (Zero specificity so palettes always win)
    ========================================================================= */
-body:where(.theme-aizenfestung, .theme-barrowlands, .theme-cosmic, .theme-crystalline, .theme-forest, .theme-frosinlands, .theme-gloaming, .theme-great-slough, .theme-hidden-vale, .theme-kassan, .theme-lost-kingdom, .theme-magmatic, .theme-orkipelago, .theme-sculpted-darkness) {
+body:where(.theme-aizenfestung, .theme-barrowlands, .theme-cosmic, .theme-crystalline, .theme-daar-gate, .theme-forest, .theme-frosinlands, .theme-gloaming, .theme-great-slough, .theme-hidden-vale, .theme-kassan, .theme-lost-kingdom, .theme-magmatic, .theme-orkipelago, .theme-sculpted-darkness) {
     color-scheme: dark;
     --theme-bg-elevated: var(--theme-bg-card);
     --theme-bg-image: none;
@@ -861,7 +884,7 @@ body:where(.theme-aizenfestung, .theme-barrowlands, .theme-cosmic, .theme-crysta
 /* =========================================================================
    3. SHARED THEME ENGINE
    ========================================================================= */
-body:is(.theme-aizenfestung, .theme-barrowlands, .theme-bel-agor, .theme-bel-inaba, .theme-cordillera, .theme-cosmic, .theme-crystalline, .theme-fey-hegemony, .theme-desolation, .theme-forest, .theme-frosinlands, .theme-gloaming, .theme-great-slough, .theme-hidden-vale, .theme-kassan, .theme-lost-kingdom, .theme-magmatic, .theme-medina, .theme-oobar, .theme-orkipelago, .theme-overworld, .theme-paladinic, .theme-rose-gold, .theme-sculpted-darkness, .theme-thallokarros, .theme-verdant-strait) {
+body:is(.theme-aizenfestung, .theme-barrowlands, .theme-bel-agor, .theme-bel-inaba, .theme-cordillera, .theme-cosmic, .theme-crystalline, .theme-fey-hegemony, .theme-daar-gate, .theme-desolation, .theme-forest, .theme-frosinlands, .theme-gloaming, .theme-great-slough, .theme-hidden-vale, .theme-kassan, .theme-lost-kingdom, .theme-magmatic, .theme-medina, .theme-oobar, .theme-orkipelago, .theme-overworld, .theme-paladinic, .theme-rose-gold, .theme-sculpted-darkness, .theme-thallokarros, .theme-verdant-strait) {
     --primary-red: var(--theme-border);
     --border-light: var(--theme-border);
     --border-warm: var(--theme-border);
@@ -1013,6 +1036,10 @@ body:is(.theme-aizenfestung, .theme-barrowlands, .theme-bel-agor, .theme-bel-ina
     & #encounter-charts-section .skill-item,
     & #encounter-charts-section .skill-body,
     & #encounter-charts-section .skill-header,
+    & #skill-encounter-charts-section,
+    & #skill-encounter-charts-section .skill-item,
+    & #skill-encounter-charts-section .skill-body,
+    & #skill-encounter-charts-section .skill-header,
     & #tab-bazaar .bazaar-accordion .skill-item,
     & #tab-bazaar .bazaar-accordion .skill-body,
     & #tab-bazaar .bazaar-accordion .skill-header,
@@ -1023,6 +1050,7 @@ body:is(.theme-aizenfestung, .theme-barrowlands, .theme-bel-agor, .theme-bel-ina
     & #tab-compendium .skill-accordion .skill-body,
     & #tab-compendium .skill-accordion .skill-header,
     & #encounter-display-grid > div,
+    & #skill-encounter-display-grid > div,
     & .tab-btn {
         background-color: var(--t-bg-card) !important;
         border-color: var(--theme-border) !important;
@@ -3552,6 +3580,7 @@ details[open] #skills-collapsed-summary {
                 <option value="cosmic">Cosmic</option>
                 <option value="crystalline">Crystalline</option>
                 <option value="fey-hegemony">Fey Hegemony</option>
+                <option value="daar-gate">Daar Gate</option>
                 <option value="desolation">Desolation</option>
                 <option value="forest">Forest</option>
                 <option value="frosinlands">Frosinlands</option>
@@ -29134,6 +29163,19 @@ const compendiumRegistry = {
     ],
     "Plant": [
         { 
+            name: "Alraune", 
+            description: "Alraune, also known as the Mandrake, is highly sought-after herb essential for Apotropaic enchantments. Uprooting the plant, however, is a deadly afair; once uncovered, the man-shaped root of the plant surges its entire Mana pool (18 Mana) in a word of Rend Life, targeting whomever pulled it from the ground.",
+            size: "A", 
+            pace: "—", 
+            vit: "—", 
+            mana: "15", 
+            avoid: "—", 
+            aspects: { act: 1, ver: 6 }, 
+            attacks: ["Rend Life: 6d; cc4"], 
+            immunities: ["Curse"],
+            abilities: ["Rooted"] 
+        },
+        { 
             name: "Polyps", 
             description: "“Beyond it her house lay in the middle of a weird forest, where all the trees and shrubs were polyps, half animal and half plant. They looked like hundred-headed snakes growing out of the soil. All their branches were long, slimy arms, with fingers like wriggling worms. They squirmed, joint by joint, from their roots to their outermost tentacles, and whatever they could lay hold of they twined around and never let go.”\n\nThe Little Sea-Maid by Hans Christain Anderson",
             size: "A", 
@@ -30301,6 +30343,215 @@ const encounterChartsRegistry = {
     }
 };
 
+// Master Skill Encounter Charts Registry
+const skillEncounterChartsRegistry = {
+    "Bahr an-Jann & its riparian forest": {
+        minor: [],
+        moderate: [],
+        major: []
+    },
+    "Barrowlands": {
+        minor: [],
+        moderate: [],
+        major: []
+    },
+    "Cliffs of the Verdant Strait": {
+        minor: [],
+        moderate: [],
+        major: []
+    },
+    "Coast of the Frosinlands": {
+        minor: [],
+        moderate: [],
+        major: []
+    },
+    "Cordillera": {
+        minor: [],
+        moderate: [],
+        major: []
+    },
+    "Daar Between the mountains and the river": {
+        minor: [],
+        moderate: [],
+        major: []
+    },
+    "Daar Delta": {
+        minor: [],
+        moderate: [],
+        major: []
+    },
+    "Daar Mountains": {
+        minor: [],
+        moderate: [],
+        major: []
+    },
+    "Daar River & its riparian forest": {
+        minor: [],
+        moderate: [],
+        major: []
+    },
+    "Dark Mandate": {
+        minor: [],
+        moderate: [],
+        major: []
+    },
+    "Depths of the Sculpted Darkness": {
+        minor: [],
+        moderate: [],
+        major: []
+    },
+    "Desert of the Jann": {
+        minor: [],
+        moderate: [],
+        major: []
+    },
+    "Desolation": {
+        minor: [],
+        moderate: [],
+        major: []
+    },
+    "Euskalian Garths": {
+        minor: [],
+        moderate: [],
+        major: []
+    },
+    "Farmlands": {
+        minor: [],
+        moderate: [],
+        major: []
+    },
+    "Fey Hegemony": {
+        minor: [],
+        moderate: [],
+        major: []
+    },
+    "Forests of the Frosinlands": {
+        minor: [],
+        moderate: [],
+        major: []
+    },
+    "God’s Throne Mountains": {
+        minor: [],
+        moderate: [],
+        major: []
+    },
+    "Grasslands": {
+        minor: [],
+        moderate: [],
+        major: []
+    },
+    "Great Forest": {
+        minor: [],
+        moderate: [],
+        major: []
+    },
+    "Great Slough and its swamp": {
+        minor: [],
+        moderate: [],
+        major: []
+    },
+    "Hidden Vale": {
+        minor: [],
+        moderate: [],
+        major: []
+    },
+    "Hill Country": {
+        minor: [],
+        moderate: [],
+        major: []
+    },
+    "Imperial coast": {
+        minor: [],
+        moderate: [],
+        major: []
+    },
+    "Imperial city/town": {
+        minor: [],
+        moderate: [],
+        major: []
+    },
+    "Imperial rolling plains": {
+        minor: [],
+        moderate: [],
+        major: []
+    },
+    "Isle of Twilight’s Harbor": {
+        minor: [],
+        moderate: [],
+        major: []
+    },
+    "Isle of Ver": {
+        minor: [],
+        moderate: [],
+        major: []
+    },
+    "Kassani Delta": {
+        minor: [],
+        moderate: [],
+        major: []
+    },
+    "Kassani River & its riparian forest": {
+        minor: [],
+        moderate: [],
+        major: []
+    },
+    "Lakes of the Sculpted Darkness": {
+        minor: [],
+        moderate: [],
+        major: []
+    },
+    "Medina": {
+        minor: [],
+        moderate: [],
+        major: []
+    },
+    "Moon Veil Mountains, East": {
+        minor: [],
+        moderate: [],
+        major: []
+    },
+    "Moon Veil Mountains, North": {
+        minor: [],
+        moderate: [],
+        major: []
+    },
+    "Moon Veil Mountains, South": {
+        minor: [],
+        moderate: [],
+        major: []
+    },
+    "Moon Veil Mountains, West": {
+        minor: [],
+        moderate: [],
+        major: []
+    },
+    "Oobar": {
+        minor: [],
+        moderate: [],
+        major: []
+    },
+    "Orkipelago": {
+        minor: [],
+        moderate: [],
+        major: []
+    },
+    "Rim of the Sculpted Darkness": {
+        minor: [],
+        moderate: [],
+        major: []
+    },
+    "Sea": {
+        minor: [],
+        moderate: [],
+        major: []
+    },
+    "Valley of the Jann": {
+        minor: [],
+        moderate: [],
+        major: []
+    }
+};
+
 // =========================================================================
 // 🐉 CREATURE COMPENDIUM & QUICK INSPECTOR ENGINE (MULTI-INSTANCE & NOTES)
 // =========================================================================
@@ -31433,10 +31684,17 @@ function renderEncounterChartsUI() {
 
     if (document.getElementById("encounter-charts-section")) return;
 
-    let regionOptions = `<option value="None">-- Select Region --</option>`;
     const encRegistry = window.encounterChartsRegistry || (typeof encounterChartsRegistry !== "undefined" ? encounterChartsRegistry : {});
-    Object.keys(encRegistry).sort().forEach(regionName => {
-        regionOptions += `<option value="${regionName}">${regionName}</option>`;
+    const skillEncRegistry = window.skillEncounterChartsRegistry || (typeof skillEncounterChartsRegistry !== "undefined" ? skillEncounterChartsRegistry : {});
+
+    const allRegions = Array.from(new Set([
+        ...Object.keys(encRegistry),
+        ...Object.keys(skillEncRegistry)
+    ])).sort();
+
+    let regionOptions = `<option value="None">-- Select Region --</option>`;
+    allRegions.forEach(regionName => {
+        regionOptions += `<option value="${escapeHtml(regionName)}">${escapeHtml(regionName)}</option>`;
     });
 
     const wrapper = document.createElement("div");
@@ -31449,55 +31707,103 @@ function renderEncounterChartsUI() {
             Encounter Charts ▾
         </div>
         <div class="skill-body" style="display: none; padding: 15px; background: #fff; border-top: 1px solid #e2d7c5;">
-            <div style="margin-bottom: 15px; display: flex; align-items: center; gap: 10px;">
-                <label style="font-weight: bold; font-size: 0.85rem; color: #5c1d1d;">Select Region:</label>
+            <div style="margin-bottom: 15px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                <label for="encounter-region-select" style="font-weight: bold; font-size: 0.85rem; color: #5c1d1d;">Select Region:</label>
                 <select id="encounter-region-select" onchange="updateEncounterDisplay(this.value)" style="padding: 6px; font-size: 0.85rem; border: 1px solid #decdaf; border-radius: 4px; background: #fff; flex: 1; max-width: 300px;">
                     ${regionOptions}
                 </select>
-<br>
-            <p class="hint">Roll two dice per phase of the day to determine encounters.</p>
+                <p class="hint" style="margin: 0;">Roll two dice per phase of the day to determine encounters.</p>
             </div>
-            <div id="encounter-display-grid" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 10px;">
+
+            <!-- Skill Encounter Boxes (Top Row) -->
+            <div id="skill-encounter-display-grid" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 10px;">
+                
+                <!-- Minor Skill Check (Skill + Skill) -->
+                <div style="background: #faf7f2; border: 1px solid #decdaf; border-radius: 6px; padding: 10px;">
+                    <div style="font-weight: bold; font-size: 0.85rem; color: #1b6b55; border-bottom: 1px dashed #decdaf; padding-bottom: 4px; margin-bottom: 6px; text-transform: uppercase; display: flex; justify-content: space-between; align-items: center;">
+                        <span>Minor Skill (TN 3)</span>
+                        <div style="display: flex; gap: 3px; align-items: center;">
+                            <img src="images/Skillenc.png" alt="Skill" style="height: 1.3em; width: auto;">
+                            <img src="images/Skillenc.png" alt="Skill" style="height: 1.3em; width: auto;">
+                        </div>
+                    </div>
+                    <ul id="skill-enc-list-minor" style="margin: 0; padding-left: 15px; font-size: 0.82rem; color: #4a3f35; line-height: 1.4;">
+                        <li>Select a region.</li>
+                    </ul>
+                </div>
+
+                <!-- Moderate Skill Check (Skill + Hit) -->
+                <div style="background: #faf7f2; border: 1px solid #decdaf; border-radius: 6px; padding: 10px;">
+                    <div style="font-weight: bold; font-size: 0.85rem; color: #b7791f; border-bottom: 1px dashed #decdaf; padding-bottom: 4px; margin-bottom: 6px; text-transform: uppercase; display: flex; justify-content: space-between; align-items: center;">
+                        <span>Moderate Skill (TN 5)</span>
+                        <div style="display: flex; gap: 3px; align-items: center;">
+                            <img src="images/Skillenc.png" alt="Skill" style="height: 1.3em; width: auto;">
+                            <img src="images/Hitenc.png" alt="Hit" style="height: 1.3em; width: auto;">
+                        </div>
+                    </div>
+                    <ul id="skill-enc-list-moderate" style="margin: 0; padding-left: 15px; font-size: 0.82rem; color: #4a3f35; line-height: 1.4;">
+                        <li>Select a region.</li>
+                    </ul>
+                </div>
+
+                <!-- Major Skill Check (Skill + Crit) -->
+                <div style="background: #faf7f2; border: 1px solid #decdaf; border-radius: 6px; padding: 10px;">
+                    <div style="font-weight: bold; font-size: 0.85rem; color: #b82c2c; border-bottom: 1px dashed #decdaf; padding-bottom: 4px; margin-bottom: 6px; text-transform: uppercase; display: flex; justify-content: space-between; align-items: center;">
+                        <span>Major Skill (TN 7)</span>
+                        <div style="display: flex; gap: 3px; align-items: center;">
+                            <img src="images/Skillenc.png" alt="Skill" style="height: 1.3em; width: auto;">
+                            <img src="images/Critenc.png" alt="Crit" style="height: 1.3em; width: auto;">
+                        </div>
+                    </div>
+                    <ul id="skill-enc-list-major" style="margin: 0; padding-left: 15px; font-size: 0.82rem; color: #4a3f35; line-height: 1.4;">
+                        <li>Select a region.</li>
+                    </ul>
+                </div>
+
+            </div>
+
+            <!-- Combat Encounter Boxes (Bottom Row) -->
+            <div id="encounter-display-grid" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 12px;">
                 
                 <!-- Minor Header (Hit + Hit) -->
                 <div style="background: #faf7f2; border: 1px solid #decdaf; border-radius: 6px; padding: 10px;">
                     <div style="font-weight: bold; font-size: 0.85rem; color: #1b6b55; border-bottom: 1px dashed #decdaf; padding-bottom: 4px; margin-bottom: 6px; text-transform: uppercase; display: flex; justify-content: space-between; align-items: center;">
-                        <span>Minor</span>
+                        <span>Minor Combat</span>
                         <div style="display: flex; gap: 3px; align-items: center;">
                             <img src="images/Hitenc.png" alt="Hit" style="height: 1.3em; width: auto;">
                             <img src="images/Hitenc.png" alt="Hit" style="height: 1.3em; width: auto;">
                         </div>
                     </div>
                     <ul id="enc-list-minor" style="margin: 0; padding-left: 15px; font-size: 0.82rem; color: #4a3f35; line-height: 1.4;">
-                        <li style="font-style: italic; color: #7c6f64;">Select a region above.</li>
+                        <li>Select a region.</li>
                     </ul>
                 </div>
 
                 <!-- Moderate Header (Hit + Crit) -->
                 <div style="background: #faf7f2; border: 1px solid #decdaf; border-radius: 6px; padding: 10px;">
                     <div style="font-weight: bold; font-size: 0.85rem; color: #b7791f; border-bottom: 1px dashed #decdaf; padding-bottom: 4px; margin-bottom: 6px; text-transform: uppercase; display: flex; justify-content: space-between; align-items: center;">
-                        <span>Moderate</span>
+                        <span>Moderate Combat</span>
                         <div style="display: flex; gap: 3px; align-items: center;">
                             <img src="images/Hitenc.png" alt="Hit" style="height: 1.3em; width: auto;">
                             <img src="images/Critenc.png" alt="Crit" style="height: 1.3em; width: auto;">
                         </div>
                     </div>
                     <ul id="enc-list-moderate" style="margin: 0; padding-left: 15px; font-size: 0.82rem; color: #4a3f35; line-height: 1.4;">
-                        <li style="font-style: italic; color: #7c6f64;">Select a region above.</li>
+                        <li>Select a region.</li>
                     </ul>
                 </div>
 
                 <!-- Major Header (Crit + Crit) -->
                 <div style="background: #faf7f2; border: 1px solid #decdaf; border-radius: 6px; padding: 10px;">
                     <div style="font-weight: bold; font-size: 0.85rem; color: #b82c2c; border-bottom: 1px dashed #decdaf; padding-bottom: 4px; margin-bottom: 6px; text-transform: uppercase; display: flex; justify-content: space-between; align-items: center;">
-                        <span>Major</span>
+                        <span>Major Combat</span>
                         <div style="display: flex; gap: 3px; align-items: center;">
                             <img src="images/Critenc.png" alt="Crit" style="height: 1.3em; width: auto;">
                             <img src="images/Critenc.png" alt="Crit" style="height: 1.3em; width: auto;">
                         </div>
                     </div>
                     <ul id="enc-list-major" style="margin: 0; padding-left: 15px; font-size: 0.82rem; color: #4a3f35; line-height: 1.4;">
-                        <li style="font-style: italic; color: #7c6f64;">Select a region above.</li>
+                        <li>Select a region.</li>
                     </ul>
                 </div>
 
@@ -31509,6 +31815,8 @@ function renderEncounterChartsUI() {
 }
 
 window.updateEncounterDisplay = function(regionName) {
+    window.updateSkillEncounterDisplay(regionName);
+
     const minorList = document.getElementById("enc-list-minor");
     const moderateList = document.getElementById("enc-list-moderate");
     const majorList = document.getElementById("enc-list-major");
@@ -31517,16 +31825,63 @@ window.updateEncounterDisplay = function(regionName) {
 
     const encRegistry = window.encounterChartsRegistry || (typeof encounterChartsRegistry !== "undefined" ? encounterChartsRegistry : {});
     if (regionName === "None" || !encRegistry[regionName]) {
-        minorList.innerHTML = `<li style="font-style: italic; color: #7c6f64;">Select a region above.</li>`;
-        moderateList.innerHTML = `<li style="font-style: italic; color: #7c6f64;">Select a region above.</li>`;
-        majorList.innerHTML = `<li style="font-style: italic; color: #7c6f64;">Select a region above.</li>`;
+        const placeholder = `<li style="font-style: italic; color: #7c6f64;">Select a region.</li>`;
+        minorList.innerHTML = placeholder;
+        moderateList.innerHTML = placeholder;
+        majorList.innerHTML = placeholder;
         return;
     }
 
     const data = encRegistry[regionName];
     const formatList = (arr) => {
         if (!arr || arr.length === 0) return `<li style="font-style: italic; color: #7c6f64;">None</li>`;
-        return arr.map(item => `<li>${item}</li>`).join("");
+        return arr.map(item => `<li>${escapeHtml(item)}</li>`).join("");
+    };
+
+    minorList.innerHTML = formatList(data.minor);
+    moderateList.innerHTML = formatList(data.moderate);
+    majorList.innerHTML = formatList(data.major);
+};
+
+window.updateSkillEncounterDisplay = function(regionName) {
+    const minorList = document.getElementById("skill-enc-list-minor");
+    const moderateList = document.getElementById("skill-enc-list-moderate");
+    const majorList = document.getElementById("skill-enc-list-major");
+
+    if (!minorList || !moderateList || !majorList) return;
+
+    const skillEncRegistry = window.skillEncounterChartsRegistry || (typeof skillEncounterChartsRegistry !== "undefined" ? skillEncounterChartsRegistry : {});
+    if (regionName === "None" || !skillEncRegistry[regionName]) {
+        const placeholder = `<li style="font-style: italic; color: #7c6f64;">Select a region.</li>`;
+        minorList.innerHTML = placeholder;
+        moderateList.innerHTML = placeholder;
+        majorList.innerHTML = placeholder;
+        return;
+    }
+
+    const formatSkillEncounterItem = (item) => {
+        if (typeof item === "string") {
+            return `<li style="margin-bottom: 4px;">${escapeHtml(item)}</li>`;
+        }
+        if (item && typeof item === "object") {
+            const title = item.name || item.title || "Encounter";
+            const skillPart = item.skill || item.check || "";
+            const tnPart = item.tn !== undefined && item.tn !== "" ? `TN ${item.tn}` : "";
+            const meta = [skillPart, tnPart].filter(Boolean).join(", ");
+            const desc = item.description || item.effect || "";
+
+            return `<li style="margin-bottom: 6px;">
+                <strong>${escapeHtml(title)}</strong>${meta ? ` <span style="color: #7c6f64;">(${escapeHtml(meta)})</span>` : ""}
+                ${desc ? `<div style="font-size: 0.78rem; color: #7c6f64; margin-top: 2px;">${escapeHtml(desc)}</div>` : ""}
+            </li>`;
+        }
+        return "";
+    };
+
+    const data = skillEncRegistry[regionName];
+    const formatList = (arr) => {
+        if (!arr || arr.length === 0) return `<li style="font-style: italic; color: #7c6f64;">None</li>`;
+        return arr.map(formatSkillEncounterItem).join("");
     };
 
     minorList.innerHTML = formatList(data.minor);
@@ -32347,7 +32702,7 @@ document.addEventListener("click", (e) => {
 
 function switchTheme(themeName) {
     // 1. Remove all possible theme classes
-    document.body.classList.remove('theme-aizenfestung', 'theme-barrowlands', 'theme-bel-agor', 'theme-bel-inaba', 'theme-cordillera', 'theme-cosmic', 'theme-crystalline', 'theme-fey-hegemony', 'theme-desolation', 'theme-forest', 'theme-frosinlands', 'theme-gloaming', 'theme-great-slough', 'theme-lost-kingdom', 'theme-magmatic', 'theme-medina', 'theme-hidden-vale', 'theme-kassan', 'theme-oobar', 'theme-orkipelago', 'theme-overworld', 'theme-paladinic', 'theme-rose-gold', 'theme-sculpted-darkness', 'theme-thallokarros', 'theme-verdant-strait');
+    document.body.classList.remove('theme-aizenfestung', 'theme-barrowlands', 'theme-bel-agor', 'theme-bel-inaba', 'theme-cordillera', 'theme-cosmic', 'theme-crystalline', 'theme-fey-hegemony', 'theme-daar-gate', 'theme-desolation', 'theme-forest', 'theme-frosinlands', 'theme-gloaming', 'theme-great-slough', 'theme-lost-kingdom', 'theme-magmatic', 'theme-medina', 'theme-hidden-vale', 'theme-kassan', 'theme-oobar', 'theme-orkipelago', 'theme-overworld', 'theme-paladinic', 'theme-rose-gold', 'theme-sculpted-darkness', 'theme-thallokarros', 'theme-verdant-strait');
     
     // 2. Add the selected theme class if it's not the default
     if (themeName && themeName !== 'default') {
