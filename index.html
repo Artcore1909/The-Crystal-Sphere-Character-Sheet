@@ -4821,22 +4821,44 @@ details[open] #skills-collapsed-summary {
 <div class="skill-item">
     <div class="skill-header" onclick="toggleSkill(this)">2. Aspects & Derived Stats ▾</div>
     <div class="skill-body">
-        <strong>Aspects:</strong>
-        <ul>
-            <li><strong>Dexterity (Dex):</strong> The character’s ability to move and physically react to things. It is used for Dexterity Saves, Avoidance, and governs or contributes to Shrewd and Thrust Attacks.</li>
-<br>
-            <li><strong>Health (Hel):</strong> The character’s ability to withstand the maelstrom which is life. It is thrice added to the character’s Vitality, and it is used for Health Saves and Vitality Regen.</li>
-<br>
-            <li><strong>Strength (Str):</strong> The character’s ability to physically manipulate his surroundings. It is twice added to the character’s Vitality, and it is used for Strength Saves, Athleticism skills, and governs or contributes to Brutal and Slash attacks. </li>
-<br>
-            <li><strong>Acuity (Act):</strong> The character’s focus and awareness. It is thrice added to the character’s Mana, and it is used for Acuity Saves, Observation skills, and Mana Regen.</li>
-<br>
-            <li><strong>Intellect (Int):</strong> The character’s ability to learn and retain information. It is used for Intellect Saves and lore skills, and as a prerequisite for certain Cast Skills.</li>
-<br>
-            <li><strong>Verve (Ver):</strong> The character’s ability to either magically or socially manipulate his surroundings. It is twice added to the character’s Mana and it is used for Verve Saves and most cast skills.</li>
-<br>
-            <li><strong>Hap:</strong> Hap is used when neither skill nor ability is at play, determines your Luck, and can be used to determine the target of an attack.</li>
-        </ul>
+<table class="game-data">
+    <thead>
+        <tr>
+            <th>Aspect</th>
+            <th>Description</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td><strong>Dexterity (Dex):</strong></td>
+            <td>The character’s ability to move and physically react to things. It is used for Dexterity Saves, Avoidance, and governs or contributes to Shrewd and Thrust Attacks.</td>
+        </tr>
+        <tr>
+            <td><strong>Health (Hel):</strong></td>
+            <td>The character’s ability to withstand the maelstrom which is life. It is thrice added to the character’s Vitality, and it is used for Health Saves and Vitality Regen.</td>
+        </tr>
+        <tr>
+            <td><strong>Strength (Str):</strong></td>
+            <td>The character’s ability to physically manipulate his surroundings. It is twice added to the character’s Vitality, and it is used for Strength Saves, Athleticism skills, and governs or contributes to Brutal and Slash attacks.</td>
+        </tr>
+        <tr>
+            <td><strong>Acuity (Act):</strong></td>
+            <td>The character’s focus and awareness. It is thrice added to the character’s Mana, and it is used for Acuity Saves, Observation skills, and Mana Regen.</td>
+        </tr>
+        <tr>
+            <td><strong>Intellect (Int):</strong></td>
+            <td>The character’s ability to learn and retain information. It is used for Intellect Saves and lore skills, and as a prerequisite for certain Cast Skills.</td>
+        </tr>
+        <tr>
+            <td><strong>Verve (Ver):</strong></td>
+            <td>The character’s ability to either magically or socially manipulate his surroundings. It is twice added to the character’s Mana and it is used for Verve Saves and most cast skills.</td>
+        </tr>
+        <tr>
+            <td><strong>Hap:</strong></td>
+            <td>Hap is used when neither skill nor ability is at play, determines your Luck, and can be used to determine the target of an attack.</td>
+        </tr>
+    </tbody>
+</table>
         <br>
 <table class="game-data">
     <thead>
@@ -4888,10 +4910,35 @@ details[open] #skills-collapsed-summary {
         <div class="skill-item">
             <div class="skill-header" onclick="toggleSkill(this)">3. Character Creation, Races & Cultures ▾</div>
             <div class="skill-body">
-                <strong>Character Creation:</strong>
-                <ul>
-                    <li>All characters except those of the gentry begin with 120 Exp. to invest in Aspects and Skills. Gentry begin with 108. At creation, starting Aspects are set to three plus an unmodified two-dice roll (<img src="images/Hitenc.png" alt="Hit" class = "inline-icon"> count as one, and <img src="images/Critenc.png" alt="Crit" class="inline-icon"> count as two), except Hap which is determined by rolling four dice (rerolling Blank, <img src='images/Skillenc.png' alt='Skill' class='inline-icon'>, and <img src='images/Wyrdenc.png' alt='Wyrd' class='inline-icon'> once each).</li>
-                </ul>
+<table class="game-data">
+    <thead>
+        <tr>
+            <th colspan="3" style="text-align: center";>Starting Values</th>
+        </tr>
+    </thead>
+    <thead>
+        <tr>
+            <th>Stat</th>
+            <th style="text-align: center";>Gentry</th>
+            <th style="text-align: center";>Plebeian</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td><strong>Starting Experience Points (Exp.)</strong></td>
+            <td style="text-align: center";>108 Exp. to invest in Aspects and Skills.</td>
+            <td style="text-align: center";>120 Exp. to invest in Aspects and Skills.</td>
+        </tr>
+        <tr>
+            <td><strong>Initial Aspect Points (except Hap)</strong></td>
+            <td colspan="2">Three plus an unmodified two-dice roll (<img src="images/Hitenc.png" alt="Hit" class="inline-icon"> count as one, and <img src="images/Critenc.png" alt="Crit" class="inline-icon"> count as two).</td>
+        </tr>
+        <tr>
+            <td><strong>Initial Hap</strong></td>
+            <td colspan="2">Four-dice roll (rerolling Blank, <img src="images/Skillenc.png" alt="Skill" class="inline-icon">, and <img src="images/Wyrdenc.png" alt="Wyrd" class="inline-icon"> once each).</td>
+        </tr>
+    </tbody>
+</table>
                 <br>
 <!-- 📊 SEX ADJUSTMENTS TABLE -->
                 <div class="table-container" style="margin: 15px 0 20px 0;">
@@ -5147,14 +5194,16 @@ details[open] #skills-collapsed-summary {
         </tr>
     </tbody>
 </table>
+<br>
 
-                <br>
-                <strong>Culture & Language Fluency:</strong>
-                <ul>
-                    <li>Characters speak their native language and all included pidgins. Having an Intellect greater than 2 allows upgrading one pidgin to full fluency.</li>
-                </ul>
 <table class="game-data">
     <thead>
+        <tr>
+            <th colspan="4" style="text-align: center;">Culture &amp; Language Fluency:</th>
+        </tr>
+        <tr>
+            <td colspan="4"><strong>Characters speak their native language and all included pidgins. Having an Intellect greater than 2 allows upgrading one pidgin to full fluency.</strong></td>
+        </tr>
         <tr>
             <th>Ethnos</th>
             <th>Notes</th>
