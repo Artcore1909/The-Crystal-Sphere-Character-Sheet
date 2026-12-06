@@ -30623,7 +30623,6 @@ window.applyCompendiumTemplates = function(baseCreature, templates) {
 
         pushUnique(c.immunities, "Thrust");
         pushUnique(c.resistances, "Slash");
-        pushUnique(c.vulnerabilities, "Bash");
     } else if (t.revenant) {
         const effectiveHel = typeof c.aspects.hel === "number" ? c.aspects.hel : 0;
         if (vit !== null) {
@@ -30765,13 +30764,6 @@ function renderInspectorCardHTML(inspector, index) {
                     `}
                 </div>
             </div>
-            <div style="display: flex; gap: 15px; align-items: flex-end; flex-wrap: wrap;">
-                <div class="builder-group" style="margin-bottom: 0; flex: 1; min-width: 240px;">
-                    <label style="font-size: 0.8rem; font-weight: bold;">Select Creature</label>
-                    <select onchange="window.selectCompendiumCreature(this.value, ${index})" style="width: 100%; padding: 6px; border: 1px solid var(--border-dark); border-radius: 4px; background: #fff; font-weight: bold; text-align: left;">
-                        ${optionsHtml}
-                    </select>
-                </div>
                 <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding-bottom: 4px;">
                     <label style="display: inline-flex; align-items: center; gap: 4px; margin: 0; font-size: 0.8rem; font-weight: bold; cursor: pointer;">
                         <input type="checkbox" id="comp-tpl-${index}-grim" ${t.grim || t.dire ? 'checked' : ''} onchange="window.toggleCompendiumTemplate(${index}, 'grim', this.checked)"> Grim
@@ -30794,6 +30786,14 @@ function renderInspectorCardHTML(inspector, index) {
                     <label style="display: inline-flex; align-items: center; gap: 4px; margin: 0; font-size: 0.8rem; font-weight: bold; cursor: pointer;">
                         <input type="checkbox" id="comp-tpl-${index}-revenant" ${t.revenant ? 'checked' : ''} onchange="window.toggleCompendiumTemplate(${index}, 'revenant', this.checked)"> Revenant
                     </label>
+                </div>
+<br>
+            <div style="display: flex; gap: 15px; align-items: flex-end; flex-wrap: wrap;">
+                <div class="builder-group" style="margin-bottom: 0; flex: 1; min-width: 240px;">
+                    <label style="font-size: 0.8rem; font-weight: bold;">Select Creature</label>
+                    <select onchange="window.selectCompendiumCreature(this.value, ${index})" style="width: 100%; padding: 6px; border: 1px solid var(--border-dark); border-radius: 4px; background: #fff; font-weight: bold; text-align: left;">
+                        ${optionsHtml}
+                    </select>
                 </div>
             </div>
             <div class="builder-panel" id="builder-inspector-${index}" style="display: none; width: 100%; box-sizing: border-box; margin-top: 12px;"></div>
@@ -31644,32 +31644,33 @@ window.toggleMountCatalogModal = function() {
                 </div>
                 <div class="builder-group" style="margin-bottom: 12px;">
                     <label>Choose Riding Beast</label>
+
+                </div>
+                <div style="display: flex; gap: 14px; align-items: center; flex-wrap: wrap; margin-bottom: 15px;">
+                    <label style="display: inline-flex; align-items: center; gap: 2px; margin: 0; font-size: 0.82rem; font-weight: bold; cursor: pointer;">
+                        <input type="checkbox" id="catalog-mount-tpl-grim" onchange="window.syncCatalogTemplateCheckboxes('catalog-mount-tpl', 'grim', this.checked)"> Grim
+                    </label>
+                    <label style="display: inline-flex; align-items: center; gap: 2px; margin: 0; font-size: 0.82rem; font-weight: bold; cursor: pointer;">
+                        <input type="checkbox" id="catalog-mount-tpl-wise" onchange="window.syncCatalogTemplateCheckboxes('catalog-mount-tpl', 'wise', this.checked)"> Wise
+                    </label>
+                    <label style="display: inline-flex; align-items: center; gap: 2px; margin: 0; font-size: 0.82rem; font-weight: bold; cursor: pointer;">
+                        <input type="checkbox" id="catalog-mount-tpl-zombie" onchange="window.syncCatalogTemplateCheckboxes('catalog-mount-tpl', 'zombie', this.checked)"> Zombie
+                    </label>
+                    <label style="display: inline-flex; align-items: center; gap: 2px; margin: 0; font-size: 0.82rem; font-weight: bold; cursor: pointer;">
+                        <input type="checkbox" id="catalog-mount-tpl-skeletal" onchange="window.syncCatalogTemplateCheckboxes('catalog-mount-tpl', 'skeletal', this.checked)"> Skeletal
+                    </label>
+                    <label style="display: inline-flex; align-items: center; gap: 2px; margin: 0; font-size: 0.82rem; font-weight: bold; cursor: pointer;">
+                   <input type="checkbox" id="catalog-mount-tpl-spectral" onchange="window.syncCatalogTemplateCheckboxes('catalog-mount-tpl', 'spectral', this.checked)"> Spectral
+               </label>
+               <label style="display: inline-flex; align-items: center; gap: 2px; margin: 0; font-size: 0.82rem; font-weight: bold; cursor: pointer;">
+                   <input type="checkbox" id="catalog-mount-tpl-vampiric" onchange="window.syncCatalogTemplateCheckboxes('catalog-mount-tpl', 'vampiric', this.checked)"> Vampiric
+               </label>
+                <label style="display: inline-flex; align-items: center; gap: 2px; margin: 0; font-size: 0.82rem; font-weight: bold; cursor: pointer;">
+                     <input type="checkbox" id="catalog-mount-tpl-revenant" onchange="window.syncCatalogTemplateCheckboxes('catalog-mount-tpl', 'revenant', this.checked)"> Revenant
+                 </label>
                     <select id="catalog-mount-select" style="width: 100%; padding: 2px; border: 1px solid var(--border-dark); border-radius: 4px; background: #fff; font-weight: bold;">
                         ${optionsHtml}
                     </select>
-                </div>
-                <div style="display: flex; gap: 14px; align-items: center; flex-wrap: wrap; margin-bottom: 15px;">
-                    <label style="display: inline-flex; align-items: center; gap: 4px; margin: 0; font-size: 0.82rem; font-weight: bold; cursor: pointer;">
-                        <input type="checkbox" id="catalog-mount-tpl-grim" onchange="window.syncCatalogTemplateCheckboxes('catalog-mount-tpl', 'grim', this.checked)"> Grim
-                    </label>
-                    <label style="display: inline-flex; align-items: center; gap: 4px; margin: 0; font-size: 0.82rem; font-weight: bold; cursor: pointer;">
-                        <input type="checkbox" id="catalog-mount-tpl-wise" onchange="window.syncCatalogTemplateCheckboxes('catalog-mount-tpl', 'wise', this.checked)"> Wise
-                    </label>
-                    <label style="display: inline-flex; align-items: center; gap: 4px; margin: 0; font-size: 0.82rem; font-weight: bold; cursor: pointer;">
-                        <input type="checkbox" id="catalog-mount-tpl-zombie" onchange="window.syncCatalogTemplateCheckboxes('catalog-mount-tpl', 'zombie', this.checked)"> Zombie
-                    </label>
-                    <label style="display: inline-flex; align-items: center; gap: 4px; margin: 0; font-size: 0.82rem; font-weight: bold; cursor: pointer;">
-                        <input type="checkbox" id="catalog-mount-tpl-skeletal" onchange="window.syncCatalogTemplateCheckboxes('catalog-mount-tpl', 'skeletal', this.checked)"> Skeletal
-                    </label>
-                    <label style="display: inline-flex; align-items: center; gap: 4px; margin: 0; font-size: 0.82rem; font-weight: bold; cursor: pointer;">
-                   <input type="checkbox" id="catalog-mount-tpl-spectral" onchange="window.syncCatalogTemplateCheckboxes('catalog-mount-tpl', 'spectral', this.checked)"> Spectral
-               </label>
-               <label style="display: inline-flex; align-items: center; gap: 4px; margin: 0; font-size: 0.82rem; font-weight: bold; cursor: pointer;">
-                   <input type="checkbox" id="catalog-mount-tpl-vampiric" onchange="window.syncCatalogTemplateCheckboxes('catalog-mount-tpl', 'vampiric', this.checked)"> Vampiric
-               </label>
-                <label style="display: inline-flex; align-items: center; gap: 4px; margin: 0; font-size: 0.82rem; font-weight: bold; cursor: pointer;">
-                     <input type="checkbox" id="catalog-mount-tpl-revenant" onchange="window.syncCatalogTemplateCheckboxes('catalog-mount-tpl', 'revenant', this.checked)"> Revenant
-                 </label>
                 </div>
                 <div class="builder-actions" style="display: flex; justify-content: space-between;">
                     <button type="button" class="builder-btn" onclick="deleteMount(); document.getElementById('mount-catalog-modal').style.display='none';" style="background:#7a1f1f; color:#fff;">Delete</button>
@@ -32122,32 +32123,33 @@ window.togglePetCatalogModal = function(index) {
                 </div>
                 <div class="builder-group" style="margin-bottom: 12px;">
                     <label>Choose Creature</label>
+
+                </div>
+                <div style="display: flex; gap: 14px; align-items: center; flex-wrap: wrap; margin-bottom: 15px;">
+                    <label style="display: inline-flex; align-items: center; gap: 2px; margin: 0; font-size: 0.82rem; font-weight: bold; cursor: pointer;">
+                        <input type="checkbox" id="catalog-pet-tpl-grim" onchange="window.syncCatalogTemplateCheckboxes('catalog-pet-tpl', 'grim', this.checked)"> Grim
+                    </label>
+                    <label style="display: inline-flex; align-items: center; gap: 2px; margin: 0; font-size: 0.82rem; font-weight: bold; cursor: pointer;">
+                        <input type="checkbox" id="catalog-pet-tpl-wise" onchange="window.syncCatalogTemplateCheckboxes('catalog-pet-tpl', 'wise', this.checked)"> Wise
+                    </label>
+                    <label style="display: inline-flex; align-items: center; gap: 2px; margin: 0; font-size: 0.82rem; font-weight: bold; cursor: pointer;">
+                        <input type="checkbox" id="catalog-pet-tpl-zombie" onchange="window.syncCatalogTemplateCheckboxes('catalog-pet-tpl', 'zombie', this.checked)"> Zombie
+                    </label>
+                    <label style="display: inline-flex; align-items: center; gap: 2px; margin: 0; font-size: 0.82rem; font-weight: bold; cursor: pointer;">
+                        <input type="checkbox" id="catalog-pet-tpl-skeletal" onchange="window.syncCatalogTemplateCheckboxes('catalog-pet-tpl', 'skeletal', this.checked)"> Skeletal
+                    </label>
+                    <label style="display: inline-flex; align-items: center; gap: 2px; margin: 0; font-size: 0.82rem; font-weight: bold; cursor: pointer;">
+                   <input type="checkbox" id="catalog-pet-tpl-spectral" onchange="window.syncCatalogTemplateCheckboxes('catalog-pet-tpl', 'spectral', this.checked)"> Spectral
+               </label>
+               <label style="display: inline-flex; align-items: center; gap: 2px; margin: 0; font-size: 0.82rem; font-weight: bold; cursor: pointer;">
+                   <input type="checkbox" id="catalog-pet-tpl-vampiric" onchange="window.syncCatalogTemplateCheckboxes('catalog-pet-tpl', 'vampiric', this.checked)"> Vampiric
+               </label>
+               <label style="display: inline-flex; align-items: center; gap: 2px; margin: 0; font-size: 0.82rem; font-weight: bold; cursor: pointer;">
+                     <input type="checkbox" id="catalog-pet-tpl-revenant" onchange="window.syncCatalogTemplateCheckboxes('catalog-pet-tpl', 'revenant', this.checked)"> Revenant
+                 </label>
                     <select id="catalog-pet-select" style="width: 100%; padding: 4px; border: 1px solid var(--border-dark); border-radius: 4px; background: #fff; font-weight: bold;">
                         ${optionsHtml}
                     </select>
-                </div>
-                <div style="display: flex; gap: 14px; align-items: center; flex-wrap: wrap; margin-bottom: 15px;">
-                    <label style="display: inline-flex; align-items: center; gap: 4px; margin: 0; font-size: 0.82rem; font-weight: bold; cursor: pointer;">
-                        <input type="checkbox" id="catalog-pet-tpl-grim" onchange="window.syncCatalogTemplateCheckboxes('catalog-pet-tpl', 'grim', this.checked)"> Grim
-                    </label>
-                    <label style="display: inline-flex; align-items: center; gap: 4px; margin: 0; font-size: 0.82rem; font-weight: bold; cursor: pointer;">
-                        <input type="checkbox" id="catalog-pet-tpl-wise" onchange="window.syncCatalogTemplateCheckboxes('catalog-pet-tpl', 'wise', this.checked)"> Wise
-                    </label>
-                    <label style="display: inline-flex; align-items: center; gap: 4px; margin: 0; font-size: 0.82rem; font-weight: bold; cursor: pointer;">
-                        <input type="checkbox" id="catalog-pet-tpl-zombie" onchange="window.syncCatalogTemplateCheckboxes('catalog-pet-tpl', 'zombie', this.checked)"> Zombie
-                    </label>
-                    <label style="display: inline-flex; align-items: center; gap: 4px; margin: 0; font-size: 0.82rem; font-weight: bold; cursor: pointer;">
-                        <input type="checkbox" id="catalog-pet-tpl-skeletal" onchange="window.syncCatalogTemplateCheckboxes('catalog-pet-tpl', 'skeletal', this.checked)"> Skeletal
-                    </label>
-                    <label style="display: inline-flex; align-items: center; gap: 4px; margin: 0; font-size: 0.82rem; font-weight: bold; cursor: pointer;">
-                   <input type="checkbox" id="catalog-pet-tpl-spectral" onchange="window.syncCatalogTemplateCheckboxes('catalog-pet-tpl', 'spectral', this.checked)"> Spectral
-               </label>
-               <label style="display: inline-flex; align-items: center; gap: 4px; margin: 0; font-size: 0.82rem; font-weight: bold; cursor: pointer;">
-                   <input type="checkbox" id="catalog-pet-tpl-vampiric" onchange="window.syncCatalogTemplateCheckboxes('catalog-pet-tpl', 'vampiric', this.checked)"> Vampiric
-               </label>
-               <label style="display: inline-flex; align-items: center; gap: 4px; margin: 0; font-size: 0.82rem; font-weight: bold; cursor: pointer;">
-                     <input type="checkbox" id="catalog-pet-tpl-revenant" onchange="window.syncCatalogTemplateCheckboxes('catalog-pet-tpl', 'revenant', this.checked)"> Revenant
-                 </label>
                 </div>
                 <div class="builder-actions" style="display: flex; justify-content: flex-end; gap: 8px;">
                     <button class="builder-btn builder-btn-cancel" onclick="document.getElementById('pet-catalog-modal').style.display='none'">Cancel</button>
