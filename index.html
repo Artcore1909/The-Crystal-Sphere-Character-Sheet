@@ -4659,7 +4659,17 @@ details[open] #skills-collapsed-summary {
 <div id="tab-bazaar" class="tab-content">
     <h2>Grand Bazaar</h2>
     <p class="hint">Click any category below to browse weapons, armor, and magical enhancements. Hover over items to view their details.</p>
-    
+
+<!-- Bazaar Cart Bar -->
+    <div id="bazaar-cart-bar" class="builder-panel" style="position: sticky; top: 8px; z-index: 50; margin-bottom: 15px; padding: 10px 15px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
+        <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+            <strong style="color: var(--primary-red); font-size: 0.95rem;">Bazaar Cart:</strong>
+            <span id="bazaar-cart-summary" style="font-size: 0.88rem; font-weight: 600;">0 items (£0)</span>
+            <span id="bazaar-cart-toast" style="font-size: 0.8rem; color: var(--success-green); font-weight: bold; opacity: 0; transition: opacity 0.2s ease;"></span>
+        </div>
+        <button type="button" class="btn-sm btn-primary" onclick="window.openBazaarCartModal()" style="padding: 6px 14px; font-weight: bold; cursor: pointer;">Open Cart</button>
+    </div>    
+
 <!-- Item Cost Calculator -->
     <div class="aspect-card" style="margin-bottom: 20px; padding: 15px; background: #fffcf7; border: 1px solid #d97706; text-align: left;">
         <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-light); padding-bottom: 5px; margin-bottom: 10px;">
@@ -22856,13 +22866,21 @@ const categories = {
             items.sort((a, b) => a.name.localeCompare(b.name));
         }
 
+        const nonPurchasableCategories = new Set(["Maker", "Material", "Quality", "Special Qualities"]);
+        const isPurchasable = !nonPurchasableCategories.has(catName);
+
         let itemsHtml = "";
         items.forEach(item => {
+            const clickAttr = isPurchasable
+                ? `onclick="window.addBazaarListItemToCart('${item.key}', this, event)" title="Click to add to cart"`
+                : "";
+            const cursorStyle = isPurchasable ? "cursor: pointer;" : "cursor: help;";
+
             itemsHtml += `
-                <li data-tooltip="${item.key}" style="margin-bottom: 6px; font-size: 0.9rem; list-style-type: square; cursor: help;">
+                <li data-tooltip="${item.key}" ${clickAttr} style="margin-bottom: 6px; font-size: 0.9rem; list-style-type: square; ${cursorStyle}">
                     <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 15px; border-bottom: 1px dashed rgba(211, 196, 168, 0.4); padding-bottom: 3px;">
                         <span style="font-weight: 600; color: var(--text-dark);">${escapeHtml(item.name)}</span>
-                        <span style="font-size: 0.8rem; color: var(--text-muted); white-space: nowrap; font-weight: 500;">${escapeHtml(item.meta)}</span>
+                        <span style="font-size: 0.8rem; color: var(--text-muted); white-space: nowrap; font-weight: 500;">${escapeHtml(item.meta)}${isPurchasable ? ' <span class="bazaar-add-hint" style="font-weight: bold; margin-left: 6px;">+ Cart</span>' : ''}</span>
                     </div>
                 </li>
             `;
@@ -23668,11 +23686,70 @@ window.clearBazaarCalculator = function() {
     }
 };
 
+window.computeCalculatorItemCost = function(slotId) {
+    const itemEl = document.getElementById(`build-select-item-${slotId}`);
+    if (!itemEl || itemEl.value === "None") return 0;
+    const itemId = itemEl.value;
+
+    let baseCost = 0;
+    if (itemId.startsWith("custom_weapon_")) {
+        baseCost = parseInt(document.getElementById(`custom-weapon-cost-${slotId}`)?.value) || 0;
+    } else if (itemId === "custom_armor") {
+        baseCost = parseInt(document.getElementById(`custom-armor-cost-${slotId}`)?.value) || 0;
+    } else if (itemId === "custom_shield") {
+        baseCost = parseInt(document.getElementById(`custom-shield-cost-${slotId}`)?.value) || 0;
+    } else if (itemRegistry[itemId]) {
+        baseCost = itemRegistry[itemId].cost || 0;
+    }
+
+    let mult = 1;
+    let finalMatMult = 1;
+    const matEl = document.getElementById(`build-select-material-${slotId}`);
+    const matId = matEl ? matEl.value : "None";
+    if (matId !== "None" && materialRegistry[matId]?.costMultiplier !== undefined) {
+        finalMatMult = materialRegistry[matId].costMultiplier;
+    }
+
+    const subMatSelects = document.querySelectorAll(`#builder-${slotId} .sub-profile-material-select`);
+    if (subMatSelects.length > 0) {
+        const subMults = [];
+        subMatSelects.forEach(sel => {
+            if (sel.value !== "None" && materialRegistry[sel.value]?.costMultiplier !== undefined) {
+                subMults.push(materialRegistry[sel.value].costMultiplier);
+            }
+        });
+        finalMatMult = subMults.length > 0 ? Math.max(...subMults) : 1;
+    }
+    mult *= finalMatMult;
+
+    const makerEl = document.getElementById(`build-select-maker-${slotId}`);
+    if (makerEl && makerEl.value !== "None" && makerRegistry[makerEl.value]?.costMultiplier !== undefined) {
+        mult *= makerRegistry[makerEl.value].costMultiplier;
+    }
+
+    const qualEl = document.getElementById(`build-select-quality-${slotId}`);
+    if (qualEl && qualEl.value !== "None" && qualityRegistry[qualEl.value]?.costMultiplier !== undefined) {
+        mult *= qualityRegistry[qualEl.value].costMultiplier;
+    }
+
+    let total = baseCost * mult;
+    const e1 = document.getElementById(`build-select-enchantment-${slotId}`)?.value;
+    const e2 = document.getElementById(`build-select-enchantment2-${slotId}`)?.value;
+    const e3 = document.getElementById(`build-select-enchantment3-${slotId}`)?.value;
+    [e1, e2, e3].filter(e => e && e !== "None").forEach((v, index) => {
+        if (enchantmentRegistry[v]?.cost) {
+            total += enchantmentRegistry[v].cost * (index + 1);
+        }
+    });
+
+    return Math.round(total);
+};
+
 window.calculateItemCost = function(slotId) {
     const itemEl = document.getElementById(`build-select-item-${slotId}`);
     if (!itemEl) return;
     const itemId = itemEl.value;
-    
+
     const outEl = document.getElementById(`calc-total-container-${slotId}`);
     if (!outEl) return;
 
@@ -23692,24 +23769,20 @@ window.calculateItemCost = function(slotId) {
         baseCost = itemRegistry[itemId].cost || 0;
     }
 
-    let mult = 1;
     let matMultsDisplay = [];
     let finalMatMult = 1;
-    
-    // Check Global Material
     const matEl = document.getElementById(`build-select-material-${slotId}`);
     const matId = matEl ? matEl.value : "None";
-    if (matId !== "None" && materialRegistry[matId] && materialRegistry[matId].costMultiplier !== undefined) {
+    if (matId !== "None" && materialRegistry[matId]?.costMultiplier !== undefined) {
         finalMatMult = materialRegistry[matId].costMultiplier;
         matMultsDisplay.push(finalMatMult);
     }
-    
-    // Check Sub-Profile Materials (uses highest multiplier if mixed)
+
     const subMatSelects = document.querySelectorAll(`#builder-${slotId} .sub-profile-material-select`);
     if (subMatSelects.length > 0) {
-        let subMults = [];
+        const subMults = [];
         subMatSelects.forEach(sel => {
-            if (sel.value !== "None" && materialRegistry[sel.value] && materialRegistry[sel.value].costMultiplier !== undefined) {
+            if (sel.value !== "None" && materialRegistry[sel.value]?.costMultiplier !== undefined) {
                 subMults.push(materialRegistry[sel.value].costMultiplier);
             }
         });
@@ -23724,79 +23797,58 @@ window.calculateItemCost = function(slotId) {
         matMultsDisplay = [1];
         finalMatMult = 1;
     }
-    
-    mult *= finalMatMult;
-    
-    // Format Material Multiplier Display (Strike out smaller overridden materials)
-    let formattedMatMult = "";
+
+    let formattedMatMult = `${finalMatMult}x`;
     if (matMultsDisplay.length > 1) {
-        const uniqueMults = [...new Set(matMultsDisplay)].sort((a,b) => b-a);
+        const uniqueMults = [...new Set(matMultsDisplay)].sort((a, b) => b - a);
         const maxM = uniqueMults[0];
         const others = uniqueMults.slice(1).map(m => `<s style="color:#bdae93;">${m}x</s>`);
-        
-        if (others.length > 0) {
-            formattedMatMult = `${maxM}x (${others.join(", ")})`;
-        } else {
-            formattedMatMult = `${maxM}x`;
-        }
-    } else {
-        formattedMatMult = `${finalMatMult}x`;
+        formattedMatMult = others.length > 0 ? `${maxM}x (${others.join(", ")})` : `${maxM}x`;
     }
-    
-    // Check Maker
+
     let makerMult = 1;
     const makerEl = document.getElementById(`build-select-maker-${slotId}`);
-    if (makerEl && makerEl.value !== "None" && makerRegistry[makerEl.value] && makerRegistry[makerEl.value].costMultiplier !== undefined) {
+    if (makerEl && makerEl.value !== "None" && makerRegistry[makerEl.value]?.costMultiplier !== undefined) {
         makerMult = makerRegistry[makerEl.value].costMultiplier;
-        mult *= makerMult;
     }
-    
-    // Check Quality
+
     let qualMult = 1;
     const qualEl = document.getElementById(`build-select-quality-${slotId}`);
-    if (qualEl && qualEl.value !== "None" && qualityRegistry[qualEl.value] && qualityRegistry[qualEl.value].costMultiplier !== undefined) {
+    if (qualEl && qualEl.value !== "None" && qualityRegistry[qualEl.value]?.costMultiplier !== undefined) {
         qualMult = qualityRegistry[qualEl.value].costMultiplier;
-        mult *= qualMult;
     }
-    
-    let total = baseCost * mult;
-    
-    // Check Virtues (1st = x1 cost, 2nd = x2 cost, 3rd = x3 cost)
+
     const e1 = document.getElementById(`build-select-enchantment-${slotId}`)?.value;
     const e2 = document.getElementById(`build-select-enchantment2-${slotId}`)?.value;
     const e3 = document.getElementById(`build-select-enchantment3-${slotId}`)?.value;
-    
-    let virtues = [e1, e2, e3].filter(e => e && e !== "None");
+    const virtues = [e1, e2, e3].filter(e => e && e !== "None");
     let v1Cost = 0, v2Cost = 0, v3Cost = 0;
-    
     virtues.forEach((v, index) => {
-        if (enchantmentRegistry[v] && enchantmentRegistry[v].cost) {
+        if (enchantmentRegistry[v]?.cost) {
             const stepCost = enchantmentRegistry[v].cost * (index + 1);
-            total += stepCost;
-            
             if (index === 0) v1Cost = stepCost;
             if (index === 1) v2Cost = stepCost;
             if (index === 2) v3Cost = stepCost;
         }
     });
-    
-    // Format Virtues Hint Breakdown
+
     let virtueHint = "";
     if (virtues.length > 0) {
-        let vParts = [];
+        const vParts = [];
         if (v1Cost) vParts.push(`£${v1Cost}`);
         if (v2Cost) vParts.push(`(£${v2Cost / 2}x2)`);
         if (v3Cost) vParts.push(`(£${v3Cost / 3}x3)`);
         virtueHint = ` + ${vParts.join(" + ")} <em>Virtues</em>`;
     }
-    
+
+    const total = window.computeCalculatorItemCost(slotId);
     const hintHTML = `
         <div style="font-size: 0.75rem; font-weight: normal; color: var(--text-muted); margin-top: 6px; line-height: 1.4;">
             Formula: (£${baseCost} <em>Base</em> &times; ${formattedMatMult} <em>Material</em> &times; ${makerMult}x <em>Maker</em> &times; ${qualMult}x <em>Quality</em>)${virtueHint}
         </div>
     `;
 
-    outEl.innerHTML = `Total Cost: £${Math.round(total)} ${hintHTML}`;
+    outEl.innerHTML = `Total Cost: £${total} ${hintHTML}`;
 };
 
 // =========================================================================
@@ -24363,7 +24415,12 @@ ${type === 'shield' ? `
         <div id="calc-total-container-${slotId}" style="display: ${isCalc ? 'block' : 'none'}; margin-top: 15px; font-size: 1.2rem; font-weight: bold; color: var(--success-green); text-align: right; border-top: 2px solid var(--border-light); padding-top: 10px;">
             Total Cost: £0
         </div>
-        
+
+<div id="calc-cart-actions-${slotId}" style="display: ${isCalc ? 'flex' : 'none'}; justify-content: flex-end; align-items: center; gap: 10px; margin-top: 8px;">
+            <span id="calc-cart-feedback-${slotId}" style="font-size: 0.8rem; color: var(--success-green); font-weight: bold;"></span>
+            <button type="button" class="btn-sm btn-primary" onclick="window.addDesignedCalculatorItemToCart('${slotId}')" style="padding: 6px 14px; font-weight: bold; cursor: pointer;">Add to Cart</button>
+        </div>        
+
         <div class="builder-actions" style="margin-top: 10px; display: ${isCalc ? 'none' : 'flex'};">
             <button class="builder-btn builder-btn-cancel" onclick="toggleBuilder('${slotId}')">Cancel</button>
             <button class="builder-btn builder-btn-save" onclick="saveEquipment('${slotId}')">Save</button>
@@ -26104,6 +26161,8 @@ for (let i = 0; i < 3; i++) {
   calculateSheet();
   generateSkillCodex();
   generateBazaarTab();
+   if (typeof window.renderBazaarCartBar === "function") window.renderBazaarCartBar();
+
 };
 
 window.calculateWornEnchantmentsState = function() {
@@ -26315,6 +26374,10 @@ if (typeof toggleBarkskinSurge === "function") toggleBarkskinSurge();
     if (data.state) {
         Object.assign(characterChoicesState, JSON.parse(JSON.stringify(data.state)));
     }
+
+if (!Array.isArray(characterChoicesState.bazaarCart)) characterChoicesState.bazaarCart = [];
+    if (!characterChoicesState.bazaarPayment) characterChoicesState.bazaarPayment = { 0: 0, 1: 0, 2: 0, 3: 0 };
+    if (typeof window.renderBazaarCartUI === "function") window.renderBazaarCartUI();
 
 if (data.state) {
         Object.assign(characterChoicesState, JSON.parse(JSON.stringify(data.state)));
@@ -32067,6 +32130,614 @@ function restoreCalculatorStateFromMemory() {
     });
 }
 
+// =========================================================================
+// 🛒 GRAND BAZAAR CART SYSTEM
+// =========================================================================
+
+if (!characterChoicesState.bazaarCart) {
+    characterChoicesState.bazaarCart = [];
+}
+if (!characterChoicesState.bazaarPayment) {
+    characterChoicesState.bazaarPayment = { 0: 0, 1: 0, 2: 0, 3: 0 };
+}
+
+window.getInventoryColumnData = function() {
+    const cards = document.querySelectorAll("#tab-inventory .inventory-column-card");
+    const list = [];
+    cards.forEach((card, idx) => {
+        const title = card.querySelector(".inventory-column-title")?.textContent.trim() || `Inventory ${idx + 1}`;
+        const textarea = card.querySelector(".inventory-textarea");
+        const lariaInput = card.querySelector(".laria-input");
+        const availableLaria = lariaInput ? Math.max(0, parseInt(lariaInput.value, 10) || 0) : 0;
+        list.push({ index: idx, title, textarea, lariaInput, availableLaria });
+    });
+    return list;
+};
+
+function parseBazaarItemPrice(rawCost) {
+    if (typeof rawCost === "number" && !isNaN(rawCost)) return Math.max(0, Math.round(rawCost));
+    if (typeof rawCost === "string") {
+        const match = rawCost.match(/\d+/);
+        if (match) return parseInt(match[0], 10) || 0;
+    }
+    return 0;
+}
+
+function formatItemBaseName(rawName) {
+    if (!rawName) return "";
+    let name = String(rawName).trim();
+
+    let bracketMod = "";
+    const bracketMatch = name.match(/^(.*?)\s*\[([^\]]+)\]\s*$/);
+    if (bracketMatch) {
+        name = bracketMatch[1].trim();
+        bracketMod = bracketMatch[2].trim();
+    }
+
+    const commaIdx = name.indexOf(", ");
+    if (commaIdx !== -1) {
+        const base = name.slice(0, commaIdx).trim();
+        const mod = name.slice(commaIdx + 2).trim();
+        name = `${mod} ${base}`;
+    }
+
+    if (bracketMod) {
+        name = `${bracketMod} ${name}`;
+    }
+
+    return name;
+}
+
+function formatMaterialAdjective(matId) {
+    if (!matId || matId === "None") return "";
+    if (matId === "electrum_plating") return "Electrum-Plated";
+    const mat = typeof materialRegistry !== "undefined" ? materialRegistry[matId] : null;
+    return mat ? mat.name : "";
+}
+
+function formatDesignedItemName(slotId) {
+    const itemEl = document.getElementById(`build-select-item-${slotId}`);
+    if (!itemEl || itemEl.value === "None") return "";
+    const itemId = itemEl.value;
+
+    let baseName = "";
+    if (itemId === "custom_armor") {
+        baseName = document.getElementById(`custom-armor-name-${slotId}`)?.value.trim() || "Custom Armor";
+    } else if (itemId === "custom_shield") {
+        baseName = document.getElementById(`custom-shield-name-${slotId}`)?.value.trim() || "Custom Shield";
+    } else if (itemId.startsWith("custom_weapon_")) {
+        baseName = document.getElementById(`custom-weapon-name-${slotId}`)?.value.trim() || itemRegistry[itemId]?.name || "Custom Weapon";
+    } else if (itemRegistry[itemId]) {
+        baseName = formatItemBaseName(itemRegistry[itemId].name);
+    }
+
+    // Quality (omit "apprentice" since it represents standard work)
+    const qualEl = document.getElementById(`build-select-quality-${slotId}`);
+    const qualId = qualEl ? qualEl.value : "apprentice";
+    let qualPart = "";
+    if (qualId && qualId !== "None" && qualId !== "apprentice" && typeof qualityRegistry !== "undefined" && qualityRegistry[qualId]) {
+        qualPart = qualityRegistry[qualId].name;
+    }
+
+    // Maker
+    const makerEl = document.getElementById(`build-select-maker-${slotId}`);
+    const makerId = makerEl ? makerEl.value : "None";
+    let makerPart = "";
+    if (makerId && makerId !== "None" && typeof makerRegistry !== "undefined" && makerRegistry[makerId]) {
+        const mName = makerRegistry[makerId].name || "";
+        if (mName && !baseName.toLowerCase().startsWith(mName.toLowerCase() + " ")) {
+            makerPart = mName;
+        }
+    }
+
+    // Material (single or multi-component)
+    let matPrefixPart = "";
+    let matSuffixPart = "";
+    const subMatSelects = document.querySelectorAll(`#builder-${slotId} .sub-profile-material-select`);
+    if (subMatSelects.length > 0) {
+        const allMats = Array.from(subMatSelects).map(sel => {
+            const labelEl = sel.closest(".builder-group")?.querySelector("label");
+            const rawLabel = labelEl ? labelEl.textContent.replace(/\s*Material\s*$/i, "").trim() : "Component";
+            return {
+                matId: sel.value,
+                matName: formatMaterialAdjective(sel.value),
+                label: rawLabel
+            };
+        });
+        const nonNoneMats = allMats.filter(m => m.matId && m.matId !== "None");
+        if (nonNoneMats.length > 0) {
+            const firstId = nonNoneMats[0].matId;
+            const allIdentical = nonNoneMats.length === allMats.length && nonNoneMats.every(m => m.matId === firstId);
+            if (allIdentical) {
+                matPrefixPart = nonNoneMats[0].matName;
+            } else {
+                matSuffixPart = `(${nonNoneMats.map(m => `${m.matName} ${m.label}`).join(", ")})`;
+            }
+        }
+    } else {
+        const matEl = document.getElementById(`build-select-material-${slotId}`);
+        const matId = matEl ? matEl.value : "None";
+        matPrefixPart = formatMaterialAdjective(matId);
+    }
+
+    let fullName = [qualPart, makerPart, matPrefixPart, baseName, matSuffixPart].filter(Boolean).join(" ");
+
+    // Virtues (respect Star-Glass & Goblin restrictions, and apply x2/x3 for repeats)
+    let isStarGlass = false;
+    const globalMat = document.getElementById(`build-select-material-${slotId}`);
+    if (globalMat && globalMat.value === "star_glass") isStarGlass = true;
+    subMatSelects.forEach(sel => { if (sel.value === "star_glass") isStarGlass = true; });
+    const isGoblin = makerId === "goblin";
+
+    if (!isStarGlass && !isGoblin) {
+        const e1 = document.getElementById(`build-select-enchantment-${slotId}`)?.value;
+        const e2 = document.getElementById(`build-select-enchantment2-${slotId}`)?.value;
+        const e3 = document.getElementById(`build-select-enchantment3-${slotId}`)?.value;
+        const rawVirtues = [e1, e2, e3].filter(v => v && v !== "None");
+
+        if (rawVirtues.length > 0 && typeof enchantmentRegistry !== "undefined") {
+            const orderedCounts = [];
+            const countMap = {};
+            rawVirtues.forEach(vId => {
+                if (!countMap[vId]) {
+                    countMap[vId] = { id: vId, count: 0 };
+                    orderedCounts.push(countMap[vId]);
+                }
+                countMap[vId].count += 1;
+            });
+
+            const virtueLabels = orderedCounts.map(entry => {
+                const vName = enchantmentRegistry[entry.id]?.name || entry.id;
+                return entry.count > 1 ? `${vName} x${entry.count}` : vName;
+            });
+
+            let virtueClause = "";
+            if (virtueLabels.length === 1) {
+                virtueClause = virtueLabels[0];
+            } else if (virtueLabels.length === 2) {
+                virtueClause = `${virtueLabels[0]} and ${virtueLabels[1]}`;
+            } else {
+                virtueClause = `${virtueLabels.slice(0, -1).join(", ")}, and ${virtueLabels[virtueLabels.length - 1]}`;
+            }
+
+            fullName += ` of ${virtueClause}`;
+        }
+    }
+
+    return fullName;
+}
+
+window.addBazaarListItemToCart = function(itemKey, liElement, event) {
+    if (!itemKey) return;
+    let name = "";
+    let price = 0;
+
+    if (itemKey.startsWith("enchant_")) {
+        const enchKey = itemKey.replace(/^enchant_/, "");
+        const ench = typeof enchantmentRegistry !== "undefined" ? enchantmentRegistry[enchKey] : null;
+        if (!ench) return;
+        name = `${ench.name} (Virtue)`;
+        price = parseBazaarItemPrice(ench.cost);
+    } else {
+        const item = typeof itemRegistry !== "undefined" ? itemRegistry[itemKey] : null;
+        if (!item) return;
+        name = item.name;
+        price = parseBazaarItemPrice(item.cost);
+    }
+
+    if (!Array.isArray(characterChoicesState.bazaarCart)) {
+        characterChoicesState.bazaarCart = [];
+    }
+
+    characterChoicesState.bazaarCart.push({
+        id: `cart_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+        name,
+        price,
+        targetInventory: 0
+    });
+
+    window.renderBazaarCartBar(`Added "${name}"`);
+    if (liElement) {
+        const hint = liElement.querySelector(".bazaar-add-hint");
+        if (hint) {
+            hint.textContent = "Added!";
+            setTimeout(() => {
+                if (document.body.contains(hint)) hint.textContent = "+ Cart";
+            }, 800);
+        }
+    }
+};
+
+window.addDesignedCalculatorItemToCart = function(slotId) {
+    const itemEl = document.getElementById(`build-select-item-${slotId}`);
+    if (!itemEl || itemEl.value === "None") {
+        alert("Please select a base item to design first.");
+        return;
+    }
+
+    const name = formatDesignedItemName(slotId);
+    const price = typeof window.computeCalculatorItemCost === "function"
+        ? window.computeCalculatorItemCost(slotId)
+        : 0;
+
+    if (!Array.isArray(characterChoicesState.bazaarCart)) {
+        characterChoicesState.bazaarCart = [];
+    }
+
+    characterChoicesState.bazaarCart.push({
+        id: `cart_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+        name,
+        price,
+        targetInventory: 0
+    });
+
+    window.renderBazaarCartBar(`Added "${name}"`);
+    const fb = document.getElementById(`calc-cart-feedback-${slotId}`);
+    if (fb) {
+        fb.textContent = `Added "${name}" to cart!`;
+        setTimeout(() => {
+            if (document.body.contains(fb)) fb.textContent = "";
+        }, 2200);
+    }
+};
+
+let _bazaarToastTimer = null;
+window.renderBazaarCartBar = function(toastMessage) {
+    const summaryEl = document.getElementById("bazaar-cart-summary");
+    const cart = characterChoicesState.bazaarCart || [];
+    const total = cart.reduce((sum, it) => sum + (parseInt(it.price, 10) || 0), 0);
+    if (summaryEl) {
+        summaryEl.textContent = `${cart.length} item${cart.length === 1 ? "" : "s"} (£${total})`;
+    }
+
+    const toastEl = document.getElementById("bazaar-cart-toast");
+    if (toastEl && toastMessage) {
+        toastEl.textContent = toastMessage;
+        toastEl.style.opacity = "1";
+        if (_bazaarToastTimer) clearTimeout(_bazaarToastTimer);
+        _bazaarToastTimer = setTimeout(() => {
+            if (document.body.contains(toastEl)) toastEl.style.opacity = "0";
+        }, 1800);
+    }
+};
+
+window.openBazaarCartModal = function() {
+    const modal = document.getElementById("bazaar-cart-modal");
+    if (!modal) return;
+    if (modal.parentElement !== document.body) {
+        document.body.appendChild(modal);
+    }
+    window.renderBazaarCartModal();
+    modal.style.display = "flex";
+};
+
+window.closeBazaarCartModal = function() {
+    const modal = document.getElementById("bazaar-cart-modal");
+    if (modal) modal.style.display = "none";
+};
+
+window.removeCartItem = function(cartItemId) {
+    const cart = characterChoicesState.bazaarCart || [];
+    const item = cart.find(i => i.id === cartItemId);
+    if (!item) return;
+    if (!confirm(`Are you sure you want to remove "${item.name}" from your cart?`)) return;
+    characterChoicesState.bazaarCart = cart.filter(i => i.id !== cartItemId);
+    window.renderBazaarCartUI();
+};
+
+window.clearBazaarCart = function() {
+    const cart = characterChoicesState.bazaarCart || [];
+    if (cart.length === 0) return;
+    if (!confirm("Are you sure you want to remove all items from your cart?")) return;
+    characterChoicesState.bazaarCart = [];
+    characterChoicesState.bazaarPayment = { 0: 0, 1: 0, 2: 0, 3: 0 };
+    window.renderBazaarCartUI();
+};
+
+window.updateCartItemPrice = function(cartItemId, newVal) {
+    const cart = characterChoicesState.bazaarCart || [];
+    const item = cart.find(i => i.id === cartItemId);
+    if (!item) return;
+    const parsed = parseInt(newVal, 10);
+    item.price = isNaN(parsed) || parsed < 0 ? 0 : parsed;
+    window.updateBazaarCartTotalsOnly();
+};
+
+window.updateCartItemInventory = function(cartItemId, invIdx) {
+    const cart = characterChoicesState.bazaarCart || [];
+    const item = cart.find(i => i.id === cartItemId);
+    if (!item) return;
+    item.targetInventory = parseInt(invIdx, 10) || 0;
+};
+
+window.setAllCartDestinations = function(invIdx) {
+    if (invIdx === "" || invIdx === undefined) return;
+    const idx = parseInt(invIdx, 10) || 0;
+    (characterChoicesState.bazaarCart || []).forEach(it => {
+        it.targetInventory = idx;
+    });
+    window.renderBazaarCartModal();
+};
+
+window.updateCartPaymentAmount = function(invIdx, rawVal) {
+    if (!characterChoicesState.bazaarPayment) {
+        characterChoicesState.bazaarPayment = { 0: 0, 1: 0, 2: 0, 3: 0 };
+    }
+    const parsed = parseInt(rawVal, 10);
+    characterChoicesState.bazaarPayment[invIdx] = isNaN(parsed) || parsed < 0 ? 0 : parsed;
+
+    const chk = document.getElementById(`cart-pay-chk-${invIdx}`);
+    if (chk) chk.checked = characterChoicesState.bazaarPayment[invIdx] > 0;
+
+    window.updateBazaarCartTotalsOnly();
+};
+
+window.toggleCartPaymentCheckbox = function(invIdx, isChecked) {
+    if (!characterChoicesState.bazaarPayment) {
+        characterChoicesState.bazaarPayment = { 0: 0, 1: 0, 2: 0, 3: 0 };
+    }
+    if (!isChecked) {
+        characterChoicesState.bazaarPayment[invIdx] = 0;
+    } else {
+        const invData = window.getInventoryColumnData()[invIdx];
+        const avail = invData ? invData.availableLaria : 0;
+        const totalCost = (characterChoicesState.bazaarCart || []).reduce((sum, it) => sum + (parseInt(it.price, 10) || 0), 0);
+        const otherAllocated = [0, 1, 2, 3]
+            .filter(i => i !== invIdx)
+            .reduce((sum, i) => sum + (parseInt(characterChoicesState.bazaarPayment[i], 10) || 0), 0);
+        const needed = Math.max(0, totalCost - otherAllocated);
+        characterChoicesState.bazaarPayment[invIdx] = Math.min(avail, needed);
+    }
+
+    const amtInput = document.getElementById(`cart-pay-amt-${invIdx}`);
+    if (amtInput) amtInput.value = characterChoicesState.bazaarPayment[invIdx];
+
+    window.updateBazaarCartTotalsOnly();
+};
+
+window.autoAllocateCartLaria = function() {
+    const invs = window.getInventoryColumnData();
+    const totalCost = (characterChoicesState.bazaarCart || []).reduce((sum, it) => sum + (parseInt(it.price, 10) || 0), 0);
+    let remaining = totalCost;
+    characterChoicesState.bazaarPayment = { 0: 0, 1: 0, 2: 0, 3: 0 };
+
+    invs.forEach(inv => {
+        const take = Math.min(inv.availableLaria, remaining);
+        characterChoicesState.bazaarPayment[inv.index] = take;
+        remaining -= take;
+    });
+
+    window.renderBazaarCartModal();
+};
+
+window.updateBazaarCartTotalsOnly = function() {
+    window.renderBazaarCartBar();
+
+    const cart = characterChoicesState.bazaarCart || [];
+    const totalCost = cart.reduce((sum, it) => sum + (parseInt(it.price, 10) || 0), 0);
+    const invs = window.getInventoryColumnData();
+    const payment = characterChoicesState.bazaarPayment || { 0: 0, 1: 0, 2: 0, 3: 0 };
+
+    let totalAllocated = 0;
+    let overdrawnInv = null;
+    invs.forEach(inv => {
+        const amt = parseInt(payment[inv.index], 10) || 0;
+        totalAllocated += amt;
+        if (amt > inv.availableLaria && !overdrawnInv) {
+            overdrawnInv = inv.title;
+        }
+    });
+
+    const totalEl = document.getElementById("cart-modal-total-cost");
+    const allocEl = document.getElementById("cart-modal-allocated");
+    const statusEl = document.getElementById("cart-modal-status");
+
+    if (totalEl) totalEl.textContent = `£${totalCost}`;
+    if (allocEl) allocEl.textContent = `£${totalAllocated}`;
+
+    if (statusEl) {
+        if (cart.length === 0) {
+            statusEl.textContent = "";
+        } else if (overdrawnInv) {
+            statusEl.style.color = "var(--danger-red)";
+            statusEl.textContent = `Insufficient Laria in ${overdrawnInv}.`;
+        } else if (totalAllocated < totalCost) {
+            statusEl.style.color = "var(--danger-red)";
+            statusEl.textContent = `Remaining to allocate: £${totalCost - totalAllocated}`;
+        } else if (totalAllocated > totalCost) {
+            statusEl.style.color = "var(--danger-red)";
+            statusEl.textContent = `Over-allocated by £${totalAllocated - totalCost}`;
+        } else {
+            statusEl.style.color = "var(--success-green)";
+            statusEl.textContent = "Ready to purchase.";
+        }
+    }
+};
+
+window.renderBazaarCartModal = function() {
+    const body = document.getElementById("bazaar-cart-modal-body");
+    if (!body) return;
+
+    const cart = characterChoicesState.bazaarCart || [];
+    const invs = window.getInventoryColumnData();
+    const payment = characterChoicesState.bazaarPayment || { 0: 0, 1: 0, 2: 0, 3: 0 };
+
+    if (cart.length === 0) {
+        body.innerHTML = `
+            <div style="text-align: center; padding: 25px 15px; color: var(--text-muted); font-style: italic;">
+                Your cart is empty. Click items in the Grand Bazaar lists or use "Add to Cart" in the Item Cost Calculator.
+            </div>
+            <div style="display: flex; justify-content: flex-end; margin-top: 10px;">
+                <button type="button" class="btn-sm" onclick="window.closeBazaarCartModal()" style="padding: 6px 14px;">Close</button>
+            </div>
+        `;
+        return;
+    }
+
+    const invOptionsHtml = (selectedIdx) => invs.map(inv =>
+        `<option value="${inv.index}" ${selectedIdx === inv.index ? "selected" : ""}>${escapeHtml(inv.title)}</option>`
+    ).join("");
+
+    const itemsHtml = cart.map(item => `
+        <li class="char-list-item" style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
+            <span onclick="window.removeCartItem('${item.id}')" title="Click to remove from cart" style="flex: 1 1 220px; font-weight: bold; color: var(--text-dark); cursor: pointer;">
+                ${escapeHtml(item.name)} <span style="font-size: 0.72rem; color: var(--text-muted); font-weight: normal;">(click to remove)</span>
+            </span>
+            <div style="display: flex; align-items: center; gap: 8px;" onclick="event.stopPropagation()">
+                <label style="font-size: 0.72rem; color: var(--text-muted); margin: 0;">Send to:</label>
+                <select onchange="window.updateCartItemInventory('${item.id}', this.value)" style="padding: 4px 6px; font-size: 0.8rem;">
+                    ${invOptionsHtml(item.targetInventory ?? 0)}
+                </select>
+                <label style="font-size: 0.72rem; color: var(--text-muted); margin: 0;">£</label>
+                <input type="number" min="0" value="${parseInt(item.price, 10) || 0}" oninput="window.updateCartItemPrice('${item.id}', this.value)" style="width: 85px; padding: 4px 6px; font-size: 0.85rem; text-align: right; font-weight: bold;">
+            </div>
+        </li>
+    `).join("");
+
+    const paymentRowsHtml = invs.map(inv => {
+        const alloc = parseInt(payment[inv.index], 10) || 0;
+        return `
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 6px 8px; border-bottom: 1px dashed var(--border-light);">
+                <label style="display: flex; align-items: center; gap: 8px; margin: 0; cursor: pointer; font-size: 0.85rem; flex: 1;">
+                    <input type="checkbox" id="cart-pay-chk-${inv.index}" ${alloc > 0 ? "checked" : ""} onchange="window.toggleCartPaymentCheckbox(${inv.index}, this.checked)">
+                    <span>${escapeHtml(inv.title)}</span>
+                    <span style="font-size: 0.78rem; color: var(--text-muted); font-weight: normal;">(Available: £${inv.availableLaria})</span>
+                </label>
+                <div style="display: flex; align-items: center; gap: 6px;">
+                    <span style="font-size: 0.8rem; color: var(--text-muted);">£</span>
+                    <input type="number" id="cart-pay-amt-${inv.index}" min="0" max="${inv.availableLaria}" value="${alloc}" oninput="window.updateCartPaymentAmount(${inv.index}, this.value)" style="width: 90px; padding: 4px 6px; font-size: 0.85rem; text-align: right; font-weight: bold;">
+                </div>
+            </div>
+        `;
+    }).join("");
+
+    body.innerHTML = `
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px;">
+            <span style="font-size: 0.82rem; font-weight: bold; color: var(--accent-gold);">Items in Cart (${cart.length})</span>
+            <div style="display: flex; align-items: center; gap: 8px;">
+                <select onchange="window.setAllCartDestinations(this.value); this.value='';" style="padding: 3px 6px; font-size: 0.78rem;">
+                    <option value="">Send all to...</option>
+                    ${invOptionsHtml(-1)}
+                </select>
+                <button type="button" class="btn-sm btn-danger" onclick="window.clearBazaarCart()" style="padding: 4px 8px; font-size: 0.75rem; cursor: pointer;">Clear Cart</button>
+            </div>
+        </div>
+
+        <ul class="char-list" style="max-height: 240px; overflow-y: auto; border: 1px solid var(--border-warm); border-radius: 4px; margin-bottom: 15px;">
+            ${itemsHtml}
+        </ul>
+
+        <div style="margin-bottom: 12px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                <span style="font-size: 0.82rem; font-weight: bold; color: var(--accent-gold);">Deduct Laria From Inventories</span>
+                <button type="button" class="btn-sm" onclick="window.autoAllocateCartLaria()" style="padding: 3px 8px; font-size: 0.75rem; cursor: pointer;">Auto-Allocate</button>
+            </div>
+            <div style="border: 1px solid var(--border-warm); border-radius: 4px;">
+                ${paymentRowsHtml}
+            </div>
+        </div>
+
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; border-top: 2px solid var(--border-light); padding-top: 10px;">
+            <div style="font-size: 0.88rem;">
+                <div><strong>Cart Total:</strong> <span id="cart-modal-total-cost">£0</span> &nbsp;|&nbsp; <strong>Allocated:</strong> <span id="cart-modal-allocated">£0</span></div>
+                <div id="cart-modal-status" style="font-size: 0.8rem; font-weight: bold; margin-top: 2px;"></div>
+            </div>
+            <div style="display: flex; gap: 8px;">
+                <button type="button" class="btn-sm" onclick="window.closeBazaarCartModal()" style="padding: 6px 14px; cursor: pointer;">Close</button>
+                <button type="button" class="btn-sm btn-primary" onclick="window.executeBazaarPurchase()" style="padding: 6px 16px; font-weight: bold; cursor: pointer;">Purchase</button>
+            </div>
+        </div>
+    `;
+
+    window.updateBazaarCartTotalsOnly();
+};
+
+window.renderBazaarCartUI = function() {
+    window.renderBazaarCartBar();
+    const modal = document.getElementById("bazaar-cart-modal");
+    if (modal && modal.style.display === "flex") {
+        window.renderBazaarCartModal();
+    }
+};
+
+window.executeBazaarPurchase = function() {
+    const cart = characterChoicesState.bazaarCart || [];
+    if (cart.length === 0) {
+        alert("Your cart is empty.");
+        return;
+    }
+
+    const invs = window.getInventoryColumnData();
+    const payment = characterChoicesState.bazaarPayment || { 0: 0, 1: 0, 2: 0, 3: 0 };
+    const totalCost = cart.reduce((sum, it) => sum + (parseInt(it.price, 10) || 0), 0);
+
+    let totalAllocated = 0;
+    for (const inv of invs) {
+        const amt = parseInt(payment[inv.index], 10) || 0;
+        if (amt < 0) {
+            alert(`Payment amount for ${inv.title} cannot be negative.`);
+            return;
+        }
+        if (amt > inv.availableLaria) {
+            alert(`Insufficient Laria in ${inv.title} (Available: £${inv.availableLaria}, Requested: £${amt}).`);
+            return;
+        }
+        totalAllocated += amt;
+    }
+
+    if (totalAllocated !== totalCost) {
+        alert(`Allocated Laria (£${totalAllocated}) must equal the Cart Total (£${totalCost}).`);
+        return;
+    }
+
+    // Deduct Laria from chosen inventories
+    invs.forEach(inv => {
+        const amt = parseInt(payment[inv.index], 10) || 0;
+        if (amt > 0 && inv.lariaInput) {
+            inv.lariaInput.value = Math.max(0, inv.availableLaria - amt);
+        }
+    });
+
+    // Group items by target inventory and write into the first free line
+    const grouped = { 0: [], 1: [], 2: [], 3: [] };
+    cart.forEach(item => {
+        const targetIdx = (item.targetInventory >= 0 && item.targetInventory <= 3) ? item.targetInventory : 0;
+        grouped[targetIdx].push(item.name);
+    });
+
+    Object.entries(grouped).forEach(([idxStr, names]) => {
+        if (names.length === 0) return;
+        const inv = invs[parseInt(idxStr, 10)];
+        if (!inv || !inv.textarea) return;
+
+        const newItemsBlock = names.map(n => `${n};`).join("\n");
+        const existing = inv.textarea.value || "";
+        const lines = existing.split(/\r?\n/);
+
+        let lastNonEmpty = -1;
+        for (let i = lines.length - 1; i >= 0; i--) {
+            if (lines[i].trim() !== "") {
+                lastNonEmpty = i;
+                break;
+            }
+        }
+
+        if (lastNonEmpty === -1) {
+            inv.textarea.value = newItemsBlock;
+        } else {
+            const keptPrefix = lines.slice(0, lastNonEmpty + 1).join("\n");
+            inv.textarea.value = `${keptPrefix}\n${newItemsBlock}`;
+        }
+    });
+
+    // Reset cart & payment state
+    characterChoicesState.bazaarCart = [];
+    characterChoicesState.bazaarPayment = { 0: 0, 1: 0, 2: 0, 3: 0 };
+    window.renderBazaarCartUI();
+    window.closeBazaarCartModal();
+    window.renderBazaarCartBar("Purchase complete!");
+};
+
 window.syncCatalogTemplateCheckboxes = function(prefix, changedKey, isChecked) {
     const exclusiveUndead = ["zombie", "skeletal", "spectral", "vampiric", "revenant"];
     if (isChecked && exclusiveUndead.includes(changedKey)) {
@@ -32856,5 +33527,17 @@ document.addEventListener("DOMContentLoaded", () => {
         </ul>
     </div>
 </div>
+
+<!-- Grand Bazaar Cart Modal -->
+<div id="bazaar-cart-modal" class="modal-overlay" onclick="if (event.target === this) window.closeBazaarCartModal();">
+    <div class="char-modal" style="width: 680px; max-width: 95%;">
+        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--primary-red); padding-bottom: 10px; margin-bottom: 15px;">
+            <h3 style="margin: 0; border: none; padding: 0; color: var(--primary-red);">Grand Bazaar Cart</h3>
+            <button type="button" onclick="window.closeBazaarCartModal()" style="background: transparent; border: none; font-size: 1.2rem; cursor: pointer; color: var(--text-muted);">&times;</button>
+        </div>
+        <div id="bazaar-cart-modal-body"></div>
+    </div>
+</div>
+
 </body>
 </html>
