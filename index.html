@@ -718,6 +718,29 @@ body.theme-paladinic {
     --theme-icon-filter: none;
 }
 
+/* --- River Gate Theme (Dark) --- */
+body.theme-river-gate {
+    --theme-bg-image: url("images/RiverGatebg.png");
+    --theme-bg-deep: #081624;
+    --theme-bg-base: #0e2236;
+    --theme-bg-card: #142d47;
+    --theme-bg-elevated: #1c3c5c;
+    --theme-bg-panel-nested: #10263b;
+    --theme-bg-input: #091826;
+    --theme-bg-hover: #244a70;
+    --theme-bg-th: #183552;
+    --theme-th-text: #ecd2a4;
+    --theme-bg-footer: rgba(14, 34, 54, 0.92);
+    --theme-border: #a88248;
+    --theme-text: #edf2f5;
+    --theme-text-muted: #8fb0cc;
+    --theme-accent: #ebb65e;
+    --theme-row-even: rgba(235, 182, 94, 0.045);
+    --theme-row-hover: rgba(92, 184, 230, 0.14);
+    --theme-shadow-card: 0 4px 8px -1px rgba(4, 11, 18, 0.72), 0 2px 4px -1px rgba(235, 182, 94, 0.14);
+    --theme-shadow-btn: 0 1px 3px rgba(4, 11, 18, 0.65);
+}
+
 /* --- Rose Gold Theme (Light) --- */
 body.theme-rose-gold {
     --theme-bg-image: url("images/Rosegoldbg.png");
@@ -857,7 +880,7 @@ body.theme-verdant-strait {
 /* =========================================================================
    2. SHARED DEFAULTS (Zero specificity so palettes always win)
    ========================================================================= */
-body:where(.theme-aizenfestung, .theme-barrowlands, .theme-cosmic, .theme-crystalline, .theme-daar-gate, .theme-forest, .theme-frosinlands, .theme-gloaming, .theme-great-slough, .theme-hidden-vale, .theme-kassan, .theme-lost-kingdom, .theme-magmatic, .theme-orkipelago, .theme-sculpted-darkness) {
+body:where(.theme-aizenfestung, .theme-barrowlands, .theme-cosmic, .theme-crystalline, .theme-daar-gate, .theme-forest, .theme-frosinlands, .theme-gloaming, .theme-great-slough, .theme-hidden-vale, .theme-kassan, .theme-lost-kingdom, .theme-magmatic, .theme-orkipelago, .theme-river-gate, .theme-sculpted-darkness) {
     color-scheme: dark;
     --theme-bg-elevated: var(--theme-bg-card);
     --theme-bg-image: none;
@@ -884,7 +907,7 @@ body:where(.theme-aizenfestung, .theme-barrowlands, .theme-cosmic, .theme-crysta
 /* =========================================================================
    3. SHARED THEME ENGINE
    ========================================================================= */
-body:is(.theme-aizenfestung, .theme-barrowlands, .theme-bel-agor, .theme-bel-inaba, .theme-cordillera, .theme-cosmic, .theme-crystalline, .theme-fey-hegemony, .theme-daar-gate, .theme-desolation, .theme-forest, .theme-frosinlands, .theme-gloaming, .theme-great-slough, .theme-hidden-vale, .theme-kassan, .theme-lost-kingdom, .theme-magmatic, .theme-medina, .theme-oobar, .theme-orkipelago, .theme-overworld, .theme-paladinic, .theme-rose-gold, .theme-sculpted-darkness, .theme-thallokarros, .theme-verdant-strait) {
+body:is(.theme-aizenfestung, .theme-barrowlands, .theme-bel-agor, .theme-bel-inaba, .theme-cordillera, .theme-cosmic, .theme-crystalline, .theme-fey-hegemony, .theme-daar-gate, .theme-desolation, .theme-forest, .theme-frosinlands, .theme-gloaming, .theme-great-slough, .theme-hidden-vale, .theme-kassan, .theme-lost-kingdom, .theme-magmatic, .theme-medina, .theme-oobar, .theme-orkipelago, .theme-overworld, .theme-paladinic, .theme-river-gate, .theme-rose-gold, .theme-sculpted-darkness, .theme-thallokarros, .theme-verdant-strait) {
     --primary-red: var(--theme-border);
     --border-light: var(--theme-border);
     --border-warm: var(--theme-border);
@@ -3595,6 +3618,7 @@ details[open] #skills-collapsed-summary {
                 <option value="orkipelago">Orkipelago</option>
                 <option value="overworld">Overworld</option>
                 <option value="paladinic">Paladinic</option>
+                <option value="river-gate">River Gate</option>
                 <option value="rose-gold">Rose Gold</option>
                 <option value="sculpted-darkness">Sculpted Darkness</option>
                 <option value="thallokarros">Thallokarros</option>
@@ -4960,11 +4984,11 @@ details[open] #skills-collapsed-summary {
         </tr>
         <tr>
             <td><strong>Initial Aspect Points (except Hap)</strong></td>
-            <td colspan="2">Three plus an unmodified two-dice roll (<img src="images/Hitenc.png" alt="Hit" class="inline-icon"> count as one, and <img src="images/Critenc.png" alt="Crit" class="inline-icon"> count as two).</td>
+            <td colspan="2">Three plus an unmodified two-dice roll, counting<img src="images/Hitenc.png" alt="Hit" class="inline-icon"> as one, and <img src="images/Critenc.png" alt="Crit" class="inline-icon"> as two.</td>
         </tr>
         <tr>
             <td><strong>Initial Hap</strong></td>
-            <td colspan="2">Four-dice roll (rerolling Blank, <img src="images/Skillenc.png" alt="Skill" class="inline-icon">, and <img src="images/Wyrdenc.png" alt="Wyrd" class="inline-icon"> once each).</td>
+            <td colspan="2">Four-dice roll, rerolling Blank, <img src="images/Skillenc.png" alt="Skill" class="inline-icon">, and <img src="images/Wyrdenc.png" alt="Wyrd" class="inline-icon"> once.</td>
         </tr>
     </tbody>
 </table>
@@ -29173,7 +29197,7 @@ const compendiumRegistry = {
             aspects: { act: 1, ver: 6 }, 
             attacks: ["Rend Life: 6d; cc4"], 
             immunities: ["Curse"],
-            abilities: ["Rooted"] 
+            abilities: ["Rooted", "Rend Life"] 
         },
         { 
             name: "Polyps", 
@@ -32702,7 +32726,7 @@ document.addEventListener("click", (e) => {
 
 function switchTheme(themeName) {
     // 1. Remove all possible theme classes
-    document.body.classList.remove('theme-aizenfestung', 'theme-barrowlands', 'theme-bel-agor', 'theme-bel-inaba', 'theme-cordillera', 'theme-cosmic', 'theme-crystalline', 'theme-fey-hegemony', 'theme-daar-gate', 'theme-desolation', 'theme-forest', 'theme-frosinlands', 'theme-gloaming', 'theme-great-slough', 'theme-lost-kingdom', 'theme-magmatic', 'theme-medina', 'theme-hidden-vale', 'theme-kassan', 'theme-oobar', 'theme-orkipelago', 'theme-overworld', 'theme-paladinic', 'theme-rose-gold', 'theme-sculpted-darkness', 'theme-thallokarros', 'theme-verdant-strait');
+    document.body.classList.remove('theme-aizenfestung', 'theme-barrowlands', 'theme-bel-agor', 'theme-bel-inaba', 'theme-cordillera', 'theme-cosmic', 'theme-crystalline', 'theme-fey-hegemony', 'theme-daar-gate', 'theme-desolation', 'theme-forest', 'theme-frosinlands', 'theme-gloaming', 'theme-great-slough', 'theme-lost-kingdom', 'theme-magmatic', 'theme-medina', 'theme-hidden-vale', 'theme-kassan', 'theme-oobar', 'theme-orkipelago', 'theme-overworld', 'theme-paladinic', 'theme-river-gate', 'theme-rose-gold', 'theme-sculpted-darkness', 'theme-thallokarros', 'theme-verdant-strait');
     
     // 2. Add the selected theme class if it's not the default
     if (themeName && themeName !== 'default') {
