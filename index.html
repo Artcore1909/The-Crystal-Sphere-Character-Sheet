@@ -4667,8 +4667,12 @@ details[open] #skills-collapsed-summary {
             <span id="bazaar-cart-summary" style="font-size: 0.88rem; font-weight: 600;">0 items (£0)</span>
             <span id="bazaar-cart-toast" style="font-size: 0.8rem; color: var(--success-green); font-weight: bold; opacity: 0; transition: opacity 0.2s ease;"></span>
         </div>
-        <button type="button" class="btn-sm btn-primary" onclick="window.openBazaarCartModal()" style="padding: 6px 14px; font-weight: bold; cursor: pointer;">Open Cart</button>
-    </div>    
+        <div style="display: flex; align-items: center; gap: 10px;">
+            <label for="bazaar-list-add-qty" style="font-size: 0.8rem; margin: 0; color: var(--text-muted);">Add Qty:</label>
+            <input type="number" id="bazaar-list-add-qty" value="1" min="1" style="width: 56px; padding: 4px; font-size: 0.85rem; text-align: center; font-weight: bold;">
+            <button type="button" class="btn-sm btn-primary" onclick="window.openBazaarCartModal()" style="padding: 6px 14px; font-weight: bold; cursor: pointer;">Open Cart</button>
+        </div>
+    </div>
 
 <!-- Item Cost Calculator -->
     <div class="aspect-card" style="margin-bottom: 20px; padding: 15px; background: #fffcf7; border: 1px solid #d97706; text-align: left;">
@@ -24418,8 +24422,10 @@ ${type === 'shield' ? `
 
 <div id="calc-cart-actions-${slotId}" style="display: ${isCalc ? 'flex' : 'none'}; justify-content: flex-end; align-items: center; gap: 10px; margin-top: 8px;">
             <span id="calc-cart-feedback-${slotId}" style="font-size: 0.8rem; color: var(--success-green); font-weight: bold;"></span>
+            <label for="calc-cart-qty-${slotId}" style="font-size: 0.8rem; margin: 0; color: var(--text-muted);">Qty:</label>
+            <input type="number" id="calc-cart-qty-${slotId}" value="1" min="1" style="width: 56px; padding: 4px; font-size: 0.85rem; text-align: center; font-weight: bold;">
             <button type="button" class="btn-sm btn-primary" onclick="window.addDesignedCalculatorItemToCart('${slotId}')" style="padding: 6px 14px; font-weight: bold; cursor: pointer;">Add to Cart</button>
-        </div>        
+        </div>       
 
         <div class="builder-actions" style="margin-top: 10px; display: ${isCalc ? 'none' : 'flex'};">
             <button class="builder-btn builder-btn-cancel" onclick="toggleBuilder('${slotId}')">Cancel</button>
@@ -32307,40 +32313,68 @@ function formatDesignedItemName(slotId) {
     return fullName;
 }
 
+function addOrStackCartItem(name, unitPrice, qtyToAdd) {
+    if (!Array.isArray(characterChoicesState.bazaarCart)) {
+        characterChoicesState.bazaarCart = [];
+    }
+    const qty = Math.max(1, parseInt(qtyToAdd, 10) || 1);
+    const uPrice = Math.max(0, parseInt(unitPrice, 10) || 0);
+
+    // Stack onto existing un-overridden matching item in default destination (0)
+    const existing = characterChoicesState.bazaarCart.find(it =>
+        it.name === name &&
+        !it.manualPrice &&
+        (it.unitPrice ?? it.price) === uPrice &&
+        (it.targetInventory ?? 0) === 0
+    );
+
+    if (existing) {
+        existing.qty = (parseInt(existing.qty, 10) || 1) + qty;
+        existing.unitPrice = uPrice;
+        existing.price = existing.qty * uPrice;
+    } else {
+        characterChoicesState.bazaarCart.push({
+            id: `cart_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+            name,
+            unitPrice: uPrice,
+            qty,
+            price: uPrice * qty,
+            manualPrice: false,
+            targetInventory: 0
+        });
+    }
+}
+
 window.addBazaarListItemToCart = function(itemKey, liElement, event) {
     if (!itemKey) return;
     let name = "";
-    let price = 0;
+    let unitPrice = 0;
 
     if (itemKey.startsWith("enchant_")) {
         const enchKey = itemKey.replace(/^enchant_/, "");
         const ench = typeof enchantmentRegistry !== "undefined" ? enchantmentRegistry[enchKey] : null;
         if (!ench) return;
         name = `${ench.name} (Virtue)`;
-        price = parseBazaarItemPrice(ench.cost);
+        unitPrice = parseBazaarItemPrice(ench.cost);
     } else {
         const item = typeof itemRegistry !== "undefined" ? itemRegistry[itemKey] : null;
         if (!item) return;
         name = item.name;
-        price = parseBazaarItemPrice(item.cost);
+        unitPrice = parseBazaarItemPrice(item.cost);
     }
 
-    if (!Array.isArray(characterChoicesState.bazaarCart)) {
-        characterChoicesState.bazaarCart = [];
-    }
+    const qtyInput = document.getElementById("bazaar-list-add-qty");
+    const qty = qtyInput ? Math.max(1, parseInt(qtyInput.value, 10) || 1) : 1;
 
-    characterChoicesState.bazaarCart.push({
-        id: `cart_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
-        name,
-        price,
-        targetInventory: 0
-    });
+    addOrStackCartItem(name, unitPrice, qty);
+    if (qtyInput) qtyInput.value = 1; // Reset to 1 to prevent accidental bulk clicks
 
-    window.renderBazaarCartBar(`Added "${name}"`);
+    const label = qty > 1 ? `${name} (x${qty})` : name;
+    window.renderBazaarCartBar(`Added "${label}"`);
     if (liElement) {
         const hint = liElement.querySelector(".bazaar-add-hint");
         if (hint) {
-            hint.textContent = "Added!";
+            hint.textContent = qty > 1 ? `Added x${qty}!` : "Added!";
             setTimeout(() => {
                 if (document.body.contains(hint)) hint.textContent = "+ Cart";
             }, 800);
@@ -32356,25 +32390,20 @@ window.addDesignedCalculatorItemToCart = function(slotId) {
     }
 
     const name = formatDesignedItemName(slotId);
-    const price = typeof window.computeCalculatorItemCost === "function"
+    const unitPrice = typeof window.computeCalculatorItemCost === "function"
         ? window.computeCalculatorItemCost(slotId)
         : 0;
+    const qtyInput = document.getElementById(`calc-cart-qty-${slotId}`);
+    const qty = qtyInput ? Math.max(1, parseInt(qtyInput.value, 10) || 1) : 1;
 
-    if (!Array.isArray(characterChoicesState.bazaarCart)) {
-        characterChoicesState.bazaarCart = [];
-    }
+    addOrStackCartItem(name, unitPrice, qty);
+    if (qtyInput) qtyInput.value = 1;
 
-    characterChoicesState.bazaarCart.push({
-        id: `cart_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
-        name,
-        price,
-        targetInventory: 0
-    });
-
-    window.renderBazaarCartBar(`Added "${name}"`);
+    const label = qty > 1 ? `${name} (x${qty})` : name;
+    window.renderBazaarCartBar(`Added "${label}"`);
     const fb = document.getElementById(`calc-cart-feedback-${slotId}`);
     if (fb) {
-        fb.textContent = `Added "${name}" to cart!`;
+        fb.textContent = `Added "${label}" to cart!`;
         setTimeout(() => {
             if (document.body.contains(fb)) fb.textContent = "";
         }, 2200);
@@ -32385,9 +32414,10 @@ let _bazaarToastTimer = null;
 window.renderBazaarCartBar = function(toastMessage) {
     const summaryEl = document.getElementById("bazaar-cart-summary");
     const cart = characterChoicesState.bazaarCart || [];
-    const total = cart.reduce((sum, it) => sum + (parseInt(it.price, 10) || 0), 0);
+    const totalCount = cart.reduce((sum, it) => sum + (parseInt(it.qty, 10) || 1), 0);
+    const totalCost = cart.reduce((sum, it) => sum + (parseInt(it.price, 10) || 0), 0);
     if (summaryEl) {
-        summaryEl.textContent = `${cart.length} item${cart.length === 1 ? "" : "s"} (£${total})`;
+        summaryEl.textContent = `${totalCount} item${totalCount === 1 ? "" : "s"} (£${totalCost})`;
     }
 
     const toastEl = document.getElementById("bazaar-cart-toast");
@@ -32420,7 +32450,9 @@ window.removeCartItem = function(cartItemId) {
     const cart = characterChoicesState.bazaarCart || [];
     const item = cart.find(i => i.id === cartItemId);
     if (!item) return;
-    if (!confirm(`Are you sure you want to remove "${item.name}" from your cart?`)) return;
+    const qty = parseInt(item.qty, 10) || 1;
+    const label = qty > 1 ? `${item.name} (x${qty})` : item.name;
+    if (!confirm(`Are you sure you want to remove "${label}" from your cart?`)) return;
     characterChoicesState.bazaarCart = cart.filter(i => i.id !== cartItemId);
     window.renderBazaarCartUI();
 };
@@ -32434,12 +32466,44 @@ window.clearBazaarCart = function() {
     window.renderBazaarCartUI();
 };
 
+window.updateCartItemQty = function(cartItemId, newVal) {
+    const cart = characterChoicesState.bazaarCart || [];
+    const item = cart.find(i => i.id === cartItemId);
+    if (!item) return;
+    const parsed = parseInt(newVal, 10);
+    const qty = isNaN(parsed) || parsed < 1 ? 1 : parsed;
+    item.qty = qty;
+
+    if (!item.manualPrice) {
+        const uPrice = item.unitPrice ?? item.price ?? 0;
+        item.price = qty * uPrice;
+        const priceEl = document.getElementById(`cart-item-price-${cartItemId}`);
+        if (priceEl) priceEl.value = item.price;
+    }
+
+    const splitBtn = document.getElementById(`cart-item-split-btn-${cartItemId}`);
+    if (splitBtn) splitBtn.style.display = qty > 1 ? "inline-block" : "none";
+
+    const unitHint = document.getElementById(`cart-item-unit-hint-${cartItemId}`);
+    if (unitHint) {
+        const uPrice = item.unitPrice ?? 0;
+        unitHint.textContent = (!item.manualPrice && qty > 1) ? `(£${uPrice} ea.)` : (item.manualPrice ? "(overridden)" : "");
+    }
+
+    window.updateBazaarCartTotalsOnly();
+};
+
 window.updateCartItemPrice = function(cartItemId, newVal) {
     const cart = characterChoicesState.bazaarCart || [];
     const item = cart.find(i => i.id === cartItemId);
     if (!item) return;
     const parsed = parseInt(newVal, 10);
     item.price = isNaN(parsed) || parsed < 0 ? 0 : parsed;
+    item.manualPrice = true;
+
+    const unitHint = document.getElementById(`cart-item-unit-hint-${cartItemId}`);
+    if (unitHint) unitHint.textContent = "(overridden)";
+
     window.updateBazaarCartTotalsOnly();
 };
 
@@ -32448,6 +32512,44 @@ window.updateCartItemInventory = function(cartItemId, invIdx) {
     const item = cart.find(i => i.id === cartItemId);
     if (!item) return;
     item.targetInventory = parseInt(invIdx, 10) || 0;
+};
+
+window.splitCartItem = function(cartItemId) {
+    const cart = characterChoicesState.bazaarCart || [];
+    const idx = cart.findIndex(i => i.id === cartItemId);
+    if (idx === -1) return;
+
+    const item = cart[idx];
+    const origQty = parseInt(item.qty, 10) || 1;
+    if (origQty <= 1) return;
+
+    const splitQty = Math.floor(origQty / 2);
+    const remainQty = origQty - splitQty;
+    let newPrice = 0;
+
+    if (!item.manualPrice) {
+        const uPrice = item.unitPrice ?? 0;
+        item.qty = remainQty;
+        item.price = remainQty * uPrice;
+        newPrice = splitQty * uPrice;
+    } else {
+        newPrice = Math.round(item.price * (splitQty / origQty));
+        item.price = Math.max(0, item.price - newPrice);
+        item.qty = remainQty;
+    }
+
+    const splitItem = {
+        id: `cart_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+        name: item.name,
+        unitPrice: item.unitPrice ?? 0,
+        qty: splitQty,
+        price: newPrice,
+        manualPrice: !!item.manualPrice,
+        targetInventory: item.targetInventory ?? 0
+    };
+
+    cart.splice(idx + 1, 0, splitItem);
+    window.renderBazaarCartUI();
 };
 
 window.setAllCartDestinations = function(invIdx) {
@@ -32577,22 +32679,29 @@ window.renderBazaarCartModal = function() {
     const invOptionsHtml = (selectedIdx) => invs.map(inv =>
         `<option value="${inv.index}" ${selectedIdx === inv.index ? "selected" : ""}>${escapeHtml(inv.title)}</option>`
     ).join("");
+const itemsHtml = cart.map(item => {
+        const qty = Math.max(1, parseInt(item.qty, 10) || 1);
+        const uPrice = item.unitPrice ?? item.price ?? 0;
+        const unitHintText = (!item.manualPrice && qty > 1) ? `(£${uPrice} ea.)` : (item.manualPrice ? "(overridden)" : "");
 
-    const itemsHtml = cart.map(item => `
-        <li class="char-list-item" style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
-            <span onclick="window.removeCartItem('${item.id}')" title="Click to remove from cart" style="flex: 1 1 220px; font-weight: bold; color: var(--text-dark); cursor: pointer;">
-                ${escapeHtml(item.name)} <span style="font-size: 0.72rem; color: var(--text-muted); font-weight: normal;">(click to remove)</span>
+        return `
+        <li class="char-list-item" style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
+            <span onclick="window.removeCartItem('${item.id}')" title="Click to remove from cart" style="flex: 1 1 180px; font-weight: bold; color: var(--text-dark); cursor: pointer;">
+                ${escapeHtml(item.name)} <span id="cart-item-unit-hint-${item.id}" style="font-size: 0.72rem; color: var(--text-muted); font-weight: normal;">${unitHintText}</span>
             </span>
-            <div style="display: flex; align-items: center; gap: 8px;" onclick="event.stopPropagation()">
-                <label style="font-size: 0.72rem; color: var(--text-muted); margin: 0;">Send to:</label>
-                <select onchange="window.updateCartItemInventory('${item.id}', this.value)" style="padding: 4px 6px; font-size: 0.8rem;">
+            <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;" onclick="event.stopPropagation()">
+                <label style="font-size: 0.72rem; color: var(--text-muted); margin: 0;">Qty</label>
+                <input type="number" min="1" value="${qty}" oninput="window.updateCartItemQty('${item.id}', this.value)" style="width: 52px; padding: 3px 4px; font-size: 0.8rem; text-align: center; font-weight: bold;">
+                <button type="button" id="cart-item-split-btn-${item.id}" class="btn-sm" onclick="window.splitCartItem('${item.id}')" style="display: ${qty > 1 ? "inline-block" : "none"}; padding: 3px 7px; font-size: 0.72rem; cursor: pointer;">Split</button>
+                <select onchange="window.updateCartItemInventory('${item.id}', this.value)" style="padding: 3px 5px; font-size: 0.78rem;">
                     ${invOptionsHtml(item.targetInventory ?? 0)}
                 </select>
                 <label style="font-size: 0.72rem; color: var(--text-muted); margin: 0;">£</label>
-                <input type="number" min="0" value="${parseInt(item.price, 10) || 0}" oninput="window.updateCartItemPrice('${item.id}', this.value)" style="width: 85px; padding: 4px 6px; font-size: 0.85rem; text-align: right; font-weight: bold;">
+                <input type="number" id="cart-item-price-${item.id}" min="0" value="${parseInt(item.price, 10) || 0}" oninput="window.updateCartItemPrice('${item.id}', this.value)" style="width: 78px; padding: 3px 5px; font-size: 0.82rem; text-align: right; font-weight: bold;">
             </div>
         </li>
-    `).join("");
+        `;
+    }).join("");
 
     const paymentRowsHtml = invs.map(inv => {
         const alloc = parseInt(payment[inv.index], 10) || 0;
@@ -32611,9 +32720,11 @@ window.renderBazaarCartModal = function() {
         `;
     }).join("");
 
+    const totalQty = cart.reduce((sum, it) => sum + (parseInt(it.qty, 10) || 1), 0);
+
     body.innerHTML = `
         <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px;">
-            <span style="font-size: 0.82rem; font-weight: bold; color: var(--accent-gold);">Items in Cart (${cart.length})</span>
+            <span style="font-size: 0.82rem; font-weight: bold; color: var(--accent-gold);">Items in Cart (${totalQty}) — Click any item name to remove</span>
             <div style="display: flex; align-items: center; gap: 8px;">
                 <select onchange="window.setAllCartDestinations(this.value); this.value='';" style="padding: 3px 6px; font-size: 0.78rem;">
                     <option value="">Send all to...</option>
@@ -32623,7 +32734,7 @@ window.renderBazaarCartModal = function() {
             </div>
         </div>
 
-        <ul class="char-list" style="max-height: 240px; overflow-y: auto; border: 1px solid var(--border-warm); border-radius: 4px; margin-bottom: 15px;">
+        <ul class="char-list" style="max-height: 260px; overflow-y: auto; border: 1px solid var(--border-warm); border-radius: 4px; margin-bottom: 15px;">
             ${itemsHtml}
         </ul>
 
@@ -32698,21 +32809,51 @@ window.executeBazaarPurchase = function() {
         }
     });
 
-    // Group items by target inventory and write into the first free line
+    // Group and sum quantities per target inventory
     const grouped = { 0: [], 1: [], 2: [], 3: [] };
+    const groupMaps = { 0: {}, 1: {}, 2: {}, 3: {} };
+
     cart.forEach(item => {
         const targetIdx = (item.targetInventory >= 0 && item.targetInventory <= 3) ? item.targetInventory : 0;
-        grouped[targetIdx].push(item.name);
+        const qty = Math.max(1, parseInt(item.qty, 10) || 1);
+        const map = groupMaps[targetIdx];
+        if (!map[item.name]) {
+            map[item.name] = { name: item.name, count: 0 };
+            grouped[targetIdx].push(map[item.name]);
+        }
+        map[item.name].count += qty;
     });
 
-    Object.entries(grouped).forEach(([idxStr, names]) => {
-        if (names.length === 0) return;
+    // Merge with existing matching lines or write into the first free line
+    Object.entries(grouped).forEach(([idxStr, itemEntries]) => {
+        if (itemEntries.length === 0) return;
         const inv = invs[parseInt(idxStr, 10)];
         if (!inv || !inv.textarea) return;
 
-        const newItemsBlock = names.map(n => `${n};`).join("\n");
         const existing = inv.textarea.value || "";
         const lines = existing.split(/\r?\n/);
+        const remainingToAppend = [];
+
+        itemEntries.forEach(entry => {
+            let merged = false;
+            for (let i = 0; i < lines.length; i++) {
+                const line = lines[i].trim();
+                if (!line) continue;
+                const match = line.match(/^(.+?)(?:\s*\(x(\d+)\))?;?\s*$/);
+                if (match && match[1].trim() === entry.name) {
+                    const existingCount = match[2] ? parseInt(match[2], 10) : 1;
+                    const newTotal = existingCount + entry.count;
+                    lines[i] = `${entry.name} (x${newTotal});`;
+                    merged = true;
+                    break;
+                }
+            }
+            if (!merged) {
+                remainingToAppend.push(
+                    entry.count > 1 ? `${entry.name} (x${entry.count});` : `${entry.name};`
+                );
+            }
+        });
 
         let lastNonEmpty = -1;
         for (let i = lines.length - 1; i >= 0; i--) {
@@ -32723,14 +32864,15 @@ window.executeBazaarPurchase = function() {
         }
 
         if (lastNonEmpty === -1) {
-            inv.textarea.value = newItemsBlock;
+            inv.textarea.value = remainingToAppend.join("\n");
         } else {
             const keptPrefix = lines.slice(0, lastNonEmpty + 1).join("\n");
-            inv.textarea.value = `${keptPrefix}\n${newItemsBlock}`;
+            inv.textarea.value = remainingToAppend.length > 0
+                ? `${keptPrefix}\n${remainingToAppend.join("\n")}`
+                : keptPrefix;
         }
     });
 
-    // Reset cart & payment state
     characterChoicesState.bazaarCart = [];
     characterChoicesState.bazaarPayment = { 0: 0, 1: 0, 2: 0, 3: 0 };
     window.renderBazaarCartUI();
