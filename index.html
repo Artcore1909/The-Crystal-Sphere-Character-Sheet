@@ -4660,7 +4660,7 @@ details[open] #skills-collapsed-summary {
     <h2>Grand Bazaar</h2>
     <p class="hint">Click any category below to browse weapons, armor, and magical enhancements. Hover over items to view their details.</p>
 
-<!-- Bazaar Cart Bar -->
+    <!-- Bazaar Cart Bar -->
     <div id="bazaar-cart-bar" class="builder-panel" style="position: sticky; top: 8px; z-index: 50; margin-bottom: 15px; padding: 10px 15px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
         <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
             <strong style="color: var(--primary-red); font-size: 0.95rem;">Bazaar Cart:</strong>
@@ -4674,7 +4674,7 @@ details[open] #skills-collapsed-summary {
         </div>
     </div>
 
-<!-- Item Cost Calculator -->
+    <!-- Item Cost Calculator -->
     <div class="aspect-card" style="margin-bottom: 20px; padding: 15px; background: #fffcf7; border: 1px solid #d97706; text-align: left;">
         <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-light); padding-bottom: 5px; margin-bottom: 10px;">
             <h3 style="margin: 0; color: var(--primary-red);">Item Cost Calculator</h3>
@@ -4687,12 +4687,14 @@ details[open] #skills-collapsed-summary {
                 <option value="weapon">Weapon</option>
                 <option value="armor">Armor</option>
                 <option value="shield">Shield</option>
+                <option value="other">Other</option>
             </select>
         </div>
         
         <div id="builder-calc-weapon" class="builder-panel" style="display: none;"></div>
         <div id="builder-calc-armor" class="builder-panel" style="display: none;"></div>
         <div id="builder-calc-shield" class="builder-panel" style="display: none;"></div>
+        <div id="builder-calc-other" class="builder-panel" style="display: none;"></div>
     </div>
     
     <div class="bazaar-accordion">
@@ -23654,6 +23656,8 @@ window.openBazaarCalculator = function(type) {
     document.getElementById("builder-calc-weapon").style.display = "none";
     document.getElementById("builder-calc-armor").style.display = "none";
     document.getElementById("builder-calc-shield").style.display = "none";
+    const otherPanel = document.getElementById("builder-calc-other");
+    if (otherPanel) otherPanel.style.display = "none";
     if (type !== "None") {
         window.toggleBuilder('calc-' + type);
     }
@@ -23663,7 +23667,7 @@ window.clearBazaarCalculator = function() {
     const selectEl = document.getElementById("bazaar-calc-type-select");
     if (selectEl) selectEl.value = "None";
 
-    ["weapon", "armor", "shield"].forEach(calcType => {
+    ["weapon", "armor", "shield", "other"].forEach(calcType => {
         const slotId = `calc-${calcType}`;
         const panel = document.getElementById("builder-" + slotId);
         if (panel) {
@@ -23673,7 +23677,9 @@ window.clearBazaarCalculator = function() {
         
         if (characterChoicesState.calculator && characterChoicesState.calculator[calcType]) {
             characterChoicesState.calculator[calcType] = {
-                itemId: "None", 
+                itemId: calcType === "other" ? "calc_other" : "None",
+                otherName: "",
+                otherCost: "",
                 materialId: "None", 
                 makerId: "None", 
                 qualityId: "None", 
@@ -23696,7 +23702,10 @@ window.computeCalculatorItemCost = function(slotId) {
     const itemId = itemEl.value;
 
     let baseCost = 0;
-    if (itemId.startsWith("custom_weapon_")) {
+    if (itemId === "calc_other") {
+        const rawOtherCost = document.getElementById(`calc-other-cost-${slotId}`)?.value;
+        baseCost = Math.max(0, parseFloat(rawOtherCost) || 0);
+    } else if (itemId.startsWith("custom_weapon_")) {
         baseCost = parseInt(document.getElementById(`custom-weapon-cost-${slotId}`)?.value) || 0;
     } else if (itemId === "custom_armor") {
         baseCost = parseInt(document.getElementById(`custom-armor-cost-${slotId}`)?.value) || 0;
@@ -23763,7 +23772,10 @@ window.calculateItemCost = function(slotId) {
     }
 
     let baseCost = 0;
-    if (itemId.startsWith("custom_weapon_")) {
+    if (itemId === "calc_other") {
+        const rawOtherCost = document.getElementById(`calc-other-cost-${slotId}`)?.value;
+        baseCost = Math.max(0, parseFloat(rawOtherCost) || 0);
+    } else if (itemId.startsWith("custom_weapon_")) {
         baseCost = parseInt(document.getElementById(`custom-weapon-cost-${slotId}`)?.value) || 0;
     } else if (itemId === "custom_armor") {
         baseCost = parseInt(document.getElementById(`custom-armor-cost-${slotId}`)?.value) || 0;
@@ -23858,6 +23870,39 @@ window.calculateItemCost = function(slotId) {
 // =========================================================================
 // ⚙️ STEP 2: EQUIPMENT CONFIGURATOR ENGINE
 // =========================================================================
+
+window.getCalculatorOtherTags = function(type) {
+    if (type === "armor") {
+        return ["armor", "cloth_armor", "hide_armor", "wood_armor", "metal_armor", "fitted"];
+    }
+    if (type === "shield") {
+        return ["shield", "metal_shield", "wood_shield", "hide_shield", "bone_shield"];
+    }
+    if (type === "other") {
+        return [
+            "weapon", "armor", "shield", "jewelry", "cloth_armor", "hide_armor",
+            "wood_armor", "metal_armor", "metal_shield", "wood_shield", "hide_shield",
+            "metal_weapon", "wood_weapon", "hide_weapon", "small_blade", "arc_bow",
+            "shrewd", "brutal", "crossbow", "handgonne", "ranged", "weapon_2h",
+            "fitted", "clothing", "ammunition", "arrow", "bolt", "long_dart", "ammo",
+            "helmet", "cloak", "hands", "legs", "mask", "torso", "arms", "waist",
+            "feet", "purse", "charm", "head", "ring", "amulet", "back", "scroll"
+        ];
+    }
+    return [
+        "weapon", "brutal", "shrewd", "pugil", "ranged", "weapon_2h",
+        "metal_weapon", "wood_weapon", "hide_weapon", "bone_weapon",
+        "small_blade", "arc_bow", "crossbow", "sling", "handgonne", "atlatl"
+    ];
+};
+
+window.handleCalcOtherToggle = function(slotId) {
+    const itemSel = document.getElementById(`build-select-item-${slotId}`);
+    const container = document.getElementById(`calc-other-fields-${slotId}`);
+    if (!itemSel || !container) return;
+    container.style.display = (itemSel.value === "calc_other") ? "grid" : "none";
+};
+
 window.toggleBuilder = function(slotId) {
     const panel = document.getElementById("builder-" + slotId);
     if (!panel) return;
@@ -23892,8 +23937,11 @@ window.toggleBuilder = function(slotId) {
             characterChoicesState.calculator = {
                 armor: { itemId: "None", materialId: "None", makerId: "None", qualityId: "None", enchantmentId: "None", enchantment2Id: "None", enchantment3Id: "None", profileMaterials: {} },
                 shield: { itemId: "None", materialId: "None", makerId: "None", qualityId: "None", enchantmentId: "None", enchantment2Id: "None", enchantment3Id: "None", profileMaterials: {} },
-                weapon: { itemId: "None", materialId: "None", makerId: "None", qualityId: "None", enchantmentId: "None", enchantment2Id: "None", enchantment3Id: "None", profileMaterials: {} }
+                weapon: { itemId: "None", materialId: "None", makerId: "None", qualityId: "None", enchantmentId: "None", enchantment2Id: "None", enchantment3Id: "None", profileMaterials: {} },
+                other: { itemId: "calc_other", otherName: "", otherCost: "", materialId: "None", makerId: "None", qualityId: "None", enchantmentId: "None", enchantment2Id: "None", enchantment3Id: "None", profileMaterials: {} }
             };
+        } else if (!characterChoicesState.calculator.other) {
+            characterChoicesState.calculator.other = { itemId: "calc_other", otherName: "", otherCost: "", materialId: "None", makerId: "None", qualityId: "None", enchantmentId: "None", enchantment2Id: "None", enchantment3Id: "None", profileMaterials: {} };
         }
         activeData = characterChoicesState.calculator[calcType];
     } else if (type === "armor") activeData = characterChoicesState.equipment.armor;
@@ -23949,12 +23997,17 @@ window.toggleBuilder = function(slotId) {
                 itemsOptions += `<option value="${key}" ${activeData.itemId === key ? 'selected' : ''}>${item.name}</option>`;
             }
         });
+    if (isCalc) {
+        itemsOptions += `<option value="calc_other" ${activeData.itemId === 'calc_other' ? 'selected' : ''}>Other</option>`;
+    }
 
     // Fetch full active item tracking data to discover sub-profiles
     const currentBaseItem = itemRegistry[activeData.itemId || "None"];
 
     let liveTags = [];
-    if (activeData.itemId && activeData.itemId.startsWith("custom_weapon_")) {
+    if (type === "other") {
+    liveTags = window.getCalculatorOtherTags("other");
+} else if (activeData.itemId && activeData.itemId.startsWith("custom_weapon_")) {
         const checkedTags = document.querySelectorAll(`#builder-${slotId} .custom-weapon-tag-checkbox:checked`);
         if (checkedTags.length > 0) {
             liveTags = ["weapon", ...Array.from(checkedTags).map(cb => cb.value)];
@@ -24051,7 +24104,9 @@ const isCustomWeapon = activeData.itemId && activeData.itemId.startsWith("custom
         });
         materialsContainerHTML += `</div>`;
     } else {
-        const globalTags = (activeData.itemId || "").startsWith("custom_weapon_") ? liveTags : (currentBaseItem ? (currentBaseItem.modTags || []) : ["weapon", "armor", "shield"]);
+        const globalTags = type === "other"
+    ? window.getCalculatorOtherTags("other")
+    : ((activeData.itemId || "").startsWith("custom_weapon_") ? liveTags : (currentBaseItem ? (currentBaseItem.modTags || []) : ["weapon", "armor", "shield"]));
         const optHtml = window.generateMaterialOptionsHTML(globalTags, activeData.materialId || "None");
         materialsContainerHTML = `
             <div class="builder-group">
@@ -24064,7 +24119,9 @@ const isCustomWeapon = activeData.itemId && activeData.itemId.startsWith("custom
 // 3. Filter Makers (Universal Substring Tag Intersection Matcher)
     let makersOptions = '<option value="None">Standard Design</option>';
     let activeItemTags = [];
-    if (activeData.itemId && activeData.itemId.startsWith("custom_weapon_")) {
+    if (type === "other") {
+    activeItemTags = window.getCalculatorOtherTags("other");
+} else if (activeData.itemId && activeData.itemId.startsWith("custom_weapon_")) {
         activeItemTags = liveTags;
     } else if (activeData.itemId === "custom_shield") {
         activeItemTags = ["shield", "armor", "metal_shield", "wood_shield", "bone_shield", "hide_shield"];
@@ -24106,7 +24163,11 @@ const isCustomWeapon = activeData.itemId && activeData.itemId.startsWith("custom
         Object.entries(enchantmentRegistry).forEach(([key, enchant]) => {
             if (!enchant.allowedTags) return;
             let eligible = false;
-            
+
+            if (type === "other" || type === "gear") {
+                eligible = true;
+            }            
+
             if (type === "weapon" && enchant.allowedTags.some(tag => 
                 tag.includes("weapon") || tag.includes("blade") || tag.includes("shrewd") || tag.includes("brutal") || tag.includes("arrow") || tag.includes("bolt")
             )) {
@@ -24150,12 +24211,26 @@ const isCustomWeapon = activeData.itemId && activeData.itemId.startsWith("custom
         ? '<div class="builder-group" style="margin-bottom:0;"><label>Virtue</label><select id="build-select-enchantment3-' + slotId + '">' + enchantments3Options + '</select></div>'
         : '';
 
+    const isCalcOther = slotId === "calc-other";
+
     // Render HTML config panel layout configuration frame (Overhauled to prevent infinite loop reflows)
     panel.innerHTML = `
-        <h4 style="color: var(--primary-red); border-bottom: 1px solid var(--border-warm); padding-bottom: 4px;">Configure ${currentBaseItem ? currentBaseItem.name : (isWeapon ? 'Weapon ' : type)}</h4>
+        <h4 style="color: var(--primary-red); border-bottom: 1px solid var(--border-warm); padding-bottom: 4px;">Configure ${isCalcOther ? 'Other Item' : (currentBaseItem ? currentBaseItem.name : (isWeapon ? 'Weapon ' : type))}</h4>
         
         ${isGear ? `
             <input type="hidden" id="build-select-item-${slotId}" value="${activeData.itemId || 'None'}">
+        ` : isCalcOther ? `
+            <input type="hidden" id="build-select-item-${slotId}" value="calc_other">
+            <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 8px; margin-bottom: 8px;">
+                <div class="builder-group" style="margin-bottom: 0;">
+                    <label>Item Name <span style="color: var(--danger-red);">*</span></label>
+                    <input type="text" id="calc-other-name-${slotId}" value="${escapeHtml(activeData.otherName || '')}" placeholder="Enter item name..." style="padding: 4px 6px; font-size: 0.85rem;">
+                </div>
+                <div class="builder-group" style="margin-bottom: 0;">
+                    <label>Base Cost (£) <span style="color: var(--danger-red);">*</span></label>
+                    <input type="number" id="calc-other-cost-${slotId}" min="0" value="${activeData.otherCost ?? ''}" placeholder="0" style="padding: 4px 6px; font-size: 0.85rem; text-align: center;">
+                </div>
+            </div>
         ` : `
         <div class="builder-group">
             <label>Base Item</label>
@@ -24603,7 +24678,9 @@ window.rebuildMaterialDropdowns = function(slotId, type) {
     const currentBaseItem = itemRegistry[chosenItemId];
 
 let liveTags = [];
-    if (chosenItemId.startsWith("custom_weapon_")) {
+    if (type === "other") {
+    liveTags = window.getCalculatorOtherTags("other");
+} else if (activeData.itemId && activeData.itemId.startsWith("custom_weapon_")) {
         const checkedTags = document.querySelectorAll(`#builder-${slotId} .custom-weapon-tag-checkbox:checked`);
         if (checkedTags.length > 0) {
             liveTags = ["weapon", ...Array.from(checkedTags).map(cb => cb.value)];
@@ -24698,7 +24775,9 @@ let customizableProfiles = [];
         });
         materialsContainerHTML += `</div>`;
         } else {
-            const globalTags = (chosenItemId.startsWith("custom_weapon_") || chosenItemId === "custom_shield") ? liveTags : (currentBaseItem ? (currentBaseItem.modTags || []) : ["weapon", "armor", "shield"]);
+            const globalTags = type === "other"
+    ? window.getCalculatorOtherTags("other")
+    : ((activeData.itemId || "").startsWith("custom_weapon_") ? liveTags : (currentBaseItem ? (currentBaseItem.modTags || []) : ["weapon", "armor", "shield"]));
             const optHtml = window.generateMaterialOptionsHTML(globalTags, currentLiveMaterialValue);
             materialsContainerHTML = `
                 <div class="builder-group">
@@ -24715,7 +24794,9 @@ let customizableProfiles = [];
 
     if (makerSel) {
         let liveMakersOptions = '<option value="None">Standard Design</option>';
-const liveItemTags = (chosenItemId.startsWith("custom_weapon_") || chosenItemId === "custom_shield") ? liveTags : (currentBaseItem ? (currentBaseItem.modTags || []) : []);
+        const liveItemTags = chosenItemId === "calc_other"
+            ? window.getCalculatorOtherTags(type)
+            : ((chosenItemId.startsWith("custom_weapon_") || chosenItemId === "custom_shield") ? liveTags : (currentBaseItem ? (currentBaseItem.modTags || []) : []));
         Object.entries(makerRegistry).forEach(([key, maker]) => {
             if (!maker.allowedTags) return;
             const eligible = maker.allowedTags.some(mTag => {
@@ -24799,7 +24880,7 @@ window.evaluateLiveDragonboneUnlock = function(slotId, type) {
                     if (type === "weapon" && enchant.allowedTags.some(t => t.includes("weapon") || t.includes("blade") || t.includes("shrewd") || t.includes("brutal") || t.includes("arrow") || t.includes("bolt"))) eligible = true;
                     if (type === "armor" && enchant.allowedTags.some(t => t.includes("armor") || t.includes("cloth") || t.includes("helmet"))) eligible = true;
                     if (type === "shield" && enchant.allowedTags.some(t => t.includes("shield"))) eligible = true;
-                    if (type === "gear") eligible = true; // Ammo Check
+                    if (type === "gear" || type === "other") eligible = true;
                     
                     if (eligible) {
                         enchantments3Options += `<option value="${key}">${enchant.name}</option>`;
@@ -24892,7 +24973,10 @@ function applyModTagFilter(slotId) {
     const item = itemRegistry[chosenItemId];
             
     let itemTags = [];
-    if (chosenItemId.startsWith("custom_weapon_")) {
+    if (chosenItemId === "calc_other") {
+        const calcType = slotId.startsWith("calc-") ? slotId.split("-")[1] : "weapon";
+        itemTags = window.getCalculatorOtherTags(calcType);
+    } else if (chosenItemId.startsWith("custom_weapon_")) {
         const checkedTags = document.querySelectorAll(`#builder-${slotId} .custom-weapon-tag-checkbox:checked`);
         itemTags = ["weapon", ...Array.from(checkedTags).map(cb => cb.value)];
     } else if (chosenItemId === "custom_shield") {
@@ -32044,7 +32128,7 @@ function saveCalculatorStateToMemory() {
     const typeSelect = document.getElementById("bazaar-calc-type-select");
     characterChoicesState.calculator.activeType = typeSelect ? typeSelect.value : "None";
 
-    ["weapon", "armor", "shield"].forEach(calcType => {
+    ["weapon", "armor", "shield", "other"].forEach(calcType => {
         const slotId = `calc-${calcType}`;
         const itemEl = document.getElementById(`build-select-item-${slotId}`);
         if (!itemEl) return;
@@ -32064,6 +32148,8 @@ function saveCalculatorStateToMemory() {
 
         characterChoicesState.calculator[calcType] = {
             itemId: itemEl.value,
+            otherName: document.getElementById(`calc-other-name-${slotId}`)?.value || "",
+            otherCost: document.getElementById(`calc-other-cost-${slotId}`)?.value || "",
             materialId: matEl ? matEl.value : "None",
             makerId: makerEl ? makerEl.value : "None",
             qualityId: qualEl ? qualEl.value : "None",
@@ -32087,7 +32173,7 @@ function restoreCalculatorStateFromMemory() {
         }
     }
 
-    ["weapon", "armor", "shield"].forEach(calcType => {
+    ["weapon", "armor", "shield", "other"].forEach(calcType => {
         const slotId = `calc-${calcType}`;
         const calcData = characterChoicesState.calculator[calcType];
         if (!calcData) return;
@@ -32100,7 +32186,11 @@ function restoreCalculatorStateFromMemory() {
 
         const itemEl = document.getElementById(`build-select-item-${slotId}`);
         if (itemEl) {
-            itemEl.value = calcData.itemId || "None";
+            itemEl.value = calcData.itemId || (calcType === "other" ? "calc_other" : "None");
+            const otherNameEl = document.getElementById(`calc-other-name-${slotId}`);
+            if (otherNameEl) otherNameEl.value = calcData.otherName || "";
+            const otherCostEl = document.getElementById(`calc-other-cost-${slotId}`);
+            if (otherCostEl) otherCostEl.value = calcData.otherCost ?? "";
             if (typeof rebuildMaterialDropdowns === "function") rebuildMaterialDropdowns(slotId, calcType);
             if (typeof applyModTagFilter === "function") applyModTagFilter(slotId);
         }
@@ -32207,7 +32297,9 @@ function formatDesignedItemName(slotId) {
     const itemId = itemEl.value;
 
     let baseName = "";
-    if (itemId === "custom_armor") {
+    if (itemId === "calc_other") {
+        baseName = document.getElementById(`calc-other-name-${slotId}`)?.value.trim() || "";
+    } else if (itemId === "custom_armor") {
         baseName = document.getElementById(`custom-armor-name-${slotId}`)?.value.trim() || "Custom Armor";
     } else if (itemId === "custom_shield") {
         baseName = document.getElementById(`custom-shield-name-${slotId}`)?.value.trim() || "Custom Shield";
@@ -32387,6 +32479,25 @@ window.addDesignedCalculatorItemToCart = function(slotId) {
     if (!itemEl || itemEl.value === "None") {
         alert("Please select a base item to design first.");
         return;
+    }
+
+    if (itemEl.value === "calc_other") {
+        const nameInput = document.getElementById(`calc-other-name-${slotId}`);
+        const costInput = document.getElementById(`calc-other-cost-${slotId}`);
+        const otherName = nameInput ? nameInput.value.trim() : "";
+        const rawCost = costInput ? costInput.value.trim() : "";
+        const otherCost = parseFloat(rawCost);
+
+        if (!otherName) {
+            alert("Please enter a name for your base item.");
+            if (nameInput) nameInput.focus();
+            return;
+        }
+        if (rawCost === "" || isNaN(otherCost) || otherCost < 0) {
+            alert("Please assign a valid base cost (£) for your item.");
+            if (costInput) costInput.focus();
+            return;
+        }
     }
 
     const name = formatDesignedItemName(slotId);
