@@ -32481,6 +32481,14 @@ function addOrStackCartItem(name, unitPrice, qtyToAdd) {
     }
 }
 
+const bazaarMunitionsNameMap = {
+    "arrows": "Quiver of Arrows",
+    "bolts": "Quiver of Bolts",
+    "bullets": "Pouch of Bullets",
+    "handgonne_powder": "Flask of Handgonne Powder",
+    "long_darts": "Quiver of Long Darts"
+};
+
 window.addBazaarListItemToCart = function(itemKey, liElement, event) {
     if (!itemKey) return;
     let name = "";
@@ -32495,7 +32503,7 @@ window.addBazaarListItemToCart = function(itemKey, liElement, event) {
     } else {
         const item = typeof itemRegistry !== "undefined" ? itemRegistry[itemKey] : null;
         if (!item) return;
-        name = item.name;
+        name = bazaarMunitionsNameMap[itemKey] || item.name;
         unitPrice = parseBazaarItemPrice(item.cost);
     }
 
