@@ -22923,7 +22923,7 @@ const categories = {
 
                 itemsHtml += `
                     <li data-tooltip="${item.key}" ${clickAttr} style="margin-bottom: 6px; font-size: 0.9rem; list-style-type: square; ${cursorStyle}">
-                        <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 15px; border-bottom: 1px dashed rgba(211, 196, 168, 0.4); padding-bottom: 3px;">
+                        <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 15px; border-bottom: 1px solid rgba(211, 196, 168, 0.4); padding-bottom: 3px;">
                             <span style="font-weight: 600; color: var(--text-dark);">${escapeHtml(item.name)}</span>
                             <span style="font-size: 0.8rem; color: var(--text-muted); white-space: nowrap; font-weight: 500;">${escapeHtml(item.meta)}${isPurchasable ? ' <span class="bazaar-add-hint" style="font-weight: bold; margin-left: 6px;">+ Cart</span>' : ''}</span>
                         </div>
