@@ -9950,6 +9950,7 @@ Object.entries(compendiumMountConfigs).forEach(([name, cfg]) => {
 });
 
     const specialQualitiesRegistry = {
+        "heavy": { name: "Heavy", description: "Requires a certain amount of Strength to be used/worn without disadvantage.", allowedTags: [] },
         "heavy_1": { name: "Heavy I", description: "Requires at least Strength 1 to be used/worn without disadvantage.", allowedTags: ["any"] },
         "heavy_2": { name: "Heavy II", description: "Requires at least Strength 2 to be used/worn without disadvantage.", allowedTags: ["any"] },
         "heavy_3": { name: "Heavy III", description: "Requires at least Strength 3 to be used/worn without disadvantage.", allowedTags: ["any"] },
@@ -9973,6 +9974,7 @@ Object.entries(compendiumMountConfigs).forEach(([name, cfg]) => {
         "unwieldy": { name: "Unwieldy", description: "This item cannot be used from beastback without disadvantage, unless it can be wielded half-pike.", allowedTags: ["weapon", "shield"] },
         "wrap_strike": { name: "Wrap Strike", description: "Attacks ignore the opponents shield and cannot be parried.", allowedTags: ["weapon"] },
         "brittle": { name: "Brittle", description: "Upon any attack that hits but deals no damage, pass a TN 1 Hap Save or the item breaks.", allowedTags: ["any"] },
+        "resistance": { name: "Resistance", description: "The wearer suffers only ½ damage from a particular damage type.", allowedTags: [] },
         "slash_resistance": { name: "Slash Resistance", description: "The wearer suffers only ½ damage from slashing.", allowedTags: ["armor", "shield"] },
         "thrust_resistance": { name: "Thrust Resistance", description: "The wearer suffers only ½ damage from thrusting.", allowedTags: ["armor", "shield"] },
         "bash_resistance": { name: "Bash Resistance", description: "The wearer suffers only ½ damage from bashing.", allowedTags: ["armor", "shield"] },
@@ -9985,19 +9987,21 @@ Object.entries(compendiumMountConfigs).forEach(([name, cfg]) => {
         "battle_magic_resistance": { name: "Battle Magic Resistance", description: "The wearer suffers only ½ damage from Battle Magic.", allowedTags: ["armor", "shield"] },
         "arcane_force_resistance": { name: "Arcane Force Resistance", description: "The wearer suffers only ½ damage from Arcane Force.", allowedTags: ["armor", "shield"] },
         "magic_resistance": { name: "Magic Resistance", description: "The wearer suffers only ½ damage from magic.", allowedTags: ["armor", "shield"] },
+        "immunity": { name: "Immunity", description: "The wearer suffers no damage from a particular damage type.", allowedTags: [] },
         "slash_immunity": { name: "Slash Immunity", description: "The wearer is immune to slashing damage.", allowedTags: ["armor", "shield"] },
         "thrust_immunity": { name: "Thrust Immunity", description: "The wearer is immune to thrusting damage.", allowedTags: ["armor", "shield"] },
         "bash_immunity": { name: "Bash Immunity", description: "The wearer is immune to bashing damage.", allowedTags: ["armor", "shield"] },
         "crush_immunity": { name: "Crush Immunity", description: "The wearer is immune to crushing damage.", allowedTags: ["armor", "shield"] },
         "fire_immunity": { name: "Fire Immunity", description: "The wearer is immune to fire damage.", allowedTags: ["armor", "shield"] },
         "frost_immunity": { name: "Frost Immunity", description: "The wearer is immune to frost damage.", allowedTags: ["armor", "shield"] },
-        "lightning_immunity": { name: "Lightning/Aetheric Immunity", description: "The wearer is immune to lightning damage.", allowedTags: ["armor", "shield"] },
+        "lightning_immunity": { name: "Lightning Immunity", description: "The wearer is immune to lightning damage.", allowedTags: ["armor", "shield"] },
         "thunder_immunity": { name: "Thunder Immunity", description: "The wearer is immune to thunder damage.", allowedTags: ["armor", "shield"] },
         "light_immunity": { name: "Light Immunity", description: "The wearer is immune to light damage.", allowedTags: ["armor", "shield"] },
         "battle_magic_immunity": { name: "Battle Magic Immunity", description: "The wearer is immune to Battle Magic spells.", allowedTags: ["armor", "shield"] },
         "arcane_force_immunity": { name: "Arcane Force Immunity", description: "The wearer is immune to Arcane Force.", allowedTags: ["armor", "shield"] },
         "magic_immunity": { name: "Magic Immunity", description: "The wearer is immune to magic.", allowedTags: ["armor", "shield"] },
         "inflamable": { name: "Inflamable", description: "After suffering critical Fire damage, pass a TN 1 Hap Save or the item takes damage.", allowedTags: ["armor", "shield"] },
+        "vulnerability": { name: "Resistance", description: "The wearer suffers only ½ damage from a particular damage type.", allowedTags: [] },
         "lightning_vulnerability": { name: "Lightning Vulnerability", description: "The wearer suffers double damage from Lightning attacks.", allowedTags: ["armor", "shield"] }
     };
 
@@ -22849,16 +22853,25 @@ const categories = {
         });
     }
 
-    // 6. Parse Special Qualities
-    if (typeof specialQualitiesRegistry !== "undefined") {
-        Object.entries(specialQualitiesRegistry).forEach(([key, sq]) => {
-            categories["Special Qualities"].push({
-                key: key,
-                name: sq.name,
-                meta: ""
-            });
-        });
-    }
+    // 6. Curated Special Qualities Table Entries
+    categories["Special Qualities"] = [
+        { key: "heavy", name: "Heavy", description: "Requires a certain amount of Strength to be used/worn without disadvantage." },
+        { key: "cavalry_blade", name: "Cavalry Blade", description: "When used from beastback in a charge, add +1cc." },
+        { key: "flexible", name: "Flexible", description: "This armor inflicts no penalty to Balance, Climb, or Jump Checks." },
+        { key: "tailor_fit", name: "Tailor-fit", description: "This suit can only be worn by the combatant for whom it was designed without inflicting disadvantage to all combat and Athleticism Checks." },
+        { key: "piercing", name: "Piercing", description: "When used in a grapple or against a foe who is not actively avoiding the strike, two <img src='images/Critenc.png' alt='Crit' class='inline-icon'> may be spent to deny the defender his Bonus." },
+        { key: "recumbent_shot", name: "Recumbent Shot", description: "This weapon can be used either prone or supine without disadvantage." },
+        { key: "resilient", name: "Resilient", description: "Whenever rolling Hap to determine whether the item is damaged, reroll blanks once." },
+        { key: "shield_hook", name: "Shield Hook", description: "Attacks ignore the opponents shield." },
+        { key: "sweep", name: "Sweep", description: "Provides a +2d bonus to Trip attempts when the weapon is wielded with both hands." },
+        { key: "unwieldy", name: "Unwieldy", description: "This item cannot be used from beastback without disadvantage, unless it can be wielded half-pike." },
+        { key: "wrap_strike", name: "Wrap Strike", description: "Attacks ignore the opponents shield and cannot be parried." },
+        { key: "brittle", name: "Brittle", description: "Upon any attack that hits but deals no damage, pass a TN 1 Hap Save or the item breaks." },
+        { key: "resistance", name: "Resistance", description: "The wearer suffers only ½ damage from a particular damage type." },
+        { key: "immunity", name: "Immunity", description: "The wearer suffers no damage from a particular damage type." },
+        { key: "inflamable", name: "Inflamable", description: "After suffering critical Fire damage, pass a TN 1 Hap Save or the item takes damage." },
+        { key: "vulnerability", name: "Vulnerability", description: "The wearer suffers double damage from a particular damage type." }
+    ];
 
     let codexHtml = "";
 
@@ -22872,25 +22885,58 @@ const categories = {
             items.sort((a, b) => a.name.localeCompare(b.name));
         }
 
-        const nonPurchasableCategories = new Set(["Maker", "Material", "Quality", "Special Qualities"]);
-        const isPurchasable = !nonPurchasableCategories.has(catName);
+        let bodyContentHtml = "";
 
-        let itemsHtml = "";
-        items.forEach(item => {
-            const clickAttr = isPurchasable
-                ? `onclick="window.addBazaarListItemToCart('${item.key}', this, event)" title="Click to add to cart"`
-                : "";
-            const cursorStyle = isPurchasable ? "cursor: pointer;" : "cursor: help;";
+        if (catName === "Special Qualities") {
+            const rowsHtml = items.map(sq => `
+                <tr>
+                    <td><strong>${escapeHtml(sq.name)}</strong></td>
+                    <td>${sq.description}</td>
+                </tr>
+            `).join("");
 
-            itemsHtml += `
-                <li data-tooltip="${item.key}" ${clickAttr} style="margin-bottom: 6px; font-size: 0.9rem; list-style-type: square; ${cursorStyle}">
-                    <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 15px; border-bottom: 1px dashed rgba(211, 196, 168, 0.4); padding-bottom: 3px;">
-                        <span style="font-weight: 600; color: var(--text-dark);">${escapeHtml(item.name)}</span>
-                        <span style="font-size: 0.8rem; color: var(--text-muted); white-space: nowrap; font-weight: 500;">${escapeHtml(item.meta)}${isPurchasable ? ' <span class="bazaar-add-hint" style="font-weight: bold; margin-left: 6px;">+ Cart</span>' : ''}</span>
-                    </div>
-                </li>
+            bodyContentHtml = `
+                <div class="table-container" style="margin-bottom: 0;">
+                    <table class="game-data">
+                        <thead>
+                            <tr>
+                                <th style="width: 24%;">Special Quality</th>
+                                <th>Description</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${rowsHtml}
+                        </tbody>
+                    </table>
+                </div>
             `;
-        });
+        } else {
+            const nonPurchasableCategories = new Set(["Maker", "Material", "Quality", "Special Qualities"]);
+            const isPurchasable = !nonPurchasableCategories.has(catName);
+
+            let itemsHtml = "";
+            items.forEach(item => {
+                const clickAttr = isPurchasable
+                    ? `onclick="window.addBazaarListItemToCart('${item.key}', this, event)" title="Click to add to cart"`
+                    : "";
+                const cursorStyle = isPurchasable ? "cursor: pointer;" : "cursor: help;";
+
+                itemsHtml += `
+                    <li data-tooltip="${item.key}" ${clickAttr} style="margin-bottom: 6px; font-size: 0.9rem; list-style-type: square; ${cursorStyle}">
+                        <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 15px; border-bottom: 1px dashed rgba(211, 196, 168, 0.4); padding-bottom: 3px;">
+                            <span style="font-weight: 600; color: var(--text-dark);">${escapeHtml(item.name)}</span>
+                            <span style="font-size: 0.8rem; color: var(--text-muted); white-space: nowrap; font-weight: 500;">${escapeHtml(item.meta)}${isPurchasable ? ' <span class="bazaar-add-hint" style="font-weight: bold; margin-left: 6px;">+ Cart</span>' : ''}</span>
+                        </div>
+                    </li>
+                `;
+            });
+
+            bodyContentHtml = `
+                <ul style="margin: 0; padding-left: 18px; line-height: 1.5;">
+                    ${itemsHtml}
+                </ul>
+            `;
+        }
 
         codexHtml += `
             <div class="skill-item" style="border: 1px solid #decdaf; margin-bottom: 8px; border-radius: 4px; overflow: hidden;">
@@ -22898,9 +22944,7 @@ const categories = {
                     ${catName} ▾
                 </div>
                 <div class="skill-body" style="display: none; padding: 12px; background: #fff; border-top: 1px solid #e2d7c5;">
-                    <ul style="margin: 0; padding-left: 18px; line-height: 1.5;">
-                        ${itemsHtml}
-                    </ul>
+                    ${bodyContentHtml}
                 </div>
             </div>
         `;
