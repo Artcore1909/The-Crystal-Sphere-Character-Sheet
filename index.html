@@ -4359,7 +4359,13 @@ details[open] #skills-collapsed-summary {
 
             <!-- Belt items across the bottom of the armor/shield grid -->
             <div class="pnp-col-slot" style="margin-top: auto; padding-top: 5px;">
-                <div class="pnp-col-header" style="margin-bottom: 8px;">EQUIPPED BELT ITEMS</div>
+                <div class="pnp-col-header" style="margin-bottom: 8px;">
+                    <span>EQUIPPED BELT ITEMS</span>
+                    <label style="display: flex; align-items: center; gap: 6px; margin: 0; font-size: 0.72rem; font-weight: bold; text-transform: uppercase;">
+                        <span>Accoutrements:</span>
+                        <input type="number" id="belt-accoutrements-input" value="0" min="0" max="4" oninput="window.setBeltAccoutrements(this.value, false)" onchange="window.setBeltAccoutrements(this.value, true)" style="width: 44px; padding: 1px 4px; font-size: 0.78rem; text-align: center; font-weight: bold;">
+                    </label>
+                </div>
                 <div id="pnp-belt-slots-container" class="pnp-belt-grid">
                     <!-- Built dynamically on load -->
                 </div>
@@ -6227,8 +6233,6 @@ details[open] #skills-collapsed-summary {
     <div class="skill-body">
         <img src="images/Overworld.png" alt="Overworld Map" class="lore-image">
         <img src="images/TheSculptedDarkness.png" alt="The Sculpted Darkness Map" class="lore-image">
-
-<span>As it is important to draw a line between the knowledge of the player and that of the character, all content hereafter and all content contained in the Creature Compendium must necessarily require a Lore Check to access. The LM, however, retains the right to waive any Checks he sees fit.</span>
                 <br>
                 <strong>Setting Out</strong>
                 <ul>
@@ -6447,8 +6451,8 @@ details[open] #skills-collapsed-summary {
             </div>
         </div>
         <div class="inventory-column-card">
-            <div class="inventory-column-title">Storage</div>
-            <textarea class="inventory-textarea" placeholder="List items kept in permanent storage..."></textarea>
+            <div class="inventory-column-title">Holdings/Storage</div>
+            <textarea class="inventory-textarea" placeholder="List assets and items kept in permanent storage..."></textarea>
             <div class="laria-input-group">
                 <label>Laria (£)</label>
                 <input type="number" class="laria-input" value="0" min="0">
@@ -6558,6 +6562,9 @@ gear: [
                 { itemId: "None", materialId: "None", makerId: "None", qualityId: "None", enchantmentId: "None", enchantment2Id: "None", enchantment3Id: "None", profileMaterials: {} },
                 { itemId: "None", materialId: "None", makerId: "None", qualityId: "None", enchantmentId: "None", enchantment2Id: "None", enchantment3Id: "None", profileMaterials: {} }
             ],
+
+beltAccoutrements: 0
+
         },
 
 // --- STEP 1.5: Mount State Schema (Updated with Initiative & Attack 3) ---
@@ -9609,13 +9616,13 @@ const itemRegistry = {
         rarity: 1,
         description: ""
     },
-    "belt_pouch": {
-        name: "Belt Pouch",
+    "belt_accoutrement": {
+        name: "Belt Accoutrement",
         type: "adventuring_gear",
-        itemSlot: "Belt",
+        itemSlot: "waist",
         cost: 6,
         rarity: 1,
-        description: ""
+        description: "Adds one belt slot."
     },
     "burlap_sacks": {
         name: "Burlap Sacks (Pair)",
@@ -16020,7 +16027,10 @@ window.getEquippedCastingEnchantments = function() {
     });
 
     const equip = characterChoicesState.equipment || {};
-    const equipList = [equip.armor, equip.shield, ...(equip.weapons || []), ...(equip.gear || [])];
+    const visibleBeltCount = typeof window.getVisibleBeltSlotCount === "function"
+        ? window.getVisibleBeltSlotCount()
+        : (equip.gear || []).length;
+    const equipList = [equip.armor, equip.shield, ...(equip.weapons || []), ...(equip.gear || []).slice(0, visibleBeltCount)];
     equipList.forEach(slot => {
         if (!slot || !slot.itemId || slot.itemId === "None") return;
         const baseItem = (typeof itemRegistry !== "undefined") ? itemRegistry[slot.itemId] : null;
@@ -17374,7 +17384,10 @@ if (isMastery) {
 
             let foundAmmoProfiles = [];
             if (targetAmmoTag) {
-                characterChoicesState.equipment.gear.forEach(gearSlot => {
+                const visibleBeltCount = typeof window.getVisibleBeltSlotCount === "function"
+                    ? window.getVisibleBeltSlotCount()
+                    : characterChoicesState.equipment.gear.length;
+                characterChoicesState.equipment.gear.slice(0, visibleBeltCount).forEach(gearSlot => {
                     if (gearSlot.itemId && gearSlot.itemId !== "None") {
                         const gearItem = itemRegistry[gearSlot.itemId];
                         if (gearItem && gearItem.modTags && gearItem.modTags.includes(targetAmmoTag)) {
@@ -25554,9 +25567,45 @@ window.usePotion = function(index) {
     else if (typeof calculateSheet === "function") calculateSheet();
 };
 
+window.getVisibleBeltSlotCount = function() {
+    const extra = Math.max(0, Math.min(4, parseInt(characterChoicesState?.equipment?.beltAccoutrements, 10) || 0));
+    return Math.min(6, 2 + extra);
+};
+
+window.setBeltAccoutrements = function(rawVal, clampInput = false) {
+    if (!characterChoicesState.equipment) return;
+    if (rawVal === "" && !clampInput) {
+        characterChoicesState.equipment.beltAccoutrements = 0;
+        if (typeof window.populateGearDropdowns === "function") window.populateGearDropdowns();
+        if (typeof calculateSheet === "function") calculateSheet();
+        return;
+    }
+
+    let val = parseInt(rawVal, 10);
+    if (isNaN(val) || val < 0) val = 0;
+    if (val > 4) val = 4;
+    characterChoicesState.equipment.beltAccoutrements = val;
+
+    const inputEl = document.getElementById("belt-accoutrements-input");
+    if (inputEl && (clampInput || parseInt(inputEl.value, 10) !== val)) {
+        inputEl.value = val;
+    }
+
+    if (typeof window.populateGearDropdowns === "function") window.populateGearDropdowns();
+    if (typeof calculateSheet === "function") calculateSheet();
+};
+
 window.populateGearDropdowns = function() {
     const container = document.getElementById("pnp-belt-slots-container");
     if (!container) return;
+
+    // Sync Accoutrements input with state (supports saved characters)
+    const extraCount = Math.max(0, Math.min(4, parseInt(characterChoicesState?.equipment?.beltAccoutrements, 10) || 0));
+    characterChoicesState.equipment.beltAccoutrements = extraCount;
+    const accInput = document.getElementById("belt-accoutrements-input");
+    if (accInput && document.activeElement !== accInput) {
+        accInput.value = extraCount;
+    }
 
     // Migrate old string arrays to objects on the fly
     if (characterChoicesState.equipment.gear && typeof characterChoicesState.equipment.gear[0] === 'string') {
@@ -25572,8 +25621,11 @@ window.populateGearDropdowns = function() {
         }
     });
 
+    const visibleSlotCount = window.getVisibleBeltSlotCount();
+    const visibleSlots = characterChoicesState.equipment.gear.slice(0, visibleSlotCount);
+
     let html = "";
-    characterChoicesState.equipment.gear.forEach((slotData, idx) => {
+    visibleSlots.forEach((slotData, idx) => {
         const hasValue = slotData.itemId && slotData.itemId !== "None";
         const item = hasValue ? itemRegistry[slotData.itemId] : null;
         const isAmmo = item && item.modTags && (item.modTags.includes("arrow") || item.modTags.includes("bolt") || item.modTags.includes("bullet") || item.modTags.includes("long_dart"));
@@ -25615,7 +25667,7 @@ window.populateGearDropdowns = function() {
     container.innerHTML = html;
 
     // Sync selected values
-    characterChoicesState.equipment.gear.forEach((slotData, idx) => {
+    visibleSlots.forEach((slotData, idx) => {
         const dropdown = document.getElementById(`pnp-gear-dropdown-${idx}`);
         if (dropdown) dropdown.value = slotData.itemId || "None";
     });
@@ -33035,6 +33087,17 @@ window.executeBazaarPurchase = function() {
                 : keptPrefix;
         }
     });
+
+// Auto-increment Accoutrements when "Belt Accoutrement" is purchased to "On Person" (index 0)
+    const boughtAccoutrements = cart
+        .filter(it => it.name === "Belt Accoutrement" && (it.targetInventory ?? 0) === 0)
+        .reduce((sum, it) => sum + Math.max(1, parseInt(it.qty, 10) || 1), 0);
+
+    if (boughtAccoutrements > 0 && characterChoicesState.equipment) {
+        const currentExtra = parseInt(characterChoicesState.equipment.beltAccoutrements, 10) || 0;
+        const nextExtra = Math.min(4, currentExtra + boughtAccoutrements);
+        window.setBeltAccoutrements(nextExtra, true);
+    }
 
     characterChoicesState.bazaarCart = [];
     characterChoicesState.bazaarPayment = { 0: 0, 1: 0, 2: 0, 3: 0 };
