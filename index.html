@@ -3610,6 +3610,17 @@ details[open] #skills-collapsed-summary {
     margin-top: 4px;
     width: 100%;
 }
+/* Left-align all dropdown boxes and their popup option/optgroup lists */
+        select,
+        select option,
+        select optgroup,
+        .aspect-card select,
+        .aspect-select,
+        .aspect-select option {
+            text-align: left !important;
+            text-align-last: left !important;
+        }
+    </style>
     </style>
 </head>
 <body>
@@ -4663,7 +4674,50 @@ details[open] #skills-collapsed-summary {
   
 <!-- TAB 5: GRAND BAZAAR -->
 <div id="tab-bazaar" class="tab-content">
-    <h2>Grand Bazaar</h2>
+    <div style="display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1px solid var(--border-light); margin-top: 25px; margin-bottom: 10px; padding-bottom: 5px;">
+        <h2 style="margin: 0; border-bottom: none; padding-bottom: 0;">Grand Bazaar</h2>
+        <button type="button" id="toggle-custom-creator-btn" class="pnp-edit-btn" onclick="window.toggleCustomItemCreator()" style="font-size: 0.75rem; font-weight: normal; text-transform: none; opacity: 0.75;">+ Add Custom Item</button>
+    </div>
+
+    <!-- Create Custom Item (Hidden until "+ Add Custom Item" is clicked) -->
+    <div id="custom-item-creator-panel" class="aspect-card" style="display: none; margin-bottom: 15px; padding: 15px; background: #fffcf7; border: 1px solid #d97706; text-align: left;">
+        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-light); padding-bottom: 5px; margin-bottom: 10px;">
+            <h3 style="margin: 0; color: var(--primary-red);">Create Custom Item</h3>
+            <div style="display: flex; gap: 8px; align-items: center;">
+                <button type="button" class="pnp-edit-btn" onclick="window.clearCustomItemCreator()" style="background: none; border: 1px solid #7c6f64; color: #7c6f64; padding: 2px 8px; border-radius: 3px; cursor: pointer; font-size: 0.75rem;">Clear</button>
+                <button type="button" class="pnp-edit-btn" onclick="window.toggleCustomItemCreator(false)" style="background: none; border: 1px solid #7c6f64; color: #7c6f64; padding: 2px 8px; border-radius: 3px; cursor: pointer; font-size: 0.75rem;">Close</button>
+            </div>
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px;">
+            <div class="builder-group" style="margin-bottom: 0;">
+                <label>Select Registry</label>
+                <select id="custom-creator-registry" onchange="window.renderCustomItemCreatorForm(this.value)">
+                    <option value="None">-- Select Registry --</option>
+                    <optgroup label="Items">
+                        <option value="item">Item / Gear</option>
+                        <option value="weapon">Weapon</option>
+                        <option value="armor">Armor</option>
+                        <option value="shield">Shield</option>
+                    </optgroup>
+                    <optgroup label="Modifiers">
+                        <option value="material">Material</option>
+                        <option value="maker">Maker</option>
+                        <option value="quality">Quality</option>
+                        <option value="enchantment">Virtue</option>
+                        <option value="special_quality">Special Quality</option>
+                    </optgroup>
+                </select>
+            </div>
+            <div class="builder-group" id="custom-creator-existing-group" style="margin-bottom: 0; display: none;">
+                <label>Edit Existing Custom Entry</label>
+                <select id="custom-creator-existing-select" onchange="window.loadExistingCustomEntry(this.value)">
+                    <option value="None">-- Create New --</option>
+                </select>
+            </div>
+        </div>
+        <div id="custom-creator-form" class="builder-panel" style="display: none;"></div>
+    </div>
+
     <p class="hint">Click any category below to browse weapons, armor, and magical enhancements. Hover over items to view their details.</p>
 
     <!-- Bazaar Cart Bar -->
@@ -15883,12 +15937,101 @@ function toRoman(num) {
     return result;
 }
 
+window.getSlotCustomMods = function(slotData, overrideMaterialId = null) {
+    const totals = { cc: 0, damage: 0, dr: 0, heavy: 0, dice: 0, diceLimit: 0 };
+    if (!slotData) return totals;
+
+    const addMods = (m) => {
+        if (!m) return;
+        totals.cc        += parseInt(m.cc, 10) || 0;
+        totals.damage    += parseInt(m.damage, 10) || 0;
+        totals.dr        += parseInt(m.dr, 10) || 0;
+        totals.heavy     += parseInt(m.heavy, 10) || 0;
+        totals.dice      += parseInt(m.dice, 10) || 0;
+        totals.diceLimit += parseInt(m.diceLimit, 10) || 0;
+    };
+
+    const item = (slotData.itemId && slotData.itemId !== "None" && typeof itemRegistry !== "undefined")
+        ? itemRegistry[slotData.itemId]
+        : null;
+    if (item) {
+        addMods(item.mods);
+        if (Array.isArray(item.specialQualities) && typeof specialQualitiesRegistry !== "undefined") {
+            item.specialQualities.forEach(q => addMods(specialQualitiesRegistry[q]?.mods));
+        }
+    }
+
+    const matId = overrideMaterialId || slotData.materialId;
+    if (matId && matId !== "None" && typeof materialRegistry !== "undefined") {
+        addMods(materialRegistry[matId]?.mods);
+    }
+    if (slotData.makerId && slotData.makerId !== "None" && typeof makerRegistry !== "undefined") {
+        addMods(makerRegistry[slotData.makerId]?.mods);
+    }
+    if (slotData.qualityId && slotData.qualityId !== "None" && typeof qualityRegistry !== "undefined") {
+        addMods(qualityRegistry[slotData.qualityId]?.mods);
+    }
+    if (typeof enchantmentRegistry !== "undefined") {
+        [slotData.enchantmentId, slotData.enchantment2Id, slotData.enchantment3Id].forEach(eId => {
+            if (eId && eId !== "None") addMods(enchantmentRegistry[eId]?.mods);
+        });
+    }
+
+    return totals;
+};
+
+window.getPassiveCustomMods = function() {
+    const totals = { cc: 0, damage: 0, dr: 0, heavy: 0, dice: 0, diceLimit: 0 };
+    const addMods = (m) => {
+        if (!m) return;
+        totals.cc        += parseInt(m.cc, 10) || 0;
+        totals.damage    += parseInt(m.damage, 10) || 0;
+        totals.dr        += parseInt(m.dr, 10) || 0;
+        totals.heavy     += parseInt(m.heavy, 10) || 0;
+        totals.dice      += parseInt(m.dice, 10) || 0;
+        totals.diceLimit += parseInt(m.diceLimit, 10) || 0;
+    };
+
+    // 1. Worn Enchantments / Loci slots
+    const loci = characterChoicesState.wornLoci || {};
+    Object.values(loci).forEach(locus => {
+        if (!locus) return;
+        if (locus.enchant1 && typeof itemRegistry !== "undefined" && itemRegistry[locus.enchant1]?.isCustom) {
+            const ci = itemRegistry[locus.enchant1];
+            addMods(ci.mods);
+            if (Array.isArray(ci.specialQualities) && typeof specialQualitiesRegistry !== "undefined") {
+                ci.specialQualities.forEach(q => addMods(specialQualitiesRegistry[q]?.mods));
+            }
+        }
+        if (typeof enchantmentRegistry !== "undefined") {
+            [locus.enchant1, locus.enchant2, locus.isDraconic ? locus.enchant3 : null].forEach(eId => {
+                if (eId && eId !== "None") addMods(enchantmentRegistry[eId]?.mods);
+            });
+        }
+    });
+
+    // 2. Equipped Belt items
+    const gear = characterChoicesState.equipment?.gear || [];
+    const visibleBeltCount = typeof window.getVisibleBeltSlotCount === "function"
+        ? window.getVisibleBeltSlotCount()
+        : gear.length;
+    gear.slice(0, visibleBeltCount).forEach(slot => {
+        if (!slot || !slot.itemId || slot.itemId === "None") return;
+        const bItem = typeof itemRegistry !== "undefined" ? itemRegistry[slot.itemId] : null;
+        if (bItem && bItem.isCustom) {
+            addMods(window.getSlotCustomMods(slot));
+        }
+    });
+
+    return totals;
+};
+
 // Helper to replace static heavy qualities with the calculated total heaviness
-function getModifiedSpecialQualities(itemId, materialId, makerId, profileMaterials) {
+function getModifiedSpecialQualities(itemId, materialId, makerId, profileMaterials, slotData = null) {
     const item = (typeof itemRegistry !== "undefined") ? itemRegistry[itemId] : null;
     if (!item || !Array.isArray(item.specialQualities)) return [];
 
-    const totalHeaviness = getItemHeaviness(itemId, materialId, makerId, profileMaterials);
+    const totalHeaviness = getItemHeaviness(itemId, materialId, makerId, profileMaterials, slotData);
     const list = [];
 
     item.specialQualities.forEach(qKey => {
@@ -15903,19 +16046,44 @@ function getModifiedSpecialQualities(itemId, materialId, makerId, profileMateria
     return list;
 }
 
-function getItemHeaviness(itemId, materialId, makerId, profileMaterials) {
+function getItemHeaviness(itemId, materialId, makerId, profileMaterials, slotData = null) {
     const item = (typeof itemRegistry !== "undefined") ? itemRegistry[itemId] : null;
-    if (!item || !Array.isArray(item.specialQualities)) return 0;
+    if (!item) return 0;
 
     let h = 0;
-    // Extract baseline Heaviness quality (e.g., "heavy_3" -> 3)
-    item.specialQualities.forEach(q => {
-        const m = /^heavy_(\d+)$/i.exec(q);
-        if (m) h = Math.max(h, parseInt(m[1], 10));
-    });
+    if (Array.isArray(item.specialQualities)) {
+        item.specialQualities.forEach(q => {
+            const m = /^heavy_(\d+)$/i.exec(q);
+            if (m) h = Math.max(h, parseInt(m[1], 10));
+        });
+    }
 
-    // If item lacks the baseline Heaviness property, it does not contribute to fatigue
-    if (h === 0) return 0;
+    // Read custom heavy mods from item, special qualities, material, maker, quality, and virtues
+    const customHeavy = (() => {
+        let sum = parseInt(item.mods?.heavy, 10) || 0;
+        if (Array.isArray(item.specialQualities) && typeof specialQualitiesRegistry !== "undefined") {
+            item.specialQualities.forEach(q => { sum += parseInt(specialQualitiesRegistry[q]?.mods?.heavy, 10) || 0; });
+        }
+        if (materialId && materialId !== "None" && typeof materialRegistry !== "undefined") {
+            sum += parseInt(materialRegistry[materialId]?.mods?.heavy, 10) || 0;
+        }
+        if (makerId && makerId !== "None" && typeof makerRegistry !== "undefined") {
+            sum += parseInt(makerRegistry[makerId]?.mods?.heavy, 10) || 0;
+        }
+        if (slotData) {
+            if (slotData.qualityId && slotData.qualityId !== "None" && typeof qualityRegistry !== "undefined") {
+                sum += parseInt(qualityRegistry[slotData.qualityId]?.mods?.heavy, 10) || 0;
+            }
+            if (typeof enchantmentRegistry !== "undefined") {
+                [slotData.enchantmentId, slotData.enchantment2Id, slotData.enchantment3Id].forEach(eId => {
+                    if (eId && eId !== "None") sum += parseInt(enchantmentRegistry[eId]?.mods?.heavy, 10) || 0;
+                });
+            }
+        }
+        return sum;
+    })();
+
+    if (h === 0 && customHeavy <= 0) return 0;
 
     // --- 💎 STREAMLINED MATERIALS WEIGHT MATRIX ---
     const heavyDelta = {
@@ -15965,11 +16133,39 @@ function getItemHeaviness(itemId, materialId, makerId, profileMaterials) {
         netMaterialModifier = heavyDelta[materialId] || 0;
     }
 
-    // Combine item qualities, averaged material masses, and template maker alterations
-    h += netMaterialModifier + (makerDelta[makerId] || 0);
+    // Combine item qualities, averaged material masses, template maker alterations, and custom heavy mods
+    h += netMaterialModifier + (makerDelta[makerId] || 0) + customHeavy;
 
     // Enforce floor boundary so heaviness values never dip below 0
     return Math.max(0, h);
+}
+
+// Helper to replace static heavy qualities with the calculated total heaviness
+function getModifiedSpecialQualities(itemId, materialId, makerId, profileMaterials, slotData = null) {
+    const item = (typeof itemRegistry !== "undefined") ? itemRegistry[itemId] : null;
+    if (!item) return [];
+
+    const totalHeaviness = getItemHeaviness(itemId, materialId, makerId, profileMaterials, slotData);
+    const list = [];
+    let hasHeavyTag = false;
+
+    if (Array.isArray(item.specialQualities)) {
+        item.specialQualities.forEach(qKey => {
+            if (/^heavy_(\d+)$/i.test(qKey)) {
+                hasHeavyTag = true;
+                if (totalHeaviness > 0) {
+                    list.push(`heavy_${totalHeaviness}`);
+                }
+            } else {
+                list.push(qKey);
+            }
+        });
+    }
+
+    if (!hasHeavyTag && totalHeaviness > 0) {
+        list.push(`heavy_${totalHeaviness}`);
+    }
+    return list;
 }
 
 function modTip(id) {
@@ -16979,6 +17175,7 @@ document.getElementById("pnp-display-rank").innerText = `Rank ${currentCharacter
     // ⚔️ STEP 4: WEAPON PROFILE EVALUATOR & DICE POOL CALCULATORS
     // =========================================================================
 const statsMap = { DEX: finalDex, STR: finalStr, INT: finalInt, ACT: finalAct, VER: finalVer, HEL: finalHel };
+const passiveMods = window.getPassiveCustomMods();
 
     const parseBaseWeaponBonus = (text) => {
         if (!text) return 0;
@@ -17016,6 +17213,8 @@ const statsMap = { DEX: finalDex, STR: finalStr, INT: finalInt, ACT: finalAct, V
     const calculateCompositeProfile = (weaponData, weaponItem, ammoData, ammoItem) => {
         // Define quality modifiers at the absolute top level of the function
         const qualityDeltas = { crude: -2, novice: -1, apprentice: 0, journeyman: 1, master: 2, grandmaster: 3 };
+        const weaponSlotMods = window.getSlotCustomMods(weaponData);
+        const ammoSlotMods = window.getSlotCustomMods(ammoData);
 
         const aspectStr = (weaponItem.governingAspect || "DEX").toUpperCase().trim();
         let baseAspectValue = statsMap.DEX;
@@ -17049,6 +17248,8 @@ const statsMap = { DEX: finalDex, STR: finalStr, INT: finalInt, ACT: finalAct, V
             // Apply Ammo Maker dice modifiers
             const ammoTag = getTargetAmmoTag(weaponItem.modTags);
             if (ammoData.makerId === "sylvan" && ammoTag && ammoItem.modTags.includes(ammoTag)) weaponDice += 1;
+
+            weaponDice += weaponSlotMods.dice + ammoSlotMods.dice;
         }
 
         // Apply global/combat skill modifiers
@@ -17097,16 +17298,15 @@ const statsMap = { DEX: finalDex, STR: finalStr, INT: finalInt, ACT: finalAct, V
         });
 
         // Dice limits
-        let maxWeaponLimit = 6;
+        let maxWeaponLimit = 6 + weaponSlotMods.diceLimit + ammoSlotMods.diceLimit;
         if (!isCastingProfile && weaponData.qualityId === "grandmaster") maxWeaponLimit += 1;
-
         activeEnchants.forEach(enc => {
             if (enc === "surestrike") maxWeaponLimit += 1;
         });
 
         // Flat damage calculations
         let baseDamage = parseBaseWeaponBonus(weaponItem.bonusDamageText);
-        let flatBonus = baseDamage;
+        let flatBonus = baseDamage + weaponSlotMods.damage + ammoSlotMods.damage + passiveMods.damage;
 
         if (!isCastingProfile) {
             // Bow maker damage
@@ -17179,10 +17379,12 @@ const statsMap = { DEX: finalDex, STR: finalStr, INT: finalInt, ACT: finalAct, V
 // --- HELPER FUNCTION: WEAPON & SHIELD CRIT COUNT PARSER ---
 const hasKillingMachine = getSkillLvl("paragon-knight") >= 3 || getSkillLvl("restricted-evocatus") >= 2;
 
-const getWeaponCcDisplay = (damageTypeStr, makerId, materialId, itemTags, isCastingProfile = false) => {
-    if (!damageTypeStr || damageTypeStr === "—") return "";
+const getWeaponCcDisplay = (damageTypeStr, makerId, materialId, itemTags, isCastingProfile = false, extraCritEffects = "", extraCcMod = 0) => {
+    if (!damageTypeStr || damageTypeStr === "—") {
+        return extraCritEffects ? `Crit Effect: ${extraCritEffects}` : "";
+    }
     
-    let ccMod = 0;
+    let ccMod = extraCcMod;
     const safeTags = Array.isArray(itemTags) ? itemTags : [];
     
     // 1. Darkfolk design applies +1cc universally
@@ -17219,7 +17421,8 @@ const getWeaponCcDisplay = (damageTypeStr, makerId, materialId, itemTags, isCast
             const effects = infos.map(i => i.effect).filter(e => e);
             
             let effectStr = effects.length > 0 ? `; ${effects.join(" & ")}` : "";
-            return `Crit Count: ${maxCc}${effectStr}`;
+            const extraStr = extraCritEffects ? `; ${extraCritEffects}` : "";
+            return `Crit Count: ${maxCc}${effectStr}${extraStr}`;
         } 
         // 2. Handle "OR" statements (e.g., "Slash or Thrust" / "Bash, Crush, or Slash")
         else if (str.includes("or") || str.includes(",")) {
@@ -17260,7 +17463,8 @@ const getWeaponCcDisplay = (damageTypeStr, makerId, materialId, itemTags, isCast
             });
             
             let effectStr = effectStrs.length > 0 ? `; ${effectStrs.join(" or ")}` : "";
-            return `Crit Count: ${ccStr}${effectStr}`;
+            const extraStr = extraCritEffects ? `; ${extraCritEffects}` : "";
+            return `Crit Count: ${ccStr}${effectStr}${extraStr}`;
         } 
         // 3. Handle Standard Single Types
         else {
@@ -17268,7 +17472,8 @@ const getWeaponCcDisplay = (damageTypeStr, makerId, materialId, itemTags, isCast
             const info = getInfo(t);
             const ccStr = info.cc + ccMod;
             const effectStr = info.effect ? `; ${info.effect}` : "";
-            return `Crit Count: ${ccStr}${effectStr}`;
+            const extraStr = extraCritEffects ? `; ${extraCritEffects}` : "";
+            return `Crit Count: ${ccStr}${effectStr}${extraStr}`;
         }
     };
 
@@ -17300,7 +17505,7 @@ const getWeaponCcDisplay = (damageTypeStr, makerId, materialId, itemTags, isCast
         if (weaponData.enchantment2Id && weaponData.enchantment2Id !== "None") mods.push(modTip(weaponData.enchantment2Id));    
         if (weaponData.enchantment3Id && weaponData.enchantment3Id !== "None") mods.push(modTip(weaponData.enchantment3Id)); 
 
-const modifiedWeaponQualities = getModifiedSpecialQualities(weaponData.itemId, weaponData.materialId, weaponData.makerId, weaponData.profileMaterials);
+const modifiedWeaponQualities = getModifiedSpecialQualities(weaponData.itemId, weaponData.materialId, weaponData.makerId, weaponData.profileMaterials, weaponData);
         modifiedWeaponQualities.forEach(qKey => mods.push(modTip(qKey)));
 
         // =========================================================
@@ -17415,7 +17620,11 @@ if (targetAmmoTag && foundAmmoProfiles.length > 0) {
                     const isRangedCastingProfile = (aspectStr === "VER + RANK" || aspectStr === "VER+RANK");
                     const rawDamageType = profItem.damageType || weaponItem.damageType || "—";
                     const activeMat = gearSlot.materialId !== "None" ? gearSlot.materialId : (weaponData.materialId || "None");
-                    const ccDisplayString = getWeaponCcDisplay(rawDamageType, weaponData.makerId, activeMat, activeTags, isRangedCastingProfile);
+                    const wpnSlotMods = window.getSlotCustomMods(weaponData);
+                    const ammoSlotMods = window.getSlotCustomMods(gearSlot);
+                    const extraCrit = profItem.additionalCritEffects || weaponItem.additionalCritEffects || "";
+                    const extraCc = wpnSlotMods.cc + ammoSlotMods.cc + (parseInt(profItem.mods?.cc, 10) || 0);
+                    const ccDisplayString = getWeaponCcDisplay(rawDamageType, weaponData.makerId, activeMat, activeTags, isRangedCastingProfile, extraCrit, extraCc);
                     const ccHtml = ccDisplayString ? `<div style="font-weight: bold; font-size: 0.75rem; color: #5c1d1d; margin-top: 1px;">${ccDisplayString}</div>` : '';
 
                     cardHtml += `
@@ -17452,6 +17661,8 @@ if (targetAmmoTag && foundAmmoProfiles.length > 0) {
                 }
 
                 let weaponDice = baseAspectValue;
+                const activeProfileMatForMods = (weaponData.profileMaterials && weaponData.profileMaterials[profKey]) || weaponData.materialId || "None";
+                const weaponSlotMods = window.getSlotCustomMods(weaponData, activeProfileMatForMods);
                 
                 if (typeof window.skillBonusRegistry === "object" && window.skillBonusRegistry.dice) {
                     const tagSkillMap = { "arc_bow": "arc_bows", "shrewd": "shrewd_weapons", "brutal": "brutal_weapons", "pugil": "pugil_weapons", "common": "common_weapons" };
@@ -17476,19 +17687,20 @@ if (targetAmmoTag && foundAmmoProfiles.length > 0) {
 
                     const qualityDeltas = { crude: -2, novice: -1, apprentice: 0, journeyman: 1, master: 2, grandmaster: 3 };
                     weaponDice += qualityDeltas[weaponData.qualityId] || 0;
+                    weaponDice += weaponSlotMods.dice;
                 }
 
                 // Safely collect all enchantments on the weapon to allow multiple stacks
                 const activeWeaponEnchants = [weaponData.enchantmentId, weaponData.enchantment2Id, weaponData.enchantment3Id].filter(e => e && e !== "None");
 
-                let maxWeaponLimit = 6;
+                let maxWeaponLimit = 6 + weaponSlotMods.diceLimit;
                 if (!isCastingProfile && weaponData.qualityId === "grandmaster") maxWeaponLimit += 1;
                 activeWeaponEnchants.forEach(enc => {
                     if (enc === "surestrike") maxWeaponLimit += 1;
                 });
 
                 let baseDamageBonus = parseBaseWeaponBonus(profItem.bonusDamageText || weaponItem.bonusDamageText);
-                let weaponFlatBonus = baseDamageBonus;
+                let weaponFlatBonus = baseDamageBonus + weaponSlotMods.damage + passiveMods.damage;
 
                 if (typeof window.skillBonusRegistry === "object" && window.skillBonusRegistry.damage) {
                     const tagSkillMap = { "arc_bow": "arc_bows", "shrewd": "shrewd_weapons", "brutal": "brutal_weapons", "pugil": "pugil_weapons", "common": "common_weapons" };
@@ -17528,7 +17740,9 @@ if (targetAmmoTag && foundAmmoProfiles.length > 0) {
 let cleanDmgType = (profItem.damageType || weaponItem.damageType || "—").toUpperCase();
 
                 const rawDamageType = profItem.damageType || weaponItem.damageType || "—";
-                const ccDisplayString = getWeaponCcDisplay(rawDamageType, weaponData.makerId, activeProfileMaterial, activeTags, isCastingProfile);
+                const extraCrit = profItem.additionalCritEffects || weaponItem.additionalCritEffects || "";
+                const extraCc = weaponSlotMods.cc + (parseInt(profItem.mods?.cc, 10) || 0);
+                const ccDisplayString = getWeaponCcDisplay(rawDamageType, weaponData.makerId, activeProfileMaterial, activeTags, isCastingProfile, extraCrit, extraCc);
                 const ccHtml = ccDisplayString ? `<div style="font-weight: bold; font-size: 0.75rem; color: #5c1d1d; margin-top: 1px;">${ccDisplayString}</div>` : '';
                 
                 const elements = { flaming: "FIRE", freezing: "FROST", sapping: "MANA", shining: "LIGHT", sounding: "THUNDER", static: "LIGHTNING" };
@@ -17600,7 +17814,7 @@ let cleanDmgType = (profItem.damageType || weaponItem.damageType || "—").toUpp
             let shieldHtml = "";
             let shieldMods = []; // Declared here first to avoid reference errors
 
-            const modifiedShieldQualities = getModifiedSpecialQualities(shieldData.itemId, shieldData.materialId, shieldData.makerId, shieldData.profileMaterials);
+            const modifiedShieldQualities = getModifiedSpecialQualities(shieldData.itemId, shieldData.materialId, shieldData.makerId, shieldData.profileMaterials, shieldData);
             modifiedShieldQualities.forEach(qKey => {
                 shieldMods.push(modTip(qKey));
             });
@@ -17661,9 +17875,10 @@ if (isSbM) {
                     const profileItem = shieldProfiles[0].item;
                     const profileKey = shieldProfiles[0].key;
                     
-                    let shieldDice = finalStr;
-
                     const activeProfileMaterial = (shieldData.profileMaterials && shieldData.profileMaterials[profileKey]) || shieldData.materialId || "None";
+                    const shieldSlotMods = window.getSlotCustomMods(shieldData, activeProfileMaterial);
+                    let shieldDice = finalStr + shieldSlotMods.dice;
+
                     const activeProfileTags = profileItem.modTags || [];
 
                     let materialIsValidForThisGrip = false;
@@ -17684,7 +17899,7 @@ if (isSbM) {
 
                     if (shieldData.makerId === "elven") shieldDice += 1;
 
-                    let shieldFlatBonus = parseBaseWeaponBonus(profileItem.bonusDamageText);
+                    let shieldFlatBonus = parseBaseWeaponBonus(profileItem.bonusDamageText) + shieldSlotMods.damage + passiveMods.damage;
                     if (shieldData.makerId === "dwarven") shieldFlatBonus += 1;
 
                     if (materialIsValidForThisGrip) {
@@ -17700,7 +17915,7 @@ if (isSbM) {
                         if (activeProfileMaterial === "orichalcum") shieldFlatBonus += 6;
                     }
 
-                    let maxShieldLimit = 6;
+                    let maxShieldLimit = 6 + shieldSlotMods.diceLimit;
                     if (shieldData.qualityId === "grandmaster") maxShieldLimit += 1;
 
                     const activeShieldEnchants = [shieldData.enchantmentId, shieldData.enchantment2Id, shieldData.enchantment3Id];
@@ -17718,7 +17933,9 @@ if (isSbM) {
 
                     const cleanDmgType = (profileItem.damageType || "BASH").toUpperCase();
                     const cleanRange = profileItem.range || "Engaged";
-                    const ccDisplayString = getWeaponCcDisplay((profileItem.damageType || "BASH"), shieldData.makerId, activeProfileMaterial, activeProfileTags);
+                    const extraCrit = profileItem.additionalCritEffects || shieldItem.additionalCritEffects || "";
+                    const extraCc = shieldSlotMods.cc + (parseInt(profileItem.mods?.cc, 10) || 0);
+                    const ccDisplayString = getWeaponCcDisplay((profileItem.damageType || "BASH"), shieldData.makerId, activeProfileMaterial, activeProfileTags, false, extraCrit, extraCc);
                     const ccHtml = ccDisplayString ? `<div style="font-weight: bold; font-size: 0.75rem; color: #5c1d1d; margin-top: 1px;">${ccDisplayString}</div>` : '';
 
                     const materialLabelHTML = (materialIsValidForThisGrip && activeMaterialName) ? `<div style="font-size: 0.65rem; color: #7d3c1b; font-style: italic; margin-top: 1px;">${activeMaterialName}</div>` : '';
@@ -17748,13 +17965,14 @@ if (isSbM) {
                         const profileItem = profile.item;
                         const profileKey = profile.key;
                         
-                        let shieldDice = finalStr;
                         let activeMaterialId = "None";
                         if (shieldData.profileMaterials && shieldData.profileMaterials[profileKey]) {
                             activeMaterialId = shieldData.profileMaterials[profileKey];
                         } else if (shieldData.materialId) {
                             activeMaterialId = shieldData.materialId;
                         }
+                        const shieldSlotMods = window.getSlotCustomMods(shieldData, activeMaterialId);
+                        let shieldDice = finalStr + shieldSlotMods.dice;
 
                         let materialIsValidForThisGrip = false;
                         let activeMaterialName = "";
@@ -17779,7 +17997,7 @@ if (isSbM) {
 
                         if (shieldData.makerId === "elven") shieldDice += 1;
 
-                        let shieldFlatBonus = parseBaseWeaponBonus(profileItem.bonusDamageText);
+                        let shieldFlatBonus = parseBaseWeaponBonus(profileItem.bonusDamageText) + shieldSlotMods.damage + passiveMods.damage;
                         if (shieldData.makerId === "dwarven") shieldFlatBonus += 1;
 
                         if (materialIsValidForThisGrip) {
@@ -17795,8 +18013,9 @@ if (isSbM) {
                             if (activeMaterialId === "orichalcum") shieldFlatBonus += 6;
                         }
 
-                        let maxShieldLimit = 6;
+                        let maxShieldLimit = 6 + shieldSlotMods.diceLimit;
                         const activeShieldEnchants = [shieldData.enchantmentId, shieldData.enchantment2Id, shieldData.enchantment3Id];
+
                         activeShieldEnchants.forEach(enchant => {
                             if (enchant === "surestrike") maxShieldLimit += 1;
                             if (enchant === "painful") shieldFlatBonus += 3;
@@ -17811,7 +18030,9 @@ if (isSbM) {
 
                         const cleanDmgType = (profileItem.damageType || "BASH").toUpperCase();
                         const cleanRange = profileItem.range || "Engaged";
-                        const ccDisplayString = getWeaponCcDisplay((profileItem.damageType || "BASH"), shieldData.makerId, activeMaterialId, activeProfileTags);
+                        const extraCrit = profileItem.additionalCritEffects || shieldItem.additionalCritEffects || "";
+                        const extraCc = shieldSlotMods.cc + (parseInt(profileItem.mods?.cc, 10) || 0);
+                        const ccDisplayString = getWeaponCcDisplay((profileItem.damageType || "BASH"), shieldData.makerId, activeMaterialId, activeProfileTags, false, extraCrit, extraCc);
                         const ccHtml = ccDisplayString ? `<div style="font-weight: bold; font-size: 0.75rem; color: #5c1d1d; margin-top: 1px;">${ccDisplayString}</div>` : '';
 
                         const materialLabelHTML = (materialIsValidForThisGrip && activeMaterialName) ? `<div style="font-size: 0.65rem; color: #7d3c1b; font-style: italic; margin-top: 1px;">${activeMaterialName}</div>` : '';
@@ -18067,11 +18288,20 @@ let baseDr = 0;
 if (race === "Hanyo (Earth)") baseDr += 2;
 if (race.includes("Dragon")) baseDr += 8;
 
+const weaponCustomDr = (equip.weapons || []).reduce((sum, w) => {
+    return (w && w.itemId && w.itemId !== "None") ? sum + window.getSlotCustomMods(w).dr : sum;
+}, 0);
+baseAvoidDice += passiveMods.dice;
+baseDr += passiveMods.dr + weaponCustomDr;
+
 // --- COMMON HELPER LOOPS FOR STRUCTURAL VALIDATION ---
 
 // 1. Armor Calculations Helper Pass (Inside Step 3)
 let armorDrMod = 0;
 let armorCc = 0; // <-- NEW: Initialize Armor CC variable
+const armorSlotMods = (equip.armor && equip.armor.itemId !== "None")
+    ? window.getSlotCustomMods(equip.armor)
+    : { cc: 0, damage: 0, dr: 0, heavy: 0, dice: 0, diceLimit: 0 };
 
 if (equip.armor && equip.armor.itemId !== "None") {
     const armorItem = itemRegistry[equip.armor.itemId];
@@ -18118,6 +18348,7 @@ if (equip.armor && equip.armor.itemId !== "None") {
     if (equip.armor.makerId === "dwarven") {
         armorDrMod += 3;
     }
+    armorDrMod += armorSlotMods.dr;
 
     // Protection is calculated state-by-state using getMaxEnchant to prevent duplicate stacking
 }
@@ -18126,6 +18357,10 @@ if (equip.armor && equip.armor.itemId !== "None") {
 let shieldAvoidDiceMod = 0;
 let shieldDrMod = 0;
 let shieldLimitDiceBonus = 0;
+const shieldSlotMods = (equip.shield && equip.shield.itemId !== "None")
+    ? window.getSlotCustomMods(equip.shield)
+    : { cc: 0, damage: 0, dr: 0, heavy: 0, dice: 0, diceLimit: 0 };
+
 if (equip.shield && equip.shield.itemId !== "None") {
     const shieldItem = itemRegistry[equip.shield.itemId];
     const shieldTags = (shieldItem && shieldItem.modTags) || ["shield"];
@@ -18175,11 +18410,13 @@ if (equip.shield && equip.shield.itemId !== "None") {
     const shieldEnchants = [equip.shield.enchantmentId, equip.shield.enchantment2Id, equip.shield.enchantment3Id];
 
     shieldEnchants.forEach(enchant => {
-      // Protection is calculated state-by-state using getMaxEnchant to prevent duplicate stacking
       if (enchant === "defending") {
         shieldLimitDiceBonus += 1;
       }
     });
+    shieldAvoidDiceMod += shieldSlotMods.dice;
+    shieldDrMod += shieldSlotMods.dr;
+    shieldLimitDiceBonus += shieldSlotMods.diceLimit;
 }
 
 const enshadowedBonus = (race === "Hanyo (Shadow)") ? 1 : 0;
@@ -18190,7 +18427,7 @@ const enshadowedBonus = (race === "Hanyo (Shadow)") ? 1 : 0;
 let unarmoredAvoid = baseAvoidDice; 
 let unarmoredDr = baseDr + getMaxEnchant("protection", false, false) * 3; 
 // Dynamically scales the base ceiling from 6 to 7 if Enshadowed
-let maxUnarmoredLimit = 6 + enshadowedBonus + getMaxEnchant("defending", false, false); 
+let maxUnarmoredLimit = 6 + enshadowedBonus + getMaxEnchant("defending", false, false) + passiveMods.diceLimit;
 
 if (unarmoredAvoid > maxUnarmoredLimit) { 
   unarmoredDr += (unarmoredAvoid - maxUnarmoredLimit); 
@@ -18203,7 +18440,7 @@ document.getElementById("sub-def-unarmored").innerText = `${unarmoredAvoid}d+${u
 // ------------------------------------------ 
 let unawareAvoid = hasIceArmorActive ? finalVer : 0; 
 let unawareDr = baseDr + armorDrMod + getMaxEnchant("protection", true, false) * 3; 
-let maxUnawareLimit = 6 + enshadowedBonus + getMaxEnchant("defending", true, false); 
+let maxUnawareLimit = 6 + enshadowedBonus + getMaxEnchant("defending", true, false) + armorSlotMods.diceLimit + passiveMods.diceLimit;
 
 if (unawareAvoid > maxUnawareLimit) { 
   unawareDr += (unawareAvoid - maxUnawareLimit); 
@@ -18214,10 +18451,9 @@ document.getElementById("sub-def-unaware").innerText = `${unawareAvoid}d+${unawa
 // ------------------------------------------ 
 // State 2: Armor Only (Equipped Armor, No Shield) 
 // ------------------------------------------ 
-let armorOnlyAvoid = baseAvoidDice; 
-let armorOnlyDr = baseDr + armorDrMod + getMaxEnchant("protection", true, false) * 3; 
-// Dynamically scales the armor ceiling from 6 to 7 if Enshadowed
-let maxArmorOnlyLimit = 6 + enshadowedBonus + getMaxEnchant("defending", true, false); 
+let armorOnlyAvoid = baseAvoidDice + armorSlotMods.dice;
+let armorOnlyDr = baseDr + armorDrMod + getMaxEnchant("protection", true, false) * 3;
+let maxArmorOnlyLimit = 6 + enshadowedBonus + getMaxEnchant("defending", true, false) + armorSlotMods.diceLimit + passiveMods.diceLimit;
 
 if (armorOnlyAvoid > maxArmorOnlyLimit) { 
   armorOnlyDr += (armorOnlyAvoid - maxArmorOnlyLimit); 
@@ -18231,7 +18467,7 @@ document.getElementById("sub-def-armor").innerText = `${armorOnlyAvoid}d+${armor
 let shieldOnlyAvoid = baseAvoidDice + shieldAvoidDiceMod; 
 let shieldOnlyDr = baseDr + shieldDrMod + getMaxEnchant("protection", false, true) * 3; 
 // Dynamically expands cap via stacked defending enchantments AND native Enshadowed trait
-let maxShieldOnlyLimit = 6 + shieldLimitDiceBonus + enshadowedBonus; 
+let maxShieldOnlyLimit = 6 + shieldLimitDiceBonus + enshadowedBonus + passiveMods.diceLimit;
 
 if (shieldOnlyAvoid > maxShieldOnlyLimit) { 
   shieldOnlyDr += (shieldOnlyAvoid - maxShieldOnlyLimit); 
@@ -18242,8 +18478,8 @@ document.getElementById("sub-def-shield").innerText = `${shieldOnlyAvoid}d+${shi
 // ------------------------------------------ 
 // State 4: Standard/Equipped Unified Defenses (The Two Big Octagons) 
 // ------------------------------------------ 
-let finalAvoidDice = baseAvoidDice + shieldAvoidDiceMod; 
-let finalArmorDR = baseDr + armorDrMod + shieldDrMod + getMaxEnchant("protection", true, true) * 3; 
+let finalAvoidDice = baseAvoidDice + armorSlotMods.dice + shieldAvoidDiceMod;
+let finalArmorDR = baseDr + armorDrMod + shieldDrMod + getMaxEnchant("protection", true, true) * 3;
 const hasArcaneArmor = document.getElementById("chk-arcane-armor")?.checked || false;
 const hasBarkskin = document.getElementById("chk-barkskin")?.checked || false;
 const hasSpatialAwareness = document.getElementById("chk-spatial-awareness")?.checked || false;
@@ -18257,7 +18493,7 @@ if (hasSpatialAwareness) {
     finalAvoidDice += finalAct;
 }
 
-let maxUnifiedLimit = 6 + shieldLimitDiceBonus + enshadowedBonus; 
+let maxUnifiedLimit = 6 + armorSlotMods.diceLimit + shieldLimitDiceBonus + enshadowedBonus + passiveMods.diceLimit;
 
 // Process uniform Unified dice overflow to DR conversion 
 if (finalAvoidDice > maxUnifiedLimit) { 
@@ -21610,17 +21846,33 @@ document.addEventListener("DOMContentLoaded", () => {
         return rootEl;
     }
 
-    // ── Lookup ────────────────────────────────────────────────────────────
+    /// ── Lookup ────────────────────────────────────────────────────────────
     function lookup(key, anchor) {
         if (!key) return null;
+
+        const formatModsList = (mods) => {
+            if (!mods) return "";
+            const fmt = (n, label) => `${n > 0 ? "+" : ""}${n} ${label}`;
+            const parts = [];
+            if (mods.cc) parts.push(fmt(mods.cc, "CC"));
+            if (mods.damage) parts.push(fmt(mods.damage, "Damage"));
+            if (mods.dr) parts.push(fmt(mods.dr, "DR"));
+            if (mods.heavy) parts.push(fmt(mods.heavy, "Heavy"));
+            if (mods.dice) parts.push(fmt(mods.dice, "Dice"));
+            if (mods.diceLimit) parts.push(fmt(mods.diceLimit, "Dice Limit"));
+            return parts.join(", ");
+        };
 
         // 0.5 Check Centralized Special Qualities Registry
         if (typeof specialQualitiesRegistry !== "undefined" && specialQualitiesRegistry[key]) {
             const sq = specialQualitiesRegistry[key];
+            const extras = [{ label: "Type", text: "Special Quality" }];
+            const modSummary = formatModsList(sq.mods);
+            if (modSummary) extras.push({ label: "Automated Bonuses", text: modSummary });
             return {
                 title: sq.name,
                 description: sq.description,
-                extras: [{ label: "Type", text: "Special Quality" }]
+                extras: extras
             };
         }
 
@@ -21757,6 +22009,9 @@ document.addEventListener("DOMContentLoaded", () => {
                 }
                 if (Array.isArray(item.specialQualities) && item.specialQualities.length > 0) {
                     const resolvedQualities = item.specialQualities.map(qKey => {
+                        if (typeof specialQualitiesRegistry !== "undefined" && specialQualitiesRegistry[qKey]) {
+                            return specialQualitiesRegistry[qKey].name;
+                        }
                         if (typeof qualityRegistry !== "undefined" && qualityRegistry[qKey]) {
                             return qualityRegistry[qKey].name;
                         }
@@ -21764,13 +22019,18 @@ document.addEventListener("DOMContentLoaded", () => {
                     });
                     extras.push({ label: "Special Qualities", text: resolvedQualities.join(", ") });
                 }
+                if (item.additionalCritEffects) {
+                    extras.push({ label: "Additional Critical Effects", text: item.additionalCritEffects });
+                }
+                const modSummary = formatModsList(item.mods);
+            if (modSummary) extras.push({ label: "Automated Bonuses", text: modSummary });
 
-                return {
-                    title: item.name,
-                    summary: item.summary || item.description,
-                    includes: item.includes,
-                    extras: extras 
-                };
+            return {
+                title: item.name,
+                actionType: null,
+                description: item.description || "",
+                extras: extras
+            };
             }
 
             const extras = [];
@@ -21789,8 +22049,12 @@ document.addEventListener("DOMContentLoaded", () => {
                 if (item.damageType) extras.push({ label: "Damage Type", text: item.damageType.toUpperCase()});
                 if (item.damageType) extras.push({ label: "Bonus", text: item.bonusDamageText || "—" });
                 if (item.range) extras.push({ label: "Range", text: item.range });
+                if (item.additionalCritEffects) extras.push({ label: "Additional Critical Effects", text: item.additionalCritEffects });
                 if (Array.isArray(item.specialQualities) && item.specialQualities.length > 0) {
                     const resolvedQualities = item.specialQualities.map(qKey => {
+                        if (typeof specialQualitiesRegistry !== "undefined" && specialQualitiesRegistry[qKey]) {
+                            return specialQualitiesRegistry[qKey].name;
+                        }
                         if (typeof qualityRegistry !== "undefined" && qualityRegistry[qKey]) {
                             return qualityRegistry[qKey].name;
                         }
@@ -21802,8 +22066,12 @@ document.addEventListener("DOMContentLoaded", () => {
                 if (item.avoidanceBonus) extras.push({ label: "Avoidance", text: `+${item.avoidanceBonus}` });
                 if (item.critCount) extras.push({ label: "Crit Count", text: String(item.critCount) });
                 if (item.donTime) extras.push({ label: "Don Time", text: item.donTime });
+                if (item.additionalCritEffects) extras.push({ label: "Additional Critical Effects", text: item.additionalCritEffects });
                 if (Array.isArray(item.specialQualities) && item.specialQualities.length > 0) {
                     const resolvedQualities = item.specialQualities.map(qKey => {
+                        if (typeof specialQualitiesRegistry !== "undefined" && specialQualitiesRegistry[qKey]) {
+                            return specialQualitiesRegistry[qKey].name;
+                        }
                         if (typeof qualityRegistry !== "undefined" && qualityRegistry[qKey]) {
                             return qualityRegistry[qKey].name;
                         }
@@ -21814,6 +22082,33 @@ document.addEventListener("DOMContentLoaded", () => {
             } else if (isShield) {
                 if (item.avoidanceBonusText) extras.push({ label: "Avoidance", text: item.avoidanceBonusText });
                 if (item.damageType) extras.push({ label: "Damage", text: `${item.damageType.toUpperCase()} (${item.bonusDamageText || "0"})` });
+                if (item.additionalCritEffects) extras.push({ label: "Additional Critical Effects", text: item.additionalCritEffects });
+                if (Array.isArray(item.specialQualities) && item.specialQualities.length > 0) {
+                    const resolvedQualities = item.specialQualities.map(qKey => {
+                        if (typeof specialQualitiesRegistry !== "undefined" && specialQualitiesRegistry[qKey]) {
+                            return specialQualitiesRegistry[qKey].name;
+                        }
+                        if (typeof qualityRegistry !== "undefined" && qualityRegistry[qKey]) {
+                            return qualityRegistry[qKey].name;
+                        }
+                        return qKey.replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase());
+                    });
+                    extras.push({ label: "Special Qualities", text: resolvedQualities.join(", ") });
+                }
+            } else {
+                if (item.itemSlot) extras.push({ label: "Item Slot", text: item.itemSlot });
+                if (item.action) extras.push({ label: "Action", text: item.action });
+                if (item.range) extras.push({ label: "Range", text: item.range });
+                if (item.additionalCritEffects) extras.push({ label: "Additional Critical Effects", text: item.additionalCritEffects });
+                if (Array.isArray(item.specialQualities) && item.specialQualities.length > 0) {
+                    const resolvedQualities = item.specialQualities.map(qKey => {
+                        if (typeof specialQualitiesRegistry !== "undefined" && specialQualitiesRegistry[qKey]) {
+                            return specialQualitiesRegistry[qKey].name;
+                        }
+                        return qKey.replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase());
+                    });
+                    extras.push({ label: "Special Qualities", text: resolvedQualities.join(", ") });
+                }
             }
 
             return {
@@ -21836,9 +22131,11 @@ document.addEventListener("DOMContentLoaded", () => {
             if (enchant.cost) {
                 extras.push({ label: "Cost", text: `£${enchant.cost}` });
             }
+            const modSummary = formatModsList(enchant.mods);
+            if (modSummary) extras.push({ label: "Automated Bonuses", text: modSummary });
 
             return { 
-                title: enchant.name || "Unnamed Virtue", 
+                title: enchant.name || "Unnamed Virtue",
                 description: enchant.description || "No description available.", 
                 extras: extras 
             };
@@ -21857,6 +22154,8 @@ document.addEventListener("DOMContentLoaded", () => {
             
             if (maker.penalty) extras.push({ label: "Penalty", text: maker.penalty });
             if (maker.bonus) extras.push({ label: "Bonus", text: maker.bonus });
+            const modSummary = formatModsList(maker.mods);
+            if (modSummary) extras.push({ label: "Automated Bonuses", text: modSummary });
 
             const displayTitle = maker.name || maker.makerGroup || key;
 
@@ -21884,9 +22183,11 @@ document.addEventListener("DOMContentLoaded", () => {
             if (Array.isArray(mat.specialQualities) && mat.specialQualities.length > 0) {
                 extras.push({ label: "Special Qualities", text: mat.specialQualities.join(", ") });
             }
+            const modSummary = formatModsList(mat.mods);
+            if (modSummary) extras.push({ label: "Automated Bonuses", text: modSummary });
 
             return { 
-                title: mat.name, 
+                title: mat.name,
                 description: mat.description || "No description available.", 
                 extras: extras 
             };
@@ -21904,6 +22205,8 @@ document.addEventListener("DOMContentLoaded", () => {
             if (qual.costMultiplier !== undefined) extras.push({ label: "Cost Multiplier", text: `${qual.costMultiplier}x` });
             if (qual.bonus) extras.push({ label: "Bonus", text: qual.bonus });
             if (qual.penalty) extras.push({ label: "Penalty", text: qual.penalty });
+            const modSummary = formatModsList(qual.mods);
+            if (modSummary) extras.push({ label: "Automated Bonuses", text: modSummary });
 
             return {
                 title: qual.name,
@@ -22714,12 +23017,22 @@ function generateBazaarTab() {
     const accordion = document.querySelector("#tab-bazaar .bazaar-accordion");
     if (!accordion) return;
 
+    const openCategories = new Set();
+    accordion.querySelectorAll(".skill-item").forEach(itemEl => {
+        const headerEl = itemEl.querySelector(".skill-header");
+        const bodyEl = itemEl.querySelector(".skill-body");
+        if (headerEl && bodyEl && bodyEl.style.display === "block") {
+            openCategories.add(headerEl.textContent.replace(/[▾▴]/g, "").trim());
+        }
+    });
+
 const categories = {
         "Maker": [],
         "Material": [],
         "Quality": [],
         "Virtues": [],
         "Special Qualities": [],
+        "Custom Items": [],
         "Bows & Other Ranged Weapons": [],
         "Brutal Weapons": [],
         "Pugil Weapons": [],
@@ -22751,7 +23064,7 @@ const categories = {
     if (typeof itemRegistry !== "undefined") {
         Object.entries(itemRegistry).forEach(([key, item]) => {
             if (compositeSubKeys.has(key)) return;
-            if (key === "custom_armor" || key === "custom_shield" || key.startsWith("custom_weapon_")) return;
+            if (key === "custom_armor" || key === "custom_shield" || /^custom_weapon_[012]$/.test(key)) return;
 
             let matchedCats = [];
             const isWeapon = item.modTags && item.modTags.includes("weapon");
@@ -22799,6 +23112,10 @@ const categories = {
                 matchedCats.push("Slaves");
             } else if (item.type === "vehicle") {
                 matchedCats.push("Vehicles");
+            }
+
+            if ((item.isCustom || key.startsWith("custom_")) && matchedCats.length === 0) {
+                matchedCats.push("Custom Items");
             }
 
             if (matchedCats.length > 0) {
@@ -22885,6 +23202,17 @@ const categories = {
         { key: "inflamable", name: "Inflamable", description: "After suffering critical Fire damage, pass a TN 1 Hap Save or the item takes damage." },
         { key: "vulnerability", name: "Vulnerability", description: "The wearer suffers double damage from a particular damage type." }
     ];
+    if (typeof specialQualitiesRegistry !== "undefined") {
+        Object.entries(specialQualitiesRegistry).forEach(([sqKey, sq]) => {
+            if (sq && sq.isCustom) {
+                categories["Special Qualities"].push({
+                    key: sqKey,
+                    name: sq.name,
+                    description: escapeHtml(sq.description || "")
+                });
+            }
+        });
+    }
 
     let codexHtml = "";
 
@@ -22964,7 +23292,22 @@ const categories = {
     });
 
     accordion.innerHTML = codexHtml;
+
+accordion.innerHTML = codexHtml;
+
+    if (openCategories.size > 0) {
+        accordion.querySelectorAll(".skill-item").forEach(itemEl => {
+            const headerEl = itemEl.querySelector(".skill-header");
+            if (headerEl) {
+                const cleanName = headerEl.textContent.replace(/[▾▴]/g, "").trim();
+                if (openCategories.has(cleanName)) {
+                    toggleSkill(headerEl);
+                }
+            }
+        });
+    }
 }
+
 
 function updatePnpWriteInCards() {
   const getLvl = (id) => {
@@ -24118,12 +24461,13 @@ const isCustomWeapon = activeData.itemId && activeData.itemId.startsWith("custom
             .forEach(([key, mat]) => {
                 if (!mat.allowedTags) return;
             
-            // 🧠 FIXED STRICT ELIGIBILITY CHECK:
-            // Must share an EXACT token tag. No partial string containment allowed!
-            let eligible = mat.allowedTags.some(mTag => targetTags.includes(mTag));
+            // Check "any" first, then exact tag intersection
+            const hasAnyTag = mat.allowedTags.some(mTag => String(mTag).toLowerCase() === "any") ||
+                (Array.isArray(targetTags) && targetTags.some(t => String(t).toLowerCase() === "any"));
+            let eligible = hasAnyTag || mat.allowedTags.some(mTag => targetTags.includes(mTag));
 
             // 🛡️ MATERIAL CROSS-POLLINATION PROTECTION GATES
-            if (eligible) {
+            if (eligible && !hasAnyTag) {
                 const isWoodMaterial = key === "ash_wood" || key === "yew_wood" || key === "ironwood";
                 const isClothMaterial = key === "refined_silk" || key === "weftling_silk";
                 
@@ -24189,7 +24533,9 @@ const isCustomWeapon = activeData.itemId && activeData.itemId.startsWith("custom
     Object.entries(makerRegistry).forEach(([key, maker]) => {
         if (!maker.allowedTags) return;
         
-        const eligible = maker.allowedTags.some(mTag => {
+        const hasAnyTag = maker.allowedTags.some(mTag => String(mTag).toLowerCase() === "any") ||
+            activeItemTags.some(iTag => String(iTag).toLowerCase() === "any");
+        const eligible = hasAnyTag || maker.allowedTags.some(mTag => {
             const mTagLower = mTag.toLowerCase();
             return activeItemTags.some(iTag => {
                 const iTagLower = iTag.toLowerCase();
@@ -24221,9 +24567,13 @@ const isCustomWeapon = activeData.itemId && activeData.itemId.startsWith("custom
             if (!enchant.allowedTags) return;
             let eligible = false;
 
+            if (enchant.allowedTags.some(tag => String(tag).toLowerCase() === "any")) {
+                eligible = true;
+            }
+
             if (type === "other" || type === "gear") {
                 eligible = true;
-            }            
+            }          
 
             if (type === "weapon" && enchant.allowedTags.some(tag => 
                 tag.includes("weapon") || tag.includes("blade") || tag.includes("shrewd") || tag.includes("brutal") || tag.includes("arrow") || tag.includes("bolt")
@@ -24856,7 +25206,9 @@ let customizableProfiles = [];
             : ((chosenItemId.startsWith("custom_weapon_") || chosenItemId === "custom_shield") ? liveTags : (currentBaseItem ? (currentBaseItem.modTags || []) : []));
         Object.entries(makerRegistry).forEach(([key, maker]) => {
             if (!maker.allowedTags) return;
-            const eligible = maker.allowedTags.some(mTag => {
+            const hasAnyTag = maker.allowedTags.some(mTag => String(mTag).toLowerCase() === "any") ||
+                liveItemTags.some(iTag => String(iTag).toLowerCase() === "any");
+            const eligible = hasAnyTag || maker.allowedTags.some(mTag => {
                 const mTagLower = mTag.toLowerCase();
                 return liveItemTags.some(iTag => {
                     const iTagLower = iTag.toLowerCase();
@@ -24934,6 +25286,7 @@ window.evaluateLiveDragonboneUnlock = function(slotId, type) {
                 Object.entries(enchantmentRegistry).forEach(([key, enchant]) => {
                     if (!enchant.allowedTags) return;
                     let eligible = false;
+                    if (enchant.allowedTags.some(t => String(t).toLowerCase() === "any")) eligible = true;
                     if (type === "weapon" && enchant.allowedTags.some(t => t.includes("weapon") || t.includes("blade") || t.includes("shrewd") || t.includes("brutal") || t.includes("arrow") || t.includes("bolt"))) eligible = true;
                     if (type === "armor" && enchant.allowedTags.some(t => t.includes("armor") || t.includes("cloth") || t.includes("helmet"))) eligible = true;
                     if (type === "shield" && enchant.allowedTags.some(t => t.includes("shield"))) eligible = true;
@@ -24974,7 +25327,8 @@ window.evaluateLiveDragonboneUnlock = function(slotId, type) {
 function modTagsMatch(itemTags, allowedTags) {
     if (!Array.isArray(itemTags) || itemTags.length === 0) return true;
     if (!Array.isArray(allowedTags) || allowedTags.length === 0) return true;
-    if (allowedTags.includes("any") || allowedTags.includes("ANY")) return true;
+    if (allowedTags.some(t => String(t).toLowerCase() === "any")) return true;
+    if (itemTags.some(t => String(t).toLowerCase() === "any")) return true;
     
     return allowedTags.some(mTag => {
         const mTagLower = mTag.toLowerCase();
@@ -25429,7 +25783,7 @@ window.updateEquipmentCardViews = function() {
         if (slotData.enchantment2Id && slotData.enchantment2Id !== "None") parts.push(modTip(slotData.enchantment2Id));
         if (slotData.enchantment3Id && slotData.enchantment3Id !== "None") parts.push(modTip(slotData.enchantment3Id));
 
-        const modifiedQualities = getModifiedSpecialQualities(slotData.itemId, slotData.materialId, slotData.makerId, slotData.profileMaterials);
+        const modifiedQualities = getModifiedSpecialQualities(slotData.itemId, slotData.materialId, slotData.makerId, slotData.profileMaterials, slotData);
         modifiedQualities.forEach(qKey => {
             parts.push(modTip(qKey));
         });
@@ -25447,6 +25801,9 @@ window.updateEquipmentCardViews = function() {
             if (slotData.makerId === "darkfolk") {
                 activeCc += 1;
             }
+            const passiveModsForCc = typeof window.getPassiveCustomMods === "function" ? window.getPassiveCustomMods() : { cc: 0 };
+            const armorModsForCc = typeof window.getSlotCustomMods === "function" ? window.getSlotCustomMods(slotData) : { cc: 0 };
+            activeCc += armorModsForCc.cc + passiveModsForCc.cc;
 
         const raceSelect = document.getElementById("char-race");
         const currentRace = raceSelect ? raceSelect.value.toLowerCase() : "";
@@ -25476,12 +25833,17 @@ window.updateEquipmentCardViews = function() {
             ccDisplayHtml = `<strong style="font-size: 0.85rem; color: #5c1d1d;">Crit Count: ${activeCc}</strong>`;
         }
 
+        const extraCritHtml = item.additionalCritEffects
+            ? `<div style="font-size: 0.72rem; color: #5c1d1d; margin-top: 2px;"><strong>Crit Effect:</strong> ${escapeHtml(item.additionalCritEffects)}</div>`
+            : "";
+
         return `<div data-tooltip="${slotData.itemId}">
             <div style="display: flex; justify-content: space-between; align-items: baseline;">
                 <strong style="color: #5c1d1d; font-size:0.85rem;">${item.name}</strong>
                 ${ccDisplayHtml}
             </div>
             ${detailString}
+            ${extraCritHtml}
         </div>`;
         // =========================================================================
     };
@@ -25498,7 +25860,9 @@ const armorHtml = renderCardText(equip.armor);
         const currentRace = raceSelect ? raceSelect.value.toLowerCase() : "";
         const isDragon = currentRace.includes("dragon");
 
-            let activeCc = 1 + barkskinSurgeCc;
+const passiveModsForCc = typeof window.getPassiveCustomMods === "function" ? window.getPassiveCustomMods() : { cc: 0 };
+            let activeCc = 1 + barkskinSurgeCc + passiveModsForCc.cc;
+
             if (hasArcaneArmor) {
                 const rankInput = document.getElementById("char-rank-input-xp");
                 const rankXp = rankInput ? parseInt(rankInput.value) || 0 : 0;
@@ -25641,7 +26005,7 @@ window.populateGearDropdowns = function() {
             if (slotData.enchantment2Id && slotData.enchantment2Id !== "None") parts.push(modTip(slotData.enchantment2Id));
             if (slotData.enchantment3Id && slotData.enchantment3Id !== "None") parts.push(modTip(slotData.enchantment3Id));
             
-            const modifiedQualities = getModifiedSpecialQualities(slotData.itemId, slotData.materialId, slotData.makerId, slotData.profileMaterials);
+            const modifiedQualities = getModifiedSpecialQualities(slotData.itemId, slotData.materialId, slotData.makerId, slotData.profileMaterials, slotData);
             modifiedQualities.forEach(qKey => parts.push(modTip(qKey)));
 
             if (parts.length > 0) {
@@ -26205,8 +26569,9 @@ window.openLocusBuilder = function(slotId) {
     if (typeof enchantmentRegistry !== "undefined") {
         Object.entries(enchantmentRegistry).forEach(([key, enchant]) => {
             const isUnbreaking = key === "unbreaking";
+            const hasAnyTag = enchant.allowedTags && enchant.allowedTags.some(tag => String(tag).toLowerCase() === "any");
             const matchesTags = enchant.allowedTags && enchant.allowedTags.some(tag => metadata.tags.includes(tag));
-            if (isUnbreaking || matchesTags) {
+            if (isUnbreaking || hasAnyTag || matchesTags) {
                 optionsHtml += `<option value="${key}">${enchant.name}</option>`;
             }
         });
@@ -26521,6 +26886,26 @@ inputIds.forEach(id => {
         }
     });
 
+    data.customRegistries = {
+        materials: {},
+        makers: {},
+        qualities: {},
+        enchantments: {},
+        specialQualities: {}
+    };
+    const collectCustomReg = (reg, target) => {
+        if (typeof reg !== "undefined") {
+            Object.entries(reg).forEach(([k, v]) => {
+                if (v && v.isCustom) target[k] = v;
+            });
+        }
+    };
+    collectCustomReg(materialRegistry, data.customRegistries.materials);
+    collectCustomReg(makerRegistry, data.customRegistries.makers);
+    collectCustomReg(qualityRegistry, data.customRegistries.qualities);
+    collectCustomReg(enchantmentRegistry, data.customRegistries.enchantments);
+    collectCustomReg(specialQualitiesRegistry, data.customRegistries.specialQualities);
+
     return data;
 }
 
@@ -26549,12 +26934,28 @@ if (typeof toggleBarkskinSurge === "function") toggleBarkskinSurge();
         });
     }    
 
-    // 1. Restore Custom Items to Registry
+    // 1. Restore Custom Items to Registry (clear prior custom_entry_* items first)
+    Object.keys(itemRegistry).forEach(k => {
+        if (k.startsWith("custom_entry_")) {
+            delete itemRegistry[k];
+        }
+    });
     if (data.customItems) {
         Object.keys(data.customItems).forEach(k => {
             itemRegistry[k] = data.customItems[k];
         });
     }
+
+    const restoreCustomReg = (reg, src) => {
+        if (typeof reg === "undefined") return;
+        Object.keys(reg).forEach(k => { if (reg[k]?.isCustom) delete reg[k]; });
+        if (src) Object.assign(reg, src);
+    };
+    restoreCustomReg(materialRegistry, data.customRegistries?.materials);
+    restoreCustomReg(makerRegistry, data.customRegistries?.makers);
+    restoreCustomReg(qualityRegistry, data.customRegistries?.qualities);
+    restoreCustomReg(enchantmentRegistry, data.customRegistries?.enchantments);
+    restoreCustomReg(specialQualitiesRegistry, data.customRegistries?.specialQualities);
 
     // 2. Restore State
     if (data.state) {
@@ -26656,6 +27057,7 @@ if (data.checkboxes) {
     }
 
     // 8. Trigger System-Wide Recalculation
+    if (typeof generateBazaarTab === "function") generateBazaarTab();
     if (typeof calculateSheet === "function") calculateSheet();
     if (typeof updateEquipmentCardViews === "function") updateEquipmentCardViews();
     if (typeof populateGearDropdowns === "function") populateGearDropdowns();
@@ -33866,6 +34268,792 @@ document.addEventListener("DOMContentLoaded", () => {
     const blurEnabled = localStorage.getItem('cscs_bg_blur') === '1';
     setBgBlurEnabled(blurEnabled);
 });
+
+// =========================================================================
+// 🛠️ GRAND BAZAAR: UNIFIED CUSTOM ITEM / REGISTRY CREATOR
+// =========================================================================
+
+window.toggleCustomItemCreator = function(forceOpen) {
+    const panel = document.getElementById("custom-item-creator-panel");
+    if (!panel) return;
+    const shouldOpen = typeof forceOpen === "boolean"
+        ? forceOpen
+        : (panel.style.display === "none" || panel.style.display === "");
+    panel.style.display = shouldOpen ? "block" : "none";
+};
+
+window.clearCustomItemCreator = function() {
+    const regSel = document.getElementById("custom-creator-registry");
+    if (regSel) regSel.value = "None";
+    const existGroup = document.getElementById("custom-creator-existing-group");
+    if (existGroup) existGroup.style.display = "none";
+    const form = document.getElementById("custom-creator-form");
+    if (form) {
+        form.style.display = "none";
+        form.innerHTML = "";
+    }
+};
+
+window.renderCreatorSpecialQualitiesHtml = function(itemType, selectedQualities = []) {
+    let heavyVal = "";
+    const heavyOptions = ['<option value="">None</option>'];
+    for (let i = 1; i <= 12; i++) {
+        const key = `heavy_${i}`;
+        if (selectedQualities.includes(key)) heavyVal = key;
+        const label = (typeof specialQualitiesRegistry !== "undefined" && specialQualitiesRegistry[key])
+            ? specialQualitiesRegistry[key].name
+            : `Heavy ${toRoman(i)}`;
+        heavyOptions.push(`<option value="${key}" ${heavyVal === key ? "selected" : ""}>${label}</option>`);
+    }
+
+    let checklistHtml = "";
+    if (typeof specialQualitiesRegistry !== "undefined") {
+        Object.entries(specialQualitiesRegistry).forEach(([key, sq]) => {
+            if (/^heavy(_\d+)?$/i.test(key) || key === "resistance" || key === "immunity" || key === "vulnerability") return;
+            const allowed = sq.allowedTags || ["any"];
+            if (allowed.length === 0) return;
+
+            let compatible = allowed.some(t => String(t).toLowerCase() === "any");
+            if (itemType === "weapon" && allowed.includes("weapon")) compatible = true;
+            if (itemType === "armor" && allowed.includes("armor")) compatible = true;
+            if (itemType === "shield" && allowed.includes("shield")) compatible = true;
+            if (!compatible) return;
+
+            const isChecked = selectedQualities.includes(key);
+            checklistHtml += `
+                <label class="quality-check-item">
+                    <input type="checkbox" class="creator-sq-checkbox" value="${key}" ${isChecked ? "checked" : ""}>
+                    <span>${escapeHtml(sq.name)}</span>
+                </label>
+            `;
+        });
+    }
+
+    return `
+        <div style="display: grid; grid-template-columns: 1fr 2fr; gap: 8px; margin-bottom: 8px;">
+            <div class="builder-group" style="margin-bottom: 0;">
+                <label>Heavy Rating</label>
+                <select id="creator-heavy-select">${heavyOptions.join("")}</select>
+            </div>
+            <div class="builder-group" style="margin-bottom: 0;">
+                <label>Special Qualities</label>
+                <div class="qualities-checklist" style="max-height: 95px;">
+                    ${checklistHtml || '<span class="hint">None available</span>'}
+                </div>
+            </div>
+        </div>
+    `;
+};
+
+window.renderCreatorAttackProfileRow = function(idx, data = {}, isShield = false) {
+    const skills = isShield
+        ? ["Shield Bash", "Common Weapons", "Brutal Weapons", "Shrewd Weapons", "Pugil Strike", "Var."]
+        : ["Common Weapons", "Brutal Weapons", "Shrewd Weapons", "Pugil Strike", "Arc-bows", "Arc-bows or Common Weapons", "Brutal Weapons or Common Weapons", "Brutal Weapons or Shrewd Weapons", "Common Weapons, Shrewd Weapons, or Pugil Strike", "Var."];
+    const aspects = [
+        { val: "DEX", label: "Dexterity" },
+        { val: "STR", label: "Strength" },
+        { val: "VER", label: "Verve" },
+        { val: "VER + RANK", label: "Verve + Rank" },
+        { val: "½ (Dexterity + Strength)", label: "½ (Dexterity + Strength)" }
+    ];
+    const dmgTypes = [
+        "Bash", "Slash", "Thrust", "Crush", "Entangle", "Grapple",
+        "Bash & Thrust", "Bash or Thrust",
+        "Slash & Thrust", "Slash or Thrust",
+        "Bash & Slash", "Bash or Slash",
+        "Bash & Crush", "Bash or Crush",
+        "Crush & Slash", "Crush or Slash",
+        "Slash or Grapple", "Entangle or Thrust",
+        "Entangle, Slash, or Thrust", "Bash, Slash, or Thrust",
+        "Bash, Crush, or Slash"
+    ];
+    const scales = ["None", "½ Strength", "½ Dexterity", "½ Verve", "½ Acuity", "½ Intellect"];
+
+    let flatBonus = 0;
+    let scaleVal = "None";
+    if (data.bonusDamageText) {
+        const clean = data.bonusDamageText.trim();
+        const scaleMatch = scales.find(s => s !== "None" && clean.includes(s));
+        if (scaleMatch) {
+            scaleVal = scaleMatch;
+            flatBonus = parseInt(clean.split("+")[0].trim(), 10) || 0;
+        } else {
+            flatBonus = parseInt(clean.replace(/[+]/g, ""), 10) || 0;
+        }
+    }
+
+    const defaultSkill = isShield ? "Shield Bash" : "Common Weapons";
+    const curSkill = data.governingSkill || defaultSkill;
+    const skillOpts = skills.map(s => `<option value="${escapeHtml(s)}" ${curSkill === s ? "selected" : ""}>${escapeHtml(s)}</option>`).join("");
+    const aspectOpts = aspects.map(a => `<option value="${a.val}" ${(data.governingAspect || (isShield ? "STR" : "DEX")) === a.val ? "selected" : ""}>${a.label}</option>`).join("");
+    const dmgOpts = dmgTypes.map(d => `<option value="${d.toLowerCase()}" ${(data.damageType || (isShield ? "bash" : "slash")).toLowerCase() === d.toLowerCase() ? "selected" : ""}>${d}</option>`).join("");
+    const scaleOpts = scales.map(s => `<option value="${s}" ${scaleVal === s ? "selected" : ""}>${s}</option>`).join("");
+
+    return `
+        <div class="creator-profile-card" data-index="${idx}" style="border: 1px dashed #decdaf; padding: 10px; margin-bottom: 8px; background: #fffcf7; border-radius: 4px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                <span style="font-weight: bold; font-size: 0.75rem; color: #5c1d1d;">Attack Profile #${idx + 1}</span>
+                <button type="button" class="pnp-edit-btn" onclick="window.removeCreatorProfileRow(${idx})" style="color: #b82c2c;">Remove</button>
+            </div>
+            <div style="display: grid; grid-template-columns: 1.5fr 1.5fr 1fr; gap: 8px; margin-bottom: 6px;">
+                <div class="builder-group" style="margin-bottom: 0;"><label>Profile Name</label><input type="text" class="cp-name" value="${escapeHtml(data.name || (isShield ? "Shield Bash" : ""))}" placeholder="e.g. Standard Grip"></div>
+                <div class="builder-group" style="margin-bottom: 0;"><label>Governing Skill</label><select class="cp-skill">${skillOpts}</select></div>
+                <div class="builder-group" style="margin-bottom: 0;"><label>Aspect</label><select class="cp-aspect">${aspectOpts}</select></div>
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 6px;">
+                <div class="builder-group" style="margin-bottom: 0;"><label>Damage Type</label><select class="cp-damage">${dmgOpts}</select></div>
+                <div class="builder-group" style="margin-bottom: 0;"><label>Flat Bonus</label><input type="number" class="cp-flat" value="${flatBonus}"></div>
+                <div class="builder-group" style="margin-bottom: 0;"><label>Two-Handed Scaling</label><select class="cp-scale">${scaleOpts}</select></div>
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1.5fr; gap: 8px; margin-bottom: 0;">
+                <div class="builder-group" style="margin-bottom: 0;"><label>Range</label><input type="text" class="cp-range" value="${escapeHtml(data.range || "Engaged")}" placeholder="e.g. Engaged, Close (2 hexes)"></div>
+                <div class="builder-group" style="margin-bottom: 0;"><label>Additional Critical Effects</label><input type="text" class="cp-crit" value="${escapeHtml(data.additionalCritEffects || "")}" placeholder="e.g. Bleed; +1cc vs Plate"></div>
+            </div>
+        </div>
+    `;
+};
+
+window.addCreatorProfileRow = function(isShield = false) {
+    const container = document.getElementById("creator-profiles-container");
+    if (!container) return;
+    const idx = container.querySelectorAll(".creator-profile-card").length;
+    const wrap = document.createElement("div");
+    wrap.innerHTML = window.renderCreatorAttackProfileRow(idx, {}, isShield);
+    container.appendChild(wrap.firstElementChild);
+};
+
+window.removeCreatorProfileRow = function(idx) {
+    const container = document.getElementById("creator-profiles-container");
+    if (!container) return;
+    const isShield = document.getElementById("custom-creator-registry")?.value === "shield";
+    const cards = container.querySelectorAll(".creator-profile-card");
+    if (!isShield && cards.length <= 1) return;
+    const target = container.querySelector(`.creator-profile-card[data-index="${idx}"]`);
+    if (target) target.remove();
+    container.querySelectorAll(".creator-profile-card").forEach((card, newIdx) => {
+        card.setAttribute("data-index", newIdx);
+        const span = card.querySelector("span");
+        if (span) span.textContent = `Attack Profile #${newIdx + 1}`;
+        const btn = card.querySelector("button");
+        if (btn) btn.setAttribute("onclick", `window.removeCreatorProfileRow(${newIdx})`);
+    });
+};
+
+window.refreshCreatorExistingDropdown = function(regType, selectedKey = "None") {
+    const group = document.getElementById("custom-creator-existing-group");
+    const sel = document.getElementById("custom-creator-existing-select");
+    if (!group || !sel) return;
+
+    const entries = [];
+    if (["item", "weapon", "armor", "shield"].includes(regType) && typeof itemRegistry !== "undefined") {
+        Object.entries(itemRegistry).forEach(([k, v]) => {
+            if (!k.startsWith("custom_entry_") || !v || v.isCustomSubProfile) return;
+            const kind = v.creatorKind || (v.modTags?.includes("weapon") ? "weapon" : (v.modTags?.includes("shield") ? "shield" : (v.modTags?.includes("armor") ? "armor" : "item")));
+            if (kind === regType) entries.push({ key: k, name: v.name });
+        });
+    } else if (regType === "material" && typeof materialRegistry !== "undefined") {
+        Object.entries(materialRegistry).forEach(([k, v]) => { if (v?.isCustom) entries.push({ key: k, name: v.name }); });
+    } else if (regType === "maker" && typeof makerRegistry !== "undefined") {
+        Object.entries(makerRegistry).forEach(([k, v]) => { if (v?.isCustom) entries.push({ key: k, name: v.name }); });
+    } else if (regType === "quality" && typeof qualityRegistry !== "undefined") {
+        Object.entries(qualityRegistry).forEach(([k, v]) => { if (v?.isCustom) entries.push({ key: k, name: v.name }); });
+    } else if (regType === "enchantment" && typeof enchantmentRegistry !== "undefined") {
+        Object.entries(enchantmentRegistry).forEach(([k, v]) => { if (v?.isCustom) entries.push({ key: k, name: v.name }); });
+    } else if (regType === "special_quality" && typeof specialQualitiesRegistry !== "undefined") {
+        Object.entries(specialQualitiesRegistry).forEach(([k, v]) => { if (v?.isCustom) entries.push({ key: k, name: v.name }); });
+    }
+
+    if (entries.length === 0) {
+        group.style.display = "none";
+        sel.innerHTML = '<option value="None">-- Create New --</option>';
+    } else {
+        group.style.display = "flex";
+        sel.innerHTML = '<option value="None">-- Create New --</option>' +
+            entries.map(e => `<option value="${e.key}" ${selectedKey === e.key ? "selected" : ""}>${escapeHtml(e.name)}</option>`).join("");
+    }
+};
+
+window.loadExistingCustomEntry = function(entryKey) {
+    const regType = document.getElementById("custom-creator-registry")?.value || "None";
+    if (regType === "None") return;
+    if (!entryKey || entryKey === "None") {
+        window.renderCustomItemCreatorForm(regType, null, "None");
+        return;
+    }
+
+    let data = null;
+    if (["item", "weapon", "armor", "shield"].includes(regType) && typeof itemRegistry !== "undefined") {
+        data = itemRegistry[entryKey];
+    } else if (regType === "material" && typeof materialRegistry !== "undefined") {
+        data = materialRegistry[entryKey];
+    } else if (regType === "maker" && typeof makerRegistry !== "undefined") {
+        data = makerRegistry[entryKey];
+    } else if (regType === "quality" && typeof qualityRegistry !== "undefined") {
+        data = qualityRegistry[entryKey];
+    } else if (regType === "enchantment" && typeof enchantmentRegistry !== "undefined") {
+        data = enchantmentRegistry[entryKey];
+    } else if (regType === "special_quality" && typeof specialQualitiesRegistry !== "undefined") {
+        data = specialQualitiesRegistry[entryKey];
+    }
+
+    window.renderCustomItemCreatorForm(regType, data, entryKey);
+};
+
+window.renderCustomItemCreatorForm = function(regType, existingData = null, editingKey = "None") {
+    const form = document.getElementById("custom-creator-form");
+    if (!form) return;
+
+    if (!regType || regType === "None") {
+        window.clearCustomItemCreator();
+        return;
+    }
+
+    window.refreshCreatorExistingDropdown(regType, editingKey);
+    const d = existingData || {};
+    const isEditing = editingKey && editingKey !== "None";
+    const rarityOpts = [0, 1, 2, 3, 4, 5, 6].map(r =>
+        `<option value="${r}" ${(d.rarity ?? 1) === r ? "selected" : ""}>${r}</option>`
+    ).join("");
+
+    let bodyHtml = "";
+
+    if (["item", "weapon", "armor", "shield"].includes(regType)) {
+        const slotOptions = [
+            { value: "", label: "N/A" },
+            { value: "Belt", label: "Belt" },
+            { value: "Amulet", label: "Amulet" },
+            { value: "Back", label: "Back" },
+            { value: "Bracers", label: "Bracers" },
+            { value: "Camping", label: "Camping" },
+            { value: "Cart", label: "Cart" },
+            { value: "Charm", label: "Charm" },
+            { value: "Cloak", label: "Cloak" },
+            { value: "Consumable", label: "Consumable" },
+            { value: "Container", label: "Container" },
+            { value: "Footwear", label: "Footwear" },
+            { value: "Girdle", label: "Girdle" },
+            { value: "Gloves", label: "Gloves" },
+            { value: "Greaves", label: "Greaves" },
+            { value: "Helmet", label: "Helmet" },
+            { value: "Kit", label: "Kit" },
+            { value: "Light", label: "Light" },
+            { value: "Lock", label: "Lock" },
+            { value: "Mask", label: "Mask" },
+            { value: "Optic", label: "Optic" },
+            { value: "Purse", label: "Purse" },
+            { value: "Restraint", label: "Restraint" },
+            { value: "Ring", label: "Ring" },
+            { value: "Rope", label: "Rope" },
+            { value: "Scroll", label: "Scroll" },
+            { value: "Spectacles", label: "Spectacles" },
+            { value: "Tool", label: "Tool" },
+            { value: "Torso", label: "Torso" },
+            { value: "Trap", label: "Trap" },
+            { value: "Writing", label: "Writing" }
+        ];
+        const defaultSlot = regType === "item" ? "" : (regType === "weapon" ? "" : (regType === "armor" ? "Torso" : ""));
+        const curSlot = d.itemSlot !== undefined ? d.itemSlot : defaultSlot;
+        const slotOptsHtml = slotOptions.map(s => `<option value="${s.value}" ${curSlot === s.value ? "selected" : ""}>${s.label}</option>`).join("");
+
+        const tags = d.modTags || [];
+
+        if (regType === "item") {
+            const itemCats = [
+                { val: "adventuring_gear", label: "Adventuring Gear" },
+                { val: "wondrous_gear", label: "Wondrous Gear" },
+                { val: "potion", label: "Potions" },
+                { val: "poison", label: "Poisons" },
+                { val: "munitions", label: "Munitions" },
+                { val: "arcana", label: "Arcana" },
+                { val: "pet", label: "Pets" },
+                { val: "vehicle", label: "Vehicles" },
+                { val: "custom", label: "Custom Items" }
+            ];
+            const curCat = d.type || "adventuring_gear";
+            const catOpts = itemCats.map(c => `<option value="${c.val}" ${curCat === c.val ? "selected" : ""}>${c.label}</option>`).join("");
+
+            const ammoKind = tags.includes("arrow") ? "arrow" : (tags.includes("bolt") ? "bolt" : (tags.includes("bullet") ? "bullet" : (tags.includes("long_dart") ? "long_dart" : (tags.includes("powder") ? "powder" : "none"))));
+            const ammoOpts = [
+                { val: "none", label: "Not Munitions" },
+                { val: "arrow", label: "Arrows (Arc-bows)" },
+                { val: "bolt", label: "Bolts (Crossbows)" },
+                { val: "bullet", label: "Bullets (Slings / Handgonnes)" },
+                { val: "long_dart", label: "Long Darts (Atlatls)" },
+                { val: "powder", label: "Handgonne Powder" }
+            ].map(a => `<option value="${a.val}" ${ammoKind === a.val ? "selected" : ""}>${a.label}</option>`).join("");
+
+            bodyHtml = `
+                <div style="display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 8px; margin-bottom: 8px;">
+                    <div class="builder-group" style="margin-bottom: 0;"><label>Name <span style="color: var(--danger-red);">*</span></label><input type="text" id="creator-name" value="${escapeHtml(d.name || "")}" placeholder="Enter item name..."></div>
+                    <div class="builder-group" style="margin-bottom: 0;"><label>Price (£) <span style="color: var(--danger-red);">*</span></label><input type="number" id="creator-cost" min="0" value="${d.cost ?? 0}"></div>
+                    <div class="builder-group" style="margin-bottom: 0;"><label>Rarity</label><select id="creator-rarity">${rarityOpts}</select></div>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 8px;">
+                    <div class="builder-group" style="margin-bottom: 0;"><label>Bazaar Category</label><select id="creator-item-category">${catOpts}</select></div>
+                    <div class="builder-group" style="margin-bottom: 0;"><label>Item Slot</label><select id="creator-itemslot">${slotOptsHtml}</select></div>
+                    <div class="builder-group" style="margin-bottom: 0;"><label>Munitions Type</label><select id="creator-ammo-type">${ammoOpts}</select></div>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr 1.5fr; gap: 8px; margin-bottom: 8px;">
+                    <div class="builder-group" style="margin-bottom: 0;"><label>Action</label><input type="text" id="creator-action" value="${escapeHtml(d.action || "")}" placeholder="e.g. Move/Full"></div>
+                    <div class="builder-group" style="margin-bottom: 0;"><label>Range</label><input type="text" id="creator-range" value="${escapeHtml(d.range || "")}" placeholder="e.g. 6 hexes"></div>
+                    <div class="builder-group" style="margin-bottom: 0;"><label>Additional Critical Effects</label><input type="text" id="creator-crit-effects" value="${escapeHtml(d.additionalCritEffects || "")}" placeholder="Optional critical effects..."></div>
+                </div>
+                ${window.renderCreatorSpecialQualitiesHtml("item", d.specialQualities || [])}
+                <div class="builder-group" style="margin-bottom: 8px;">
+                    <label>Description</label>
+                    <textarea id="creator-description" rows="2" style="width: 100%; padding: 6px; font-size: 0.82rem; box-sizing: border-box; resize: vertical; font-family: inherit;" placeholder="Describe the item's effects...">${escapeHtml(d.description || "")}</textarea>
+                </div>
+            `;
+        } else if (regType === "weapon") {
+            const wpnTagChoices = [
+                { key: "common", label: "Common" },
+                { key: "brutal", label: "Brutal" },
+                { key: "shrewd", label: "Shrewd" },
+                { key: "pugil", label: "Pugil" },
+                { key: "ranged", label: "Ranged" },
+                { key: "arc_bow", label: "Arc-bow" },
+                { key: "crossbow", label: "Crossbow" },
+                { key: "sling", label: "Sling" },
+                { key: "handgonne", label: "Handgonne" },
+                { key: "atlatl", label: "Atlatl" },
+                { key: "weapon_2h", label: "Two-Handed" },
+                { key: "small_blade", label: "Small Blade" },
+                { key: "mounted", label: "Mounted" },
+                { key: "metal_weapon", label: "Metal" },
+                { key: "wood_weapon", label: "Wood" },
+                { key: "hide_weapon", label: "Hide" },
+                { key: "bone_weapon", label: "Bone" }
+            ];
+            const tagChecklist = wpnTagChoices.map(t => `
+                <label class="quality-check-item">
+                    <input type="checkbox" class="creator-tag-checkbox" value="${t.key}" ${tags.includes(t.key) ? "checked" : ""}>
+                    <span>${t.label}</span>
+                </label>
+            `).join("");
+
+            let profilesHtml = "";
+            if (Array.isArray(d.includes) && d.includes.length > 0) {
+                d.includes.forEach((pKey, idx) => {
+                    profilesHtml += window.renderCreatorAttackProfileRow(idx, itemRegistry[pKey] || {}, false);
+                });
+            } else {
+                profilesHtml = window.renderCreatorAttackProfileRow(0, d, false);
+            }
+
+            bodyHtml = `
+                <div style="display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 8px; margin-bottom: 8px;">
+                    <div class="builder-group" style="margin-bottom: 0;"><label>Weapon Name <span style="color: var(--danger-red);">*</span></label><input type="text" id="creator-name" value="${escapeHtml(d.name || "")}" placeholder="Enter weapon name..."></div>
+                    <div class="builder-group" style="margin-bottom: 0;"><label>Price (£) <span style="color: var(--danger-red);">*</span></label><input type="number" id="creator-cost" min="0" value="${d.cost ?? 0}"></div>
+                    <div class="builder-group" style="margin-bottom: 0;"><label>Rarity</label><select id="creator-rarity">${rarityOpts}</select></div>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 2fr; gap: 8px; margin-bottom: 8px;">
+                    <div class="builder-group" style="margin-bottom: 0;"><label>Item Slot</label><select id="creator-itemslot">${slotOptsHtml}</select></div>
+                    <div class="builder-group" style="margin-bottom: 0;"><label>Additional Critical Effects (Weapon-wide)</label><input type="text" id="creator-crit-effects" value="${escapeHtml(d.additionalCritEffects || "")}" placeholder="e.g. Inflicts Bleed on Crit"></div>
+                </div>
+                <div class="builder-group" style="margin-bottom: 8px;">
+                    <label>Weapon Classifications & Material Tags</label>
+                    <div class="qualities-checklist" style="grid-template-columns: repeat(3, 1fr); max-height: 115px;">${tagChecklist}</div>
+                </div>
+                ${window.renderCreatorSpecialQualitiesHtml("weapon", d.specialQualities || [])}
+                <div class="builder-group" style="margin-bottom: 8px;">
+                    <label>Description / Summary</label>
+                    <textarea id="creator-description" rows="2" style="width: 100%; padding: 6px; font-size: 0.82rem; box-sizing: border-box; resize: vertical; font-family: inherit;" placeholder="Describe the weapon...">${escapeHtml(d.description || d.summary || "")}</textarea>
+                </div>
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                    <label style="font-size: 0.75rem; color: #7d3c1b; font-weight: bold; margin: 0;">Attack Profiles</label>
+                    <button type="button" class="pnp-edit-btn" onclick="window.addCreatorProfileRow(false)" style="background:#7d3c1b; color:#fff; border-radius:3px; padding:2px 8px; font-size:0.75rem;">+ Add Attack Profile</button>
+                </div>
+                <div id="creator-profiles-container">${profilesHtml}</div>
+            `;
+        } else if (regType === "armor") {
+            const armorTagChoices = [
+                { key: "metal_armor", label: "Metal" },
+                { key: "cloth_armor", label: "Cloth" },
+                { key: "hide_armor", label: "Hide" },
+                { key: "wood_armor", label: "Wood" },
+                { key: "bone_armor", label: "Bone" },
+                { key: "fitted", label: "Fitted" }
+            ];
+            const tagChecklist = armorTagChoices.map(t => `
+                <label class="quality-check-item">
+                    <input type="checkbox" class="creator-tag-checkbox" value="${t.key}" ${tags.includes(t.key) ? "checked" : ""}>
+                    <span>${t.label}</span>
+                </label>
+            `).join("");
+
+            bodyHtml = `
+                <div style="display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 8px; margin-bottom: 8px;">
+                    <div class="builder-group" style="margin-bottom: 0;"><label>Armor Name <span style="color: var(--danger-red);">*</span></label><input type="text" id="creator-name" value="${escapeHtml(d.name || "")}" placeholder="Enter armor name..."></div>
+                    <div class="builder-group" style="margin-bottom: 0;"><label>Price (£) <span style="color: var(--danger-red);">*</span></label><input type="number" id="creator-cost" min="0" value="${d.cost ?? 0}"></div>
+                    <div class="builder-group" style="margin-bottom: 0;"><label>Rarity</label><select id="creator-rarity">${rarityOpts}</select></div>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 8px; margin-bottom: 8px;">
+                    <div class="builder-group" style="margin-bottom: 0;"><label>DR (Avoidance Bonus)</label><input type="number" id="creator-armor-dr" min="0" value="${d.avoidanceBonus ?? 0}"></div>
+                    <div class="builder-group" style="margin-bottom: 0;"><label>Crit Count (cc)</label><input type="number" id="creator-armor-cc" min="1" value="${d.critCount ?? 2}"></div>
+                    <div class="builder-group" style="margin-bottom: 0;"><label>Don Time</label><input type="text" id="creator-armor-dontime" value="${escapeHtml(d.donTime || "1 Pulse")}"></div>
+                    <div class="builder-group" style="margin-bottom: 0;"><label>Item Slot</label><select id="creator-itemslot">${slotOptsHtml}</select></div>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px;">
+                    <div class="builder-group" style="margin-bottom: 0;">
+                        <label>Material Tags</label>
+                        <div class="qualities-checklist" style="max-height: 80px;">${tagChecklist}</div>
+                    </div>
+                    <div class="builder-group" style="margin-bottom: 0;">
+                        <label>Additional Critical Effects</label>
+                        <input type="text" id="creator-crit-effects" value="${escapeHtml(d.additionalCritEffects || "")}" placeholder="Optional critical effects...">
+                    </div>
+                </div>
+                ${window.renderCreatorSpecialQualitiesHtml("armor", d.specialQualities || [])}
+                <div class="builder-group" style="margin-bottom: 8px;">
+                    <label>Description</label>
+                    <textarea id="creator-description" rows="2" style="width: 100%; padding: 6px; font-size: 0.82rem; box-sizing: border-box; resize: vertical; font-family: inherit;" placeholder="Describe the armor...">${escapeHtml(d.description || "")}</textarea>
+                </div>
+            `;
+        } else if (regType === "shield") {
+            const shieldTagChoices = [
+                { key: "metal_shield", label: "Metal" },
+                { key: "wood_shield", label: "Wood" },
+                { key: "hide_shield", label: "Hide" },
+                { key: "bone_shield", label: "Bone" }
+            ];
+            const tagChecklist = shieldTagChoices.map(t => `
+                <label class="quality-check-item">
+                    <input type="checkbox" class="creator-tag-checkbox" value="${t.key}" ${tags.includes(t.key) ? "checked" : ""}>
+                    <span>${t.label}</span>
+                </label>
+            `).join("");
+
+            const parsedAvoidDice = parseInt(String(d.avoidanceBonusText || "+1d").replace(/[^0-9]/g, ""), 10) || 1;
+            let profilesHtml = "";
+            if (Array.isArray(d.includes) && d.includes.length > 0) {
+                d.includes.forEach((pKey, idx) => {
+                    profilesHtml += window.renderCreatorAttackProfileRow(idx, itemRegistry[pKey] || {}, true);
+                });
+            }
+
+            bodyHtml = `
+                <div style="display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 8px; margin-bottom: 8px;">
+                    <div class="builder-group" style="margin-bottom: 0;"><label>Shield Name <span style="color: var(--danger-red);">*</span></label><input type="text" id="creator-name" value="${escapeHtml(d.name || "")}" placeholder="Enter shield name..."></div>
+                    <div class="builder-group" style="margin-bottom: 0;"><label>Price (£) <span style="color: var(--danger-red);">*</span></label><input type="number" id="creator-cost" min="0" value="${d.cost ?? 0}"></div>
+                    <div class="builder-group" style="margin-bottom: 0;"><label>Rarity</label><select id="creator-rarity">${rarityOpts}</select></div>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr 1.5fr; gap: 8px; margin-bottom: 8px;">
+                    <div class="builder-group" style="margin-bottom: 0;"><label>Avoidance Dice (+d)</label><input type="number" id="creator-shield-avoid" min="0" value="${parsedAvoidDice}"></div>
+                    <div class="builder-group" style="margin-bottom: 0;"><label>Item Slot</label><select id="creator-itemslot">${slotOptsHtml}</select></div>
+                    <div class="builder-group" style="margin-bottom: 0;"><label>Additional Critical Effects</label><input type="text" id="creator-crit-effects" value="${escapeHtml(d.additionalCritEffects || "")}" placeholder="Optional critical effects..."></div>
+                </div>
+                <div class="builder-group" style="margin-bottom: 8px;">
+                    <label>Material Tags</label>
+                    <div class="qualities-checklist" style="grid-template-columns: repeat(4, 1fr); max-height: 60px;">${tagChecklist}</div>
+                </div>
+                ${window.renderCreatorSpecialQualitiesHtml("shield", d.specialQualities || [])}
+                <div class="builder-group" style="margin-bottom: 8px;">
+                    <label>Description / Summary</label>
+                    <textarea id="creator-description" rows="2" style="width: 100%; padding: 6px; font-size: 0.82rem; box-sizing: border-box; resize: vertical; font-family: inherit;" placeholder="Describe the shield...">${escapeHtml(d.description || d.summary || "")}</textarea>
+                </div>
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                    <label style="font-size: 0.75rem; color: #7d3c1b; font-weight: bold; margin: 0;">Shield Attack Profiles (Optional)</label>
+                    <button type="button" class="pnp-edit-btn" onclick="window.addCreatorProfileRow(true)" style="background:#7d3c1b; color:#fff; border-radius:3px; padding:2px 8px; font-size:0.75rem;">+ Add Attack Profile</button>
+                </div>
+                <div id="creator-profiles-container">${profilesHtml}</div>
+            `;
+        }
+    } else {
+        // Modifier registries: material, maker, quality, enchantment, special_quality
+        const commonAllowedTags = [
+            "any", "weapon", "armor", "shield", "jewelry",
+            "metal_weapon", "wood_weapon", "hide_weapon", "bone_weapon", "small_blade", "arc_bow", "crossbow", "ranged", "shrewd", "brutal", "weapon_2h", "ammo", "arrow", "bolt",
+            "metal_armor", "cloth_armor", "hide_armor", "wood_armor", "fitted",
+            "metal_shield", "wood_shield", "hide_shield",
+            "helmet", "mask", "amulet", "torso", "cloak", "arms", "hands", "waist", "legs", "feet", "charm", "ring", "purse", "scroll"
+        ];
+        const activeTags = d.allowedTags || [];
+        const tagBoxes = commonAllowedTags.map(t => `
+            <label class="quality-check-item">
+                <input type="checkbox" class="creator-tag-checkbox" value="${t}" ${activeTags.includes(t) ? "checked" : ""}>
+                <span>${t}</span>
+            </label>
+        `).join("");
+
+        const isMultiplier = ["material", "maker", "quality"].includes(regType);
+        const isEnchant = regType === "enchantment";
+
+        bodyHtml = `
+            <div style="display: grid; grid-template-columns: 2fr ${isMultiplier || isEnchant ? "1fr 1fr" : ""}; gap: 8px; margin-bottom: 8px;">
+                <div class="builder-group" style="margin-bottom: 0;"><label>Name <span style="color: var(--danger-red);">*</span></label><input type="text" id="creator-name" value="${escapeHtml(d.name || "")}" placeholder="Enter name..."></div>
+                ${isMultiplier ? `<div class="builder-group" style="margin-bottom: 0;"><label>Cost Multiplier</label><input type="number" id="creator-multiplier" step="0.25" min="0" value="${d.costMultiplier ?? 1}"></div>` : ""}
+                ${isEnchant ? `<div class="builder-group" style="margin-bottom: 0;"><label>Cost (£)</label><input type="number" id="creator-cost" min="0" value="${d.cost ?? 1000}"></div>` : ""}
+                ${(isMultiplier || isEnchant) ? `<div class="builder-group" style="margin-bottom: 0;"><label>Rarity</label><select id="creator-rarity">${rarityOpts}</select></div>` : ""}
+            </div>
+            ${isMultiplier ? `
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px;">
+                <div class="builder-group" style="margin-bottom: 0;"><label>Bonus Summary</label><input type="text" id="creator-bonus" value="${escapeHtml(d.bonus || "")}" placeholder="e.g. +2; +1d Avoidance"></div>
+                <div class="builder-group" style="margin-bottom: 0;"><label>Penalty Summary</label><input type="text" id="creator-penalty" value="${escapeHtml(d.penalty || "")}" placeholder="e.g. +1 Heaviness"></div>
+            </div>
+            ` : ""}
+            <div class="builder-group" style="margin-bottom: 8px;">
+                <label>Allowed Tags</label>
+                <div class="qualities-checklist" style="grid-template-columns: repeat(3, 1fr); max-height: 115px;">${tagBoxes}</div>
+            </div>
+            <div class="builder-group" style="margin-bottom: 8px;">
+                <label>Description</label>
+                <textarea id="creator-description" rows="2" style="width: 100%; padding: 6px; font-size: 0.82rem; box-sizing: border-box; resize: vertical; font-family: inherit;" placeholder="Describe the effect...">${escapeHtml(d.description || "")}</textarea>
+            </div>
+        `;
+    }
+
+const m = d.mods || {};
+    const modsRowHtml = `
+        <div style="border-top: 1px dashed var(--border-warm); padding-top: 8px; margin-top: 6px; margin-bottom: 8px;">
+            <label style="font-size: 0.72rem; color: var(--accent-gold); font-weight: bold; text-transform: uppercase; display: block; margin-bottom: 6px;">Automated Stat Bonuses (Optional)</label>
+            <div style="display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px;">
+                <div class="builder-group" style="margin-bottom: 0;"><label style="font-size: 0.68rem;">CC (+/-)</label><input type="number" id="creator-mod-cc" value="${m.cc ?? 0}" style="text-align: center;"></div>
+                <div class="builder-group" style="margin-bottom: 0;"><label style="font-size: 0.68rem;">Damage (+/-)</label><input type="number" id="creator-mod-damage" value="${m.damage ?? 0}" style="text-align: center;"></div>
+                <div class="builder-group" style="margin-bottom: 0;"><label style="font-size: 0.68rem;">DR (+/-)</label><input type="number" id="creator-mod-dr" value="${m.dr ?? 0}" style="text-align: center;"></div>
+                <div class="builder-group" style="margin-bottom: 0;"><label style="font-size: 0.68rem;">Heavy (+/-)</label><input type="number" id="creator-mod-heavy" value="${m.heavy ?? 0}" style="text-align: center;"></div>
+                <div class="builder-group" style="margin-bottom: 0;"><label style="font-size: 0.68rem;">Dice (+/-)</label><input type="number" id="creator-mod-dice" value="${m.dice ?? 0}" style="text-align: center;"></div>
+                <div class="builder-group" style="margin-bottom: 0;"><label style="font-size: 0.68rem;">Dice Limit (+/-)</label><input type="number" id="creator-mod-dicelimit" value="${m.diceLimit ?? 0}" style="text-align: center;"></div>
+            </div>
+        </div>
+    `;
+
+    form.innerHTML = `
+        ${bodyHtml}
+        ${modsRowHtml}
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 10px; border-top: 1px dashed var(--border-warm); padding-top: 10px;">
+            <span id="custom-creator-feedback" style="font-size: 0.8rem; color: var(--success-green); font-weight: bold;"></span>
+            <div style="display: flex; gap: 8px;">
+                ${isEditing ? `<button type="button" class="builder-btn" onclick="window.deleteCustomRegistryEntry('${regType}', '${editingKey}')" style="background:#7a1f1f; color:#fff;">Delete</button>` : ""}
+                <button type="button" class="builder-btn builder-btn-cancel" onclick="window.clearCustomItemCreator()">Cancel</button>
+                <button type="button" class="builder-btn builder-btn-save" onclick="window.saveCustomRegistryEntry('${regType}', '${editingKey}')">Save</button>
+            </div>
+        </div>
+    `;
+    form.style.display = "block";
+};
+
+window.saveCustomRegistryEntry = function(regType, editingKey = "None") {
+    const nameEl = document.getElementById("creator-name");
+    const name = nameEl ? nameEl.value.trim() : "";
+    if (!name) {
+        alert("Please enter a name.");
+        if (nameEl) nameEl.focus();
+        return;
+    }
+
+    const description = document.getElementById("creator-description")?.value.trim() || "";
+    const rarity = parseInt(document.getElementById("creator-rarity")?.value, 10) || 0;
+    const isEditing = editingKey && editingKey !== "None";
+    const key = isEditing ? editingKey : `custom_entry_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`;
+
+    const mods = {
+        cc: parseInt(document.getElementById("creator-mod-cc")?.value, 10) || 0,
+        damage: parseInt(document.getElementById("creator-mod-damage")?.value, 10) || 0,
+        dr: parseInt(document.getElementById("creator-mod-dr")?.value, 10) || 0,
+        heavy: parseInt(document.getElementById("creator-mod-heavy")?.value, 10) || 0,
+        dice: parseInt(document.getElementById("creator-mod-dice")?.value, 10) || 0,
+        diceLimit: parseInt(document.getElementById("creator-mod-dicelimit")?.value, 10) || 0
+    };
+    const hasMods = Object.values(mods).some(v => v !== 0);
+
+    if (["item", "weapon", "armor", "shield"].includes(regType)) {
+        const costRaw = document.getElementById("creator-cost")?.value;
+        const cost = Math.max(0, parseInt(costRaw, 10) || 0);
+        const itemSlot = document.getElementById("creator-itemslot")?.value.trim() || "";
+        const additionalCritEffects = document.getElementById("creator-crit-effects")?.value.trim() || "";
+
+        const heavyVal = document.getElementById("creator-heavy-select")?.value || "";
+        const specialQualities = Array.from(document.querySelectorAll("#custom-creator-form .creator-sq-checkbox:checked")).map(cb => cb.value);
+        if (heavyVal) specialQualities.unshift(heavyVal);
+
+        const checkedTags = Array.from(document.querySelectorAll("#custom-creator-form .creator-tag-checkbox:checked")).map(cb => cb.value);
+
+        // Clean up any old sub-profiles if overwriting
+        if (isEditing && itemRegistry[key] && Array.isArray(itemRegistry[key].includes)) {
+            itemRegistry[key].includes.forEach(subK => delete itemRegistry[subK]);
+        }
+
+        const entry = {
+            name,
+            cost,
+            rarity,
+            description,
+            isCustom: true,
+            creatorKind: regType
+        };
+        if (itemSlot) entry.itemSlot = itemSlot;
+        if (specialQualities.length > 0) entry.specialQualities = specialQualities;
+        if (additionalCritEffects) entry.additionalCritEffects = additionalCritEffects;
+        if (hasMods) entry.mods = mods;
+
+        if (regType === "item") {
+            entry.type = document.getElementById("creator-item-category")?.value || "adventuring_gear";
+            const action = document.getElementById("creator-action")?.value.trim() || "";
+            const range = document.getElementById("creator-range")?.value.trim() || "";
+            if (action) entry.action = action;
+            if (range) entry.range = range;
+
+            const ammoType = document.getElementById("creator-ammo-type")?.value || "none";
+            if (ammoType === "arrow") entry.modTags = ["arrow", "ammo", "metal_weapon"];
+            else if (ammoType === "bolt") entry.modTags = ["bolt", "ammo", "metal_weapon"];
+            else if (ammoType === "bullet") entry.modTags = ["bullet", "ammo", "metal_weapon"];
+            else if (ammoType === "long_dart") entry.modTags = ["long_dart", "ammo", "wood_weapon"];
+            else if (ammoType === "powder") entry.modTags = ["powder"];
+        } else if (regType === "armor") {
+            entry.modTags = Array.from(new Set(["armor", ...checkedTags]));
+            entry.avoidanceBonus = Math.max(0, parseInt(document.getElementById("creator-armor-dr")?.value, 10) || 0);
+            entry.critCount = Math.max(1, parseInt(document.getElementById("creator-armor-cc")?.value, 10) || 2);
+            entry.donTime = document.getElementById("creator-armor-dontime")?.value.trim() || "1 Pulse";
+        } else if (regType === "weapon" || regType === "shield") {
+            if (regType === "weapon") {
+                entry.modTags = Array.from(new Set(["weapon", ...checkedTags]));
+            } else {
+                entry.modTags = Array.from(new Set(["shield", ...checkedTags]));
+                const avoidDice = Math.max(0, parseInt(document.getElementById("creator-shield-avoid")?.value, 10) || 0);
+                entry.avoidanceBonusText = `+${avoidDice}d`;
+            }
+
+            const profileCards = document.querySelectorAll("#creator-profiles-container .creator-profile-card");
+            const subProfileKeys = [];
+            const profileTagList = regType === "weapon"
+                ? entry.modTags
+                : ["weapon", ...checkedTags.map(t => t.replace("_shield", "_weapon"))];
+
+            profileCards.forEach((card, idx) => {
+                const pName = card.querySelector(".cp-name")?.value.trim() || (profileCards.length > 1 ? `Profile #${idx + 1}` : name);
+                const pSkill = card.querySelector(".cp-skill")?.value || (regType === "shield" ? "Shield Bash" : "Common Weapons");
+                const pAspect = card.querySelector(".cp-aspect")?.value || "DEX";
+                const pDamage = card.querySelector(".cp-damage")?.value || "bash";
+                const pFlat = parseInt(card.querySelector(".cp-flat")?.value, 10) || 0;
+                const pScale = card.querySelector(".cp-scale")?.value || "None";
+                const pRange = card.querySelector(".cp-range")?.value.trim() || "Engaged";
+                const pCrit = card.querySelector(".cp-crit")?.value.trim() || "";
+
+                let bonusText = "";
+                if (pScale === "None") {
+                    bonusText = pFlat >= 0 ? `+${pFlat}` : `${pFlat}`;
+                } else {
+                    bonusText = pFlat === 0 ? pScale : `${pFlat} + ${pScale}`;
+                }
+
+                const subKey = `${key}_profile_${idx}`;
+                subProfileKeys.push(subKey);
+                itemRegistry[subKey] = {
+                    name: pName,
+                    isCustomSubProfile: true,
+                    modTags: profileTagList,
+                    governingSkill: pSkill,
+                    governingAspect: pAspect,
+                    damageType: pDamage,
+                    bonusDamageText: bonusText,
+                    range: pRange
+                };
+                if (pCrit) itemRegistry[subKey].additionalCritEffects = pCrit;
+            });
+
+            if (regType === "weapon" && subProfileKeys.length === 1) {
+                const single = itemRegistry[subProfileKeys[0]];
+                Object.assign(entry, {
+                    governingSkill: single.governingSkill,
+                    governingAspect: single.governingAspect,
+                    damageType: single.damageType,
+                    bonusDamageText: single.bonusDamageText,
+                    range: single.range
+                });
+                if (single.additionalCritEffects && !entry.additionalCritEffects) {
+                    entry.additionalCritEffects = single.additionalCritEffects;
+                }
+                delete itemRegistry[subProfileKeys[0]];
+            } else if (subProfileKeys.length > 0) {
+                entry.includes = subProfileKeys;
+                entry.summary = description;
+            }
+        }
+
+        itemRegistry[key] = entry;
+    } else {
+        const checkedTags = Array.from(document.querySelectorAll("#custom-creator-form .creator-tag-checkbox:checked")).map(cb => cb.value);
+        const allowedTags = checkedTags.length > 0 ? checkedTags : ["any"];
+
+        if (regType === "material" && typeof materialRegistry !== "undefined") {
+            materialRegistry[key] = {
+                name, rarity, allowedTags, description, isCustom: true,
+                costMultiplier: parseFloat(document.getElementById("creator-multiplier")?.value) || 1,
+                bonus: document.getElementById("creator-bonus")?.value.trim() || "",
+                penalty: document.getElementById("creator-penalty")?.value.trim() || "",
+                ...(hasMods ? { mods } : {})
+            };
+        } else if (regType === "maker" && typeof makerRegistry !== "undefined") {
+            makerRegistry[key] = {
+                name, rarity, allowedTags, description, isCustom: true,
+                costMultiplier: parseFloat(document.getElementById("creator-multiplier")?.value) || 1,
+                bonus: document.getElementById("creator-bonus")?.value.trim() || "",
+                penalty: document.getElementById("creator-penalty")?.value.trim() || "",
+                ...(hasMods ? { mods } : {})
+            };
+        } else if (regType === "quality" && typeof qualityRegistry !== "undefined") {
+            qualityRegistry[key] = {
+                name, rarity, allowedTags, description, isCustom: true,
+                costMultiplier: parseFloat(document.getElementById("creator-multiplier")?.value) || 1,
+                bonus: document.getElementById("creator-bonus")?.value.trim() || "",
+                penalty: document.getElementById("creator-penalty")?.value.trim() || "",
+                ...(hasMods ? { mods } : {})
+            };
+        } else if (regType === "enchantment" && typeof enchantmentRegistry !== "undefined") {
+            enchantmentRegistry[key] = {
+                name, rarity, allowedTags, description, isCustom: true,
+                cost: Math.max(0, parseInt(document.getElementById("creator-cost")?.value, 10) || 0),
+                ...(hasMods ? { mods } : {})
+            };
+        } else if (regType === "special_quality" && typeof specialQualitiesRegistry !== "undefined") {
+            specialQualitiesRegistry[key] = {
+                name, allowedTags, description, isCustom: true,
+                ...(hasMods ? { mods } : {})
+            };
+        }
+    }
+
+    if (typeof generateBazaarTab === "function") generateBazaarTab();
+    if (typeof window.populateGearDropdowns === "function") window.populateGearDropdowns();
+    if (typeof window.populateWornEnchantmentDropdowns === "function") window.populateWornEnchantmentDropdowns();
+    if (typeof calculateSheet === "function") calculateSheet();
+
+    window.renderCustomItemCreatorForm(regType, null, "None");
+    const fb = document.getElementById("custom-creator-feedback");
+    if (fb) {
+        fb.textContent = `Saved "${name}"!`;
+        setTimeout(() => { if (document.body.contains(fb)) fb.textContent = ""; }, 2500);
+    }
+};
+
+window.deleteCustomRegistryEntry = function(regType, entryKey) {
+    if (!entryKey || entryKey === "None") return;
+    if (!confirm("Delete this custom entry?")) return;
+
+    if (["item", "weapon", "armor", "shield"].includes(regType) && typeof itemRegistry !== "undefined") {
+        const existing = itemRegistry[entryKey];
+        if (existing && Array.isArray(existing.includes)) {
+            existing.includes.forEach(subK => delete itemRegistry[subK]);
+        }
+        delete itemRegistry[entryKey];
+    } else if (regType === "material" && typeof materialRegistry !== "undefined") {
+        delete materialRegistry[entryKey];
+    } else if (regType === "maker" && typeof makerRegistry !== "undefined") {
+        delete makerRegistry[entryKey];
+    } else if (regType === "quality" && typeof qualityRegistry !== "undefined") {
+        delete qualityRegistry[entryKey];
+    } else if (regType === "enchantment" && typeof enchantmentRegistry !== "undefined") {
+        delete enchantmentRegistry[entryKey];
+    } else if (regType === "special_quality" && typeof specialQualitiesRegistry !== "undefined") {
+        delete specialQualitiesRegistry[entryKey];
+    }
+
+    if (typeof generateBazaarTab === "function") generateBazaarTab();
+    if (typeof window.populateGearDropdowns === "function") window.populateGearDropdowns();
+    if (typeof window.populateWornEnchantmentDropdowns === "function") window.populateWornEnchantmentDropdowns();
+    if (typeof calculateSheet === "function") calculateSheet();
+    window.renderCustomItemCreatorForm(regType, null, "None");
+};
 
 </script>
 <!-- Character Manager Modal -->
