@@ -1625,16 +1625,24 @@ body:is(.theme-aizenfestung, .theme-barrowlands, .theme-bel-agor, .theme-bel-ina
         color: var(--theme-accent) !important;
     }
 
-    & #party-manager-modal .party-panel-box {
+    & #party-manager-modal .party-panel-box,
+    & #party-manager-body div[style*="var(--bg-cream)"] {
         background-color: var(--theme-bg-card) !important;
         border-color: var(--theme-border) !important;
         color: var(--theme-text) !important;
         box-shadow: var(--theme-shadow-card) !important;
     }
 
-    & #party-manager-modal .party-invite-code {
+    & #party-manager-modal .party-invite-code,
+    & #party-manager-body code {
         background-color: var(--theme-bg-input) !important;
         border-color: var(--theme-border) !important;
+        color: var(--theme-accent) !important;
+    }
+
+    & #party-manager-body strong[style*="var(--primary-red)"],
+    & #party-manager-body div[style*="var(--primary-red)"],
+    & #party-manager-body div[style*="var(--accent-gold)"] {
         color: var(--theme-accent) !important;
     }
 
