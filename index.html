@@ -35437,50 +35437,6 @@ window.CSCSBridge = {
     </div>
 </div>
 
-<!-- Auth Gate Modal (Blocks access until signed in) -->
-<div id="auth-gate-overlay" class="modal-overlay" style="display: flex;">
-    <div class="char-modal" style="width: 420px; max-width: 95%;">
-        <div style="border-bottom: 2px solid var(--primary-red); padding-bottom: 10px; margin-bottom: 15px;">
-            <h3 style="margin: 0; color: var(--primary-red);">The Crystal Sphere — Sign In</h3>
-            <div class="hint" style="margin-top: 4px;">Sign in to access your profile, characters, and parties.</div>
-        </div>
-
-        <div class="auth-tab-row">
-            <button type="button" id="auth-tab-login" class="btn-sm active" onclick="window.switchAuthTab('login')" style="flex: 1; padding: 6px;">Sign In</button>
-            <button type="button" id="auth-tab-register" class="btn-sm" onclick="window.switchAuthTab('register')" style="flex: 1; padding: 6px;">Create Account</button>
-        </div>
-
-        <form id="auth-form" onsubmit="window.handleAuthSubmit(event)">
-            <div class="builder-group" id="auth-name-group" style="display: none;">
-                <label>Player Display Name</label>
-                <input type="text" id="auth-display-name" placeholder="How party members see you...">
-            </div>
-            <div class="builder-group">
-                <label>Email</label>
-                <input type="email" id="auth-email" required placeholder="you@example.com">
-            </div>
-            <div class="builder-group">
-                <label>Password</label>
-                <input type="password" id="auth-password" required minlength="6" placeholder="Minimum 6 characters">
-            </div>
-
-            <div id="auth-error-msg" style="display: none; color: var(--danger-red); font-size: 0.82rem; font-weight: bold; margin: 8px 0;"></div>
-            <div id="auth-info-msg" style="display: none; color: var(--success-green); font-size: 0.82rem; font-weight: bold; margin: 8px 0;"></div>
-
-            <button type="submit" id="auth-submit-btn" class="btn-sm btn-primary" style="width: 100%; padding: 9px; font-size: 0.92rem; margin-top: 4px;">Sign In</button>
-        </form>
-
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 10px;">
-            <button type="button" class="pnp-edit-btn" onclick="window.handlePasswordReset()" style="font-size: 0.78rem; text-transform: none;">Forgot password?</button>
-        </div>
-
-        <div style="border-top: 1px dashed var(--border-warm); margin: 14px 0;"></div>
-
-        <button type="button" class="btn-sm" onclick="window.handleGoogleSignIn()" style="width: 100%; padding: 8px; font-weight: bold;">
-            Continue with Google
-        </button>
-    </div>
-</div>
 
 <!-- Party Manager Modal -->
 <div id="party-manager-modal" class="modal-overlay" onclick="if (event.target === this) window.closePartyManager();">
