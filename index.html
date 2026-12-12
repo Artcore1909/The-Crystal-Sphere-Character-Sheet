@@ -1505,6 +1505,195 @@ body:is(.theme-aizenfestung, .theme-barrowlands, .theme-bel-agor, .theme-bel-ina
     & img[src$="WyrdencWhite.png"]  { content: var(--theme-icon-wyrd);  filter: var(--theme-icon-filter) !important; }
 }
 
+/* 8. Cloud Auth, Party Manager, Account Bar & LM Inspector */
+    & #auth-gate-overlay {
+        background: rgba(8, 10, 16, 0.52) !important;
+        backdrop-filter: blur(5px);
+        -webkit-backdrop-filter: blur(5px);
+    }
+
+    & #auth-gate-overlay .auth-card {
+        background-color: var(--theme-bg-base) !important;
+        border: 1.5px solid var(--theme-border) !important;
+        box-shadow: var(--theme-shadow-card), 0 22px 55px rgba(0, 0, 0, 0.55) !important;
+    }
+
+    & #auth-gate-overlay .auth-header {
+        border-bottom-color: var(--theme-border) !important;
+    }
+
+    & #auth-gate-overlay .auth-header h3 {
+        color: var(--theme-accent) !important;
+        text-shadow: var(--theme-header-shadow);
+    }
+
+    & #auth-gate-overlay .auth-subtitle,
+    & #auth-gate-overlay .auth-or-divider,
+    & #auth-gate-overlay .builder-group label {
+        color: var(--theme-text-muted) !important;
+    }
+
+    & #auth-gate-overlay .auth-or-divider::before,
+    & #auth-gate-overlay .auth-or-divider::after {
+        border-top-color: var(--theme-border) !important;
+    }
+
+    & #auth-gate-overlay .auth-tab-row {
+        background-color: var(--theme-bg-input) !important;
+        border-color: var(--theme-border) !important;
+    }
+
+    & #auth-gate-overlay .auth-tab-btn {
+        background: transparent !important;
+        border-color: transparent !important;
+        color: var(--theme-text-muted) !important;
+        box-shadow: none !important;
+    }
+
+    & #auth-gate-overlay .auth-tab-btn:hover {
+        background-color: var(--theme-bg-elevated) !important;
+        color: var(--theme-text) !important;
+    }
+
+    & #auth-gate-overlay .auth-tab-btn.active {
+        background-color: var(--theme-bg-hover) !important;
+        border-color: var(--theme-border) !important;
+        color: var(--theme-accent) !important;
+        box-shadow: var(--theme-shadow-btn) !important;
+    }
+
+    & #auth-gate-overlay .builder-group input {
+        background-color: var(--theme-bg-input) !important;
+        border-color: var(--theme-border) !important;
+        color: var(--theme-text) !important;
+    }
+
+    & #auth-gate-overlay .builder-group input:focus {
+        border-color: var(--theme-accent) !important;
+    }
+
+    & #auth-gate-overlay #auth-submit-btn {
+        background-color: var(--theme-bg-hover) !important;
+        border: 1.5px solid var(--theme-accent) !important;
+        color: var(--theme-accent) !important;
+        box-shadow: var(--theme-shadow-btn) !important;
+    }
+
+    & #auth-gate-overlay .auth-google-btn {
+        background-color: var(--theme-bg-card) !important;
+        border-color: var(--theme-border) !important;
+        color: var(--theme-text) !important;
+        box-shadow: var(--theme-shadow-btn) !important;
+    }
+
+    & #auth-gate-overlay .auth-google-btn:hover {
+        background-color: var(--theme-bg-hover) !important;
+        color: var(--theme-accent) !important;
+    }
+
+    & #auth-error-msg {
+        background-color: rgba(184, 44, 44, 0.14) !important;
+        border-left-color: #d9534f !important;
+        color: var(--theme-text) !important;
+    }
+
+    & #auth-info-msg {
+        background-color: rgba(27, 107, 85, 0.14) !important;
+        border-left-color: #38a169 !important;
+        color: var(--theme-text) !important;
+    }
+
+    & #cloud-account-bar {
+        background-color: var(--t-bg-card) !important;
+        border-color: var(--theme-border) !important;
+        color: var(--theme-text) !important;
+        box-shadow: var(--theme-shadow-card) !important;
+    }
+
+    & #cloud-sync-status {
+        color: var(--theme-text-muted) !important;
+    }
+
+    & #lm-inspect-banner {
+        background-color: var(--theme-bg-hover) !important;
+        border-color: var(--theme-accent) !important;
+        color: var(--theme-text) !important;
+        box-shadow: var(--theme-shadow-card) !important;
+    }
+
+    & #lm-inspect-label {
+        color: var(--theme-accent) !important;
+    }
+
+    & #party-manager-modal .party-panel-box {
+        background-color: var(--theme-bg-card) !important;
+        border-color: var(--theme-border) !important;
+        color: var(--theme-text) !important;
+        box-shadow: var(--theme-shadow-card) !important;
+    }
+
+    & #party-manager-modal .party-invite-code {
+        background-color: var(--theme-bg-input) !important;
+        border-color: var(--theme-border) !important;
+        color: var(--theme-accent) !important;
+    }
+
+    & .party-badge {
+        background-color: var(--theme-bg-elevated) !important;
+        border-color: var(--theme-border) !important;
+        color: var(--theme-text) !important;
+    }
+
+    & .party-badge.lm {
+        background-color: var(--theme-bg-hover) !important;
+        border-color: var(--theme-accent) !important;
+        color: var(--theme-accent) !important;
+    }
+
+    & .btn-sm:hover {
+        background-color: var(--t-bg-hover) !important;
+        border-color: var(--theme-accent) !important;
+        color: var(--theme-accent) !important;
+    }
+
+    & .btn-sm.btn-primary {
+        background-color: var(--t-bg-hover) !important;
+        border-color: var(--theme-accent) !important;
+        color: var(--theme-accent) !important;
+    }
+
+    & .btn-sm.btn-danger {
+        background-color: rgba(184, 44, 44, 0.16) !important;
+        border-color: #b82c2c !important;
+        color: var(--theme-text) !important;
+    }
+
+    & .btn-sm.btn-danger:hover {
+        background-color: rgba(184, 44, 44, 0.28) !important;
+    }
+
+    & #bazaar-party-status-banner {
+        background-color: var(--t-bg-elevated) !important;
+        border-color: var(--theme-border) !important;
+        color: var(--theme-text) !important;
+    }
+
+    & #bazaar-party-status-banner.is-lm {
+        background-color: var(--t-bg-hover) !important;
+        border-color: var(--theme-accent) !important;
+    }
+
+    & #bazaar-party-status-banner.is-lm strong {
+        color: var(--theme-accent) !important;
+    }
+
+    & .party-toast {
+        background-color: var(--theme-bg-elevated) !important;
+        border-color: var(--theme-accent) !important;
+        color: var(--theme-text) !important;
+        box-shadow: var(--theme-shadow-card) !important;
+    }
+
 html body.no-theme-bg {
     background-image: none !important;
 }
@@ -3620,244 +3809,7 @@ details[open] #skills-collapsed-summary {
             text-align: left !important;
             text-align-last: left !important;
         }
-/* =========================================================================
-           CLOUD AUTH, PARTY BAR & LM INSPECTION MODE
-           ========================================================================= */
-<style id="cloud-auth-party-styles">
-    body.auth-locked {
-        overflow: hidden;
-    }
-    body.auth-locked .container {
-        display: none !important;
-    }
-    body #auth-gate-overlay {
-        position: fixed !important;
-        inset: 0 !important;
-        width: 100vw !important;
-        height: 100vh !important;
-        z-index: 200000 !important;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        padding: 20px;
-        box-sizing: border-box;
-        background: rgba(8, 10, 16, 0.52) !important;
-        backdrop-filter: blur(5px);
-        -webkit-backdrop-filter: blur(5px);
-        visibility: visible !important;
-        pointer-events: auto !important;
-    }
-    body #auth-gate-overlay .auth-card {
-        width: 430px !important;
-        max-width: 94vw !important;
-        padding: 28px 30px !important;
-        border-radius: 12px !important;
-        background-color: var(--theme-bg-base, #fff) !important;
-        border: 1.5px solid var(--theme-border, var(--border-warm)) !important;
-        box-shadow: 0 22px 55px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.05) !important;
-        box-sizing: border-box;
-    }
-    body #auth-gate-overlay .auth-header {
-        text-align: center;
-        padding-bottom: 14px;
-        margin-bottom: 18px;
-        border-bottom: 1px solid var(--theme-border, var(--border-light));
-    }
-    body #auth-gate-overlay .auth-header h3 {
-        margin: 0 0 4px 0 !important;
-        font-size: 1.45rem !important;
-        letter-spacing: 0.4px;
-        color: var(--theme-accent, var(--primary-red)) !important;
-    }
-    body #auth-gate-overlay .auth-subtitle {
-        font-size: 0.82rem;
-        color: var(--theme-text-muted, var(--text-muted)) !important;
-        font-style: italic;
-    }
-    body #auth-gate-overlay .auth-tab-row {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 6px;
-        padding: 4px;
-        margin-bottom: 18px;
-        border-radius: 8px;
-        background-color: var(--theme-bg-input, var(--bg-cream-dark)) !important;
-        border: 1px solid var(--theme-border, var(--border-warm)) !important;
-    }
-    body #auth-gate-overlay .auth-tab-btn {
-        padding: 8px 10px !important;
-        border-radius: 6px !important;
-        border: 1px solid transparent !important;
-        background: transparent !important;
-        color: var(--theme-text-muted, var(--text-muted)) !important;
-        font-weight: 600 !important;
-        font-size: 0.85rem !important;
-        cursor: pointer;
-        box-shadow: none !important;
-        transition: all 0.15s ease;
-    }
-    body #auth-gate-overlay .auth-tab-btn.active {
-        background-color: var(--theme-bg-hover, var(--primary-red)) !important;
-        border-color: var(--theme-border, var(--primary-red)) !important;
-        color: var(--theme-accent, #fff) !important;
-        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25) !important;
-    }
-    body #auth-gate-overlay .builder-group {
-        margin-bottom: 14px !important;
-    }
-    body #auth-gate-overlay .builder-group label {
-        font-size: 0.72rem !important;
-        letter-spacing: 0.6px;
-        margin-bottom: 5px !important;
-        color: var(--theme-text-muted, var(--text-muted)) !important;
-    }
-    body #auth-gate-overlay .builder-group input {
-        height: 38px !important;
-        padding: 8px 12px !important;
-        font-size: 0.92rem !important;
-        border-radius: 6px !important;
-        background-color: var(--theme-bg-input, var(--bg-cream)) !important;
-        border: 1px solid var(--theme-border, var(--border-dark)) !important;
-        color: var(--theme-text, var(--text-dark)) !important;
-    }
-    body #auth-gate-overlay .builder-group input:focus {
-        outline: none;
-        border-color: var(--theme-accent, var(--accent-gold)) !important;
-        box-shadow: 0 0 0 2px color-mix(in srgb, var(--theme-accent, var(--accent-gold)) 25%, transparent);
-    }
-    body #auth-gate-overlay #auth-submit-btn {
-        width: 100%;
-        height: 40px;
-        font-size: 0.95rem !important;
-        font-weight: 700 !important;
-        border-radius: 6px !important;
-        cursor: pointer;
-        margin-top: 4px;
-        background-color: var(--theme-bg-hover, var(--primary-red)) !important;
-        border: 1.5px solid var(--theme-accent, var(--primary-red)) !important;
-        color: var(--theme-accent, #fff) !important;
-        transition: filter 0.15s ease;
-    }
-    body #auth-gate-overlay #auth-submit-btn:hover {
-        filter: brightness(1.12);
-    }
-    body #auth-gate-overlay .auth-aux-row {
-        display: flex;
-        justify-content: flex-end;
-        margin-top: 8px;
-    }
-    body #auth-gate-overlay .auth-or-divider {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        margin: 16px 0;
-        font-size: 0.72rem;
-        text-transform: uppercase;
-        letter-spacing: 1px;
-        color: var(--theme-text-muted, var(--text-muted)) !important;
-    }
-    body #auth-gate-overlay .auth-or-divider::before,
-    body #auth-gate-overlay .auth-or-divider::after {
-        content: "";
-        flex: 1;
-        border-top: 1px dashed var(--theme-border, var(--border-warm));
-    }
-    body #auth-gate-overlay .auth-google-btn {
-        width: 100%;
-        height: 40px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 10px;
-        border-radius: 6px !important;
-        font-size: 0.9rem !important;
-        font-weight: 600 !important;
-        cursor: pointer;
-        background-color: var(--theme-bg-card, var(--bg-cream)) !important;
-        border: 1px solid var(--theme-border, var(--border-dark)) !important;
-        color: var(--theme-text, var(--text-dark)) !important;
-    }
-    body #auth-gate-overlay .auth-google-btn:hover {
-        background-color: var(--theme-bg-hover, var(--border-light)) !important;
-    }
-    #cloud-account-bar {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 10px;
-        padding: 8px 12px;
-        margin: -8px 0 15px 0;
-        border: 1px solid var(--theme-border, var(--border-warm));
-        border-radius: 6px;
-        background-color: var(--theme-bg-card, var(--bg-cream));
-        color: var(--theme-text, var(--text-dark));
-        font-size: 0.82rem;
-    }
-    #lm-inspect-banner {
-        display: none;
-        justify-content: space-between;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 10px;
-        padding: 10px 14px;
-        margin-bottom: 15px;
-        border: 2px solid var(--theme-accent, var(--accent-gold));
-        border-radius: 6px;
-        background-color: var(--theme-bg-hover, #fdf3e1);
-        color: var(--theme-accent, #5c1d1d);
-        font-weight: bold;
-        position: sticky;
-        top: 8px;
-        z-index: 900;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
-    }
-    body.lm-inspecting-mode .tab-content input,
-    body.lm-inspecting-mode .tab-content select,
-    body.lm-inspecting-mode .tab-content textarea {
-        cursor: default !important;
-    }
-    body.lm-inspecting-mode .tab-content .pnp-edit-btn,
-    body.lm-inspecting-mode .tab-content .builder-actions,
-    body.lm-inspecting-mode .tab-content [onclick*="addPetSlot"],
-    body.lm-inspecting-mode .tab-content [onclick*="usePotion"],
-    body.lm-inspecting-mode .tab-content #toggle-custom-creator-btn,
-    body.lm-inspecting-mode .tab-content #bazaar-cart-bar,
-    body.lm-inspecting-mode .tab-content .bazaar-add-hint {
-        opacity: 0.4;
-        pointer-events: none !important;
-    }
-    .party-toast {
-        position: fixed;
-        bottom: 20px;
-        right: 20px;
-        z-index: 150000;
-        background: var(--theme-bg-elevated, var(--overlay-dark, #2c251e));
-        color: var(--theme-text, #f5f2eb);
-        border: 1px solid var(--theme-accent, var(--accent-gold, #7d3c1b));
-        border-radius: 6px;
-        padding: 10px 16px;
-        font-size: 0.85rem;
-        font-weight: bold;
-        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
-        transition: opacity 0.25s ease;
-    }
-    .party-badge {
-        display: inline-block;
-        padding: 2px 7px;
-        border-radius: 4px;
-        font-size: 0.72rem;
-        font-weight: bold;
-        background-color: var(--theme-bg-elevated, var(--success-bg));
-        color: var(--theme-accent, var(--success-green));
-        border: 1px solid var(--theme-border, var(--success-border));
-    }
-    .party-badge.lm {
-        background-color: var(--theme-bg-hover, #fdf3e1);
-        color: var(--theme-accent, #7d3c1b);
-        border: 1px solid var(--theme-accent, #d97706);
-    }
-</style>
+
 </head>
 <body class="auth-locked">
 
@@ -5476,6 +5428,284 @@ details[open] #skills-collapsed-summary {
                         .racial-neutral {
                             color: #a39580;
                         }
+
+/* =========================================================================
+   CLOUD AUTH, PARTY MANAGER & LM INSPECTOR (BASE / DEFAULT THEME)
+   ========================================================================= */
+body.auth-locked {
+    overflow: hidden;
+}
+body.auth-locked .container {
+    display: none !important;
+}
+#auth-gate-overlay {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    z-index: 200000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    box-sizing: border-box;
+    background: rgba(44, 37, 30, 0.65);
+    backdrop-filter: blur(5px);
+    -webkit-backdrop-filter: blur(5px);
+    visibility: visible !important;
+    pointer-events: auto !important;
+}
+#auth-gate-overlay .auth-card {
+    width: 430px;
+    max-width: 94vw;
+    padding: 28px 30px;
+    border-radius: 12px;
+    background-color: var(--bg-card);
+    border: 1.5px solid var(--border-warm);
+    box-shadow: 0 22px 55px rgba(0, 0, 0, 0.35);
+    box-sizing: border-box;
+}
+#auth-gate-overlay .auth-header {
+    text-align: center;
+    padding-bottom: 14px;
+    margin-bottom: 18px;
+    border-bottom: 1px solid var(--border-light);
+}
+#auth-gate-overlay .auth-header h3 {
+    margin: 0 0 4px 0;
+    font-size: 1.45rem;
+    letter-spacing: 0.4px;
+    color: var(--primary-red);
+}
+#auth-gate-overlay .auth-subtitle {
+    font-size: 0.82rem;
+    color: var(--text-muted);
+    font-style: italic;
+}
+#auth-gate-overlay .auth-tab-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    padding: 4px;
+    margin-bottom: 18px;
+    border-radius: 8px;
+    background-color: var(--bg-cream-dark);
+    border: 1px solid var(--border-warm);
+}
+#auth-gate-overlay .auth-tab-btn {
+    padding: 8px 10px;
+    border-radius: 6px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text-muted);
+    font-weight: 600;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+#auth-gate-overlay .auth-tab-btn:hover {
+    color: var(--text-dark);
+}
+#auth-gate-overlay .auth-tab-btn.active {
+    background-color: var(--primary-red);
+    border-color: var(--primary-red);
+    color: #fff;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+}
+#auth-gate-overlay .builder-group {
+    margin-bottom: 14px;
+}
+#auth-gate-overlay .builder-group label {
+    font-size: 0.72rem;
+    letter-spacing: 0.6px;
+    margin-bottom: 5px;
+    color: var(--text-muted);
+}
+#auth-gate-overlay .builder-group input {
+    height: 38px;
+    padding: 8px 12px;
+    font-size: 0.92rem;
+    border-radius: 6px;
+    background-color: var(--bg-cream);
+    border: 1px solid var(--border-dark);
+    color: var(--text-dark);
+}
+#auth-gate-overlay .builder-group input:focus {
+    outline: none;
+    border-color: var(--accent-gold);
+    box-shadow: 0 0 0 2px rgba(125, 60, 27, 0.18);
+}
+#auth-gate-overlay #auth-submit-btn {
+    width: 100%;
+    height: 40px;
+    font-size: 0.95rem;
+    font-weight: 700;
+    border-radius: 6px;
+    cursor: pointer;
+    margin-top: 4px;
+    background-color: var(--primary-red);
+    border: 1.5px solid var(--primary-red);
+    color: #fff;
+    transition: filter 0.15s ease;
+}
+#auth-gate-overlay #auth-submit-btn:hover {
+    filter: brightness(1.12);
+}
+#auth-gate-overlay .auth-aux-row {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 8px;
+}
+#auth-gate-overlay .auth-or-divider {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 16px 0;
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--text-muted);
+}
+#auth-gate-overlay .auth-or-divider::before,
+#auth-gate-overlay .auth-or-divider::after {
+    content: "";
+    flex: 1;
+    border-top: 1px dashed var(--border-warm);
+}
+#auth-gate-overlay .auth-google-btn {
+    width: 100%;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    border-radius: 6px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    background-color: var(--bg-cream);
+    border: 1px solid var(--border-dark);
+    color: var(--text-dark);
+}
+#auth-gate-overlay .auth-google-btn:hover {
+    background-color: var(--border-light);
+}
+#cloud-account-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 8px 12px;
+    margin: -8px 0 15px 0;
+    border: 1px solid var(--border-warm);
+    border-radius: 6px;
+    background-color: var(--bg-cream);
+    color: var(--text-dark);
+    font-size: 0.82rem;
+}
+#cloud-sync-status {
+    font-size: 0.74rem;
+    color: var(--text-muted);
+    font-style: italic;
+}
+#lm-inspect-banner {
+    display: none;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 10px 14px;
+    margin-bottom: 15px;
+    border: 2px solid var(--accent-gold);
+    border-radius: 6px;
+    background-color: #fdf3e1;
+    color: #5c1d1d;
+    font-weight: bold;
+    position: sticky;
+    top: 8px;
+    z-index: 900;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+body.lm-inspecting-mode .tab-content input,
+body.lm-inspecting-mode .tab-content select,
+body.lm-inspecting-mode .tab-content textarea {
+    cursor: default !important;
+}
+body.lm-inspecting-mode .tab-content .pnp-edit-btn,
+body.lm-inspecting-mode .tab-content .builder-actions,
+body.lm-inspecting-mode .tab-content [onclick*="addPetSlot"],
+body.lm-inspecting-mode .tab-content [onclick*="usePotion"],
+body.lm-inspecting-mode .tab-content #toggle-custom-creator-btn,
+body.lm-inspecting-mode .tab-content #bazaar-cart-bar,
+body.lm-inspecting-mode .tab-content .bazaar-add-hint {
+    opacity: 0.4;
+    pointer-events: none !important;
+}
+#party-manager-modal .party-panel-box {
+    border: 1px solid var(--border-warm);
+    border-radius: 6px;
+    padding: 12px;
+    background-color: var(--bg-cream);
+}
+#party-manager-modal .party-invite-code {
+    font-weight: bold;
+    font-size: 0.88rem;
+    padding: 1px 6px;
+    border: 1px solid var(--border-dark);
+    border-radius: 3px;
+    background-color: #fff;
+}
+.party-badge {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 4px;
+    font-size: 0.72rem;
+    font-weight: bold;
+    background-color: var(--success-bg);
+    color: var(--success-green);
+    border: 1px solid var(--success-border);
+}
+.party-badge.lm {
+    background-color: #fdf3e1;
+    color: #7d3c1b;
+    border-color: #d97706;
+}
+#bazaar-party-status-banner {
+    padding: 8px 10px;
+    margin-bottom: 10px;
+    border-radius: 4px;
+    font-size: 0.8rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    border: 1px dashed var(--border-dark);
+    background-color: var(--bg-cream);
+    color: var(--text-muted);
+}
+#bazaar-party-status-banner.is-lm {
+    background-color: #fdf3e1;
+    color: #5c1d1d;
+    border-color: #d97706;
+}
+.party-toast {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    z-index: 150000;
+    background-color: var(--overlay-dark);
+    color: #f5f2eb;
+    border: 1px solid var(--accent-gold);
+    border-radius: 6px;
+    padding: 10px 16px;
+    font-size: 0.85rem;
+    font-weight: bold;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+    transition: opacity 0.25s ease;
+}
+
                     </style>
                     <table class="game-data racial-table">
                         <thead>
