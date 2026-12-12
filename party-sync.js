@@ -880,12 +880,12 @@ function renderPartyManagerModal() {
             : `<em>No character linked to this party yet.</em>`;
 
         activePartyDetailsHtml = `
-            <div style="border: 1px solid var(--border-warm); border-radius: 6px; padding: 12px; margin-bottom: 16px; background: var(--bg-cream);">
+            <div class="party-panel-box" style="margin-bottom: 16px;">
                 <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; border-bottom: 1px dashed var(--border-warm); padding-bottom: 8px; margin-bottom: 10px;">
                     <div>
                         <strong style="font-size: 1rem; color: var(--primary-red);">${escapeHtml(activeParty.name)}</strong>
                         <div style="font-size: 0.78rem; margin-top: 2px;">
-                            Invite Code: <code style="font-weight: bold; font-size: 0.88rem; padding: 1px 6px; border: 1px solid var(--border-dark); border-radius: 3px;">${escapeHtml(activeParty.inviteCode)}</code>
+                            Invite Code: <code class="party-invite-code">${escapeHtml(activeParty.inviteCode)}</code>
                             <button type="button" class="btn-sm" onclick="navigator.clipboard?.writeText('${escapeHtml(activeParty.inviteCode)}'); window.showPartyCopyToast();" style="margin-left: 4px; padding: 2px 6px;">Copy</button>
                             ${isLM ? `<button type="button" class="btn-sm" onclick="window.regeneratePartyCode()" style="margin-left: 4px; padding: 2px 6px;">New Code</button>` : ""}
                         </div>
@@ -918,7 +918,7 @@ function renderPartyManagerModal() {
         ${activePartyDetailsHtml}
 
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
-            <div style="border: 1px solid var(--border-warm); border-radius: 6px; padding: 12px;">
+            <div class="party-panel-box">
                 <div style="font-weight: bold; color: var(--primary-red); font-size: 0.88rem; margin-bottom: 8px;">Create New Party</div>
                 <div class="builder-group" style="margin-bottom: 8px;">
                     <label>Party Name</label>
@@ -928,7 +928,7 @@ function renderPartyManagerModal() {
                 <div class="hint" style="margin-top: 6px;">Once friends join, you can also designate any member as Lore Master.</div>
             </div>
 
-            <div style="border: 1px solid var(--border-warm); border-radius: 6px; padding: 12px;">
+            <div class="party-panel-box">
                 <div style="font-weight: bold; color: var(--primary-red); font-size: 0.88rem; margin-bottom: 8px;">Join Existing Party</div>
                 <div class="builder-group" style="margin-bottom: 8px;">
                     <label>Invite Code</label>
@@ -1358,7 +1358,6 @@ function renderBazaarLMStatusBanner() {
     if (!banner) {
         banner = document.createElement("div");
         banner.id = "bazaar-party-status-banner";
-        banner.style.cssText = "padding: 8px 10px; margin-bottom: 10px; border-radius: 4px; font-size: 0.8rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; border: 1px dashed var(--border-dark);";
         const firstChild = panel.firstElementChild;
         if (firstChild && firstChild.nextSibling) {
             panel.insertBefore(banner, firstChild.nextSibling);
@@ -1370,20 +1369,19 @@ function renderBazaarLMStatusBanner() {
     const party = getActiveParty();
     if (!party) {
         banner.style.display = "none";
+        banner.className = "";
         return;
     }
 
     banner.style.display = "flex";
     if (window.isUserPartyLoreMaster()) {
-        banner.style.background = "var(--theme-bg-hover, #fdf3e1)";
-        banner.style.color = "var(--theme-accent, #5c1d1d)";
+        banner.className = "is-lm";
         banner.innerHTML = `
             <span><strong>Lore Master Mode (${escapeHtml(party.name)}):</strong> Saving or deleting here pushes automatically to all party members.</span>
             <button type="button" class="btn-sm" onclick="window.pushAllLocalCustomItemsToParty()">Push Existing Local Items</button>
         `;
     } else {
-        banner.style.background = "var(--theme-bg-card, var(--bg-cream))";
-        banner.style.color = "var(--theme-text-muted, var(--text-muted))";
+        banner.className = "";
         banner.innerHTML = `
             <span><strong>Party (${escapeHtml(party.name)}):</strong> Lore Master custom items sync automatically. Items you create here stay local to your sheet.</span>
         `;
