@@ -59,6 +59,13 @@ const db = getFirestore(app);
         if (idx > 0) el.remove();
         else if (el.parentElement !== document.body) document.body.appendChild(el);
     });
+
+    const chatDocks = Array.from(document.querySelectorAll("#party-chat-dock"));
+    chatDocks.forEach((el, idx) => {
+        if (idx > 0) el.remove();
+        else if (el.parentElement !== document.body) document.body.appendChild(el);
+    });
+    
 })();
 
 // Wait until CSCS96's window.onload has finished initializing DOM & registries
