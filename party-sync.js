@@ -117,6 +117,8 @@ window.switchAuthTab = function (mode) {
     if (nameGroup) nameGroup.style.display = isReg ? "flex" : "none";
     const nameInput = document.getElementById("auth-display-name");
     if (nameInput) nameInput.required = isReg;
+    const pwInput = document.getElementById("auth-password");
+    if (pwInput) pwInput.autocomplete = isReg ? "new-password" : "current-password";
     const submitBtn = document.getElementById("auth-submit-btn");
     if (submitBtn) submitBtn.textContent = isReg ? "Create Account" : "Sign In";
     setAuthMessage("", "");
