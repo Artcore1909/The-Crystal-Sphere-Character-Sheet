@@ -794,13 +794,18 @@ function selectActiveParty(partyId) {
 
     customItemsInitialLoad = true;
     unsubCustomItems = onSnapshot(collection(db, "parties", activePartyId, "customItems"), (snapshot) => {
-        const newlyAddedNames = [];
+        const newlyAddedItems = [];
+        const newlyAddedTrees = [];
         const nextMap = new Map();
         snapshot.docs.forEach(d => {
             const val = d.data();
             nextMap.set(d.id, val);
             if (!customItemsInitialLoad && !partyCustomItemsMap.has(d.id) && !window.isUserPartyLoreMaster()) {
-                newlyAddedNames.push(val.entry?.name || d.id);
+                if (val.registryType === "skill_tree") {
+                    newlyAddedTrees.push(val.entry?.name || d.id);
+                } else {
+                    newlyAddedItems.push(val.entry?.name || d.id);
+                }
             }
         });
 
@@ -810,8 +815,11 @@ function selectActiveParty(partyId) {
         window.applyPartyCustomItemsToRegistries();
         refreshBazaarAndGearUI();
 
-        if (newlyAddedNames.length > 0) {
-            showToast(`Lore Master pushed Bazaar item: ${newlyAddedNames.join(", ")}`);
+        if (newlyAddedItems.length > 0) {
+            showToast(`Lore Master pushed Bazaar item: ${newlyAddedItems.join(", ")}`);
+        }
+        if (newlyAddedTrees.length > 0) {
+            showToast(`Lore Master pushed Skill Tree: ${newlyAddedTrees.join(", ")}`);
         }
     });
 
@@ -1244,9 +1252,29 @@ window.applyPartyCustomItemsToRegistries = function () {
         });
     });
 
+    const treeReg = window.customSkillTreesRegistry || regs.custom_skill_tree;
+    if (treeReg) {
+        Object.keys(treeReg).forEach(k => {
+            if (treeReg[k]?.isPartyCustom) delete treeReg[k];
+        });
+    }
+
     partyCustomItemsMap.forEach((docData, key) => {
+        if (!docData.entry) return;
+
+        if (docData.registryType === "skill_tree") {
+            if (treeReg) {
+                treeReg[key] = {
+                    ...cloneClean(docData.entry),
+                    isCustom: true,
+                    isPartyCustom: true
+                };
+            }
+            return;
+        }
+
         const targetReg = regs[docData.registryType];
-        if (!targetReg || !docData.entry) return;
+        if (!targetReg) return;
 
         if (docData.subProfiles && regs.item) {
             Object.entries(docData.subProfiles).forEach(([subKey, subObj]) => {
@@ -1264,12 +1292,17 @@ window.applyPartyCustomItemsToRegistries = function () {
             isPartyCustom: true
         };
     });
+
+    if (typeof window.rebuildCustomSkillTreesInRegistries === "function") {
+        window.rebuildCustomSkillTreesInRegistries({ skipSheetRecalc: true });
+    }
 };
 
 function refreshBazaarAndGearUI() {
     if (typeof window.generateBazaarTab === "function") window.generateBazaarTab();
     if (typeof window.populateGearDropdowns === "function") window.populateGearDropdowns();
     if (typeof window.populateWornEnchantmentDropdowns === "function") window.populateWornEnchantmentDropdowns();
+    if (typeof window.generateSkillCodex === "function") window.generateSkillCodex();
     if (typeof window.calculateSheet === "function") window.calculateSheet();
 }
 
@@ -1324,7 +1357,7 @@ window.pushAllLocalCustomItemsToParty = async function () {
     let pushedCount = 0;
 
     for (const [regType, reg] of Object.entries(regs)) {
-        if (!reg) continue;
+        if (!reg || regType === "custom_skill_tree") continue;
         for (const [key, entry] of Object.entries(reg)) {
             if (!entry || entry.isCustomSubProfile) continue;
             const isCreatorItem = (regType === "item")
@@ -1358,6 +1391,103 @@ window.pushAllLocalCustomItemsToParty = async function () {
     showToast(pushedCount > 0 ? `Pushed ${pushedCount} custom item(s) to ${party.name}!` : "No custom Bazaar items found to push.");
 };
 
+window.onCustomSkillTreeSaved = async function (treeId) {
+    const party = getActiveParty();
+    if (!party || !window.isUserPartyLoreMaster()) return;
+
+    const tree = window.customSkillTreesRegistry?.[treeId];
+    if (!tree) return;
+
+    tree.isPartyCustom = true;
+    await setDoc(doc(db, "parties", party.id, "customItems", treeId), {
+        key: treeId,
+        registryType: "skill_tree",
+        creatorKind: tree.kind || "common",
+        entry: cloneClean(tree),
+        pushedByUid: currentUser.uid,
+        pushedByName: currentProfile?.displayName || "Lore Master",
+        updatedAt: serverTimestamp()
+    });
+
+    showToast(`Pushed skill tree "${tree.name}" to ${party.name}!`);
+};
+
+window.onCustomSkillTreeDeleted = async function (treeId) {
+    const party = getActiveParty();
+    if (!party || !window.isUserPartyLoreMaster()) return;
+    if (!partyCustomItemsMap.has(treeId)) return;
+
+    await deleteDoc(doc(db, "parties", party.id, "customItems", treeId));
+    showToast("Removed custom skill tree from party.");
+};
+
+window.pushAllLocalCustomSkillTreesToParty = async function () {
+    const party = getActiveParty();
+    if (!party || !window.isUserPartyLoreMaster()) return;
+
+    const treeReg = window.customSkillTreesRegistry || {};
+    let pushedCount = 0;
+
+    for (const [treeId, tree] of Object.entries(treeReg)) {
+        if (!tree || !tree.name) continue;
+        tree.isPartyCustom = true;
+        await setDoc(doc(db, "parties", party.id, "customItems", treeId), {
+            key: treeId,
+            registryType: "skill_tree",
+            creatorKind: tree.kind || "common",
+            entry: cloneClean(tree),
+            pushedByUid: currentUser.uid,
+            pushedByName: currentProfile?.displayName || "Lore Master",
+            updatedAt: serverTimestamp()
+        });
+        pushedCount++;
+    }
+
+    showToast(pushedCount > 0 ? `Pushed ${pushedCount} custom skill tree(s) to ${party.name}!` : "No custom skill trees found to push.");
+};
+
+function renderSkillTreeLMStatusBanner() {
+    const panel = document.getElementById("custom-skill-tree-creator-panel");
+    if (!panel) return;
+
+    let banner = document.getElementById("skill-tree-party-status-banner");
+    if (!banner) {
+        banner = document.createElement("div");
+        banner.id = "skill-tree-party-status-banner";
+        banner.style.cssText = "padding: 8px 10px; margin-bottom: 10px; border-radius: 4px; font-size: 0.8rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; border: 1px dashed var(--border-dark); background-color: var(--bg-cream); color: var(--text-muted);";
+        const firstChild = panel.firstElementChild;
+        if (firstChild && firstChild.nextSibling) {
+            panel.insertBefore(banner, firstChild.nextSibling);
+        } else {
+            panel.appendChild(banner);
+        }
+    }
+
+    const party = getActiveParty();
+    if (!party) {
+        banner.style.display = "none";
+        return;
+    }
+
+    banner.style.display = "flex";
+    if (window.isUserPartyLoreMaster()) {
+        banner.style.backgroundColor = "#fdf3e1";
+        banner.style.color = "#5c1d1d";
+        banner.style.borderColor = "#d97706";
+        banner.innerHTML = `
+            <span>Skill trees you create push automatically to all party members.</span>
+            <button type="button" class="btn-sm" onclick="window.pushAllLocalCustomSkillTreesToParty()">Push Existing Local Trees</button>
+        `;
+    } else {
+        banner.style.backgroundColor = "var(--bg-cream)";
+        banner.style.color = "var(--text-muted)";
+        banner.style.borderColor = "var(--border-dark)";
+        banner.innerHTML = `
+            <span>Skill trees you create here stay local to your sheet.</span>
+        `;
+    }
+}
+
 function renderBazaarLMStatusBanner() {
     const panel = document.getElementById("custom-item-creator-panel");
     if (!panel) return;
@@ -1378,6 +1508,7 @@ function renderBazaarLMStatusBanner() {
     if (!party) {
         banner.style.display = "none";
         banner.className = "";
+        renderSkillTreeLMStatusBanner();
         return;
     }
 
@@ -1394,6 +1525,7 @@ function renderBazaarLMStatusBanner() {
             <span>Items you create here stay local to your sheet.</span>
         `;
     }
+    renderSkillTreeLMStatusBanner();
 }
 
 // =========================================================================
