@@ -3620,10 +3620,108 @@ details[open] #skills-collapsed-summary {
             text-align: left !important;
             text-align-last: left !important;
         }
-    </style>
+/* =========================================================================
+           CLOUD AUTH, PARTY BAR & LM INSPECTION MODE
+           ========================================================================= */
+        body.auth-locked .container {
+            visibility: hidden;
+            pointer-events: none;
+        }
+        #auth-gate-overlay {
+            z-index: 200000;
+            background: rgba(24, 20, 16, 0.94);
+        }
+        #cloud-account-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            padding: 8px 12px;
+            margin: -8px 0 15px 0;
+            border: 1px solid var(--border-warm);
+            border-radius: 6px;
+            background: var(--bg-cream);
+            font-size: 0.82rem;
+        }
+        #lm-inspect-banner {
+            display: none;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            padding: 10px 14px;
+            margin-bottom: 15px;
+            border: 2px solid var(--accent-gold);
+            border-radius: 6px;
+            background: #fdf3e1;
+            color: #5c1d1d;
+            font-weight: bold;
+            position: sticky;
+            top: 8px;
+            z-index: 900;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+        body.lm-inspecting-mode .tab-content input,
+        body.lm-inspecting-mode .tab-content select,
+        body.lm-inspecting-mode .tab-content textarea {
+            cursor: default !important;
+        }
+        body.lm-inspecting-mode .tab-content .pnp-edit-btn,
+        body.lm-inspecting-mode .tab-content .builder-actions,
+        body.lm-inspecting-mode .tab-content [onclick*="addPetSlot"],
+        body.lm-inspecting-mode .tab-content [onclick*="usePotion"],
+        body.lm-inspecting-mode .tab-content #toggle-custom-creator-btn,
+        body.lm-inspecting-mode .tab-content #bazaar-cart-bar,
+        body.lm-inspecting-mode .tab-content .bazaar-add-hint {
+            opacity: 0.4;
+            pointer-events: none !important;
+        }
+        .party-toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 150000;
+            background: var(--overlay-dark, #2c251e);
+            color: #f5f2eb;
+            border: 1px solid var(--accent-gold, #7d3c1b);
+            border-radius: 6px;
+            padding: 10px 16px;
+            font-size: 0.85rem;
+            font-weight: bold;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+            transition: opacity 0.25s ease;
+        }
+        .auth-tab-row {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 14px;
+            border-bottom: 1px solid var(--border-warm);
+            padding-bottom: 8px;
+        }
+        .auth-tab-row button.active {
+            background: var(--primary-red);
+            color: #fff;
+            border-color: var(--primary-red);
+        }
+        .party-badge {
+            display: inline-block;
+            padding: 2px 7px;
+            border-radius: 4px;
+            font-size: 0.72rem;
+            font-weight: bold;
+            background: var(--success-bg);
+            color: var(--success-green);
+            border: 1px solid var(--success-border);
+        }
+        .party-badge.lm {
+            background: #fdf3e1;
+            color: #7d3c1b;
+            border-color: #d97706;
+        }
     </style>
 </head>
-<body>
+<body class="auth-locked">
 <div class="container">
 <div style="position: relative;">
     <!-- Top-Right Settings Gear Icon & Dropdown Menu -->
@@ -3716,7 +3814,30 @@ details[open] #skills-collapsed-summary {
 
     <h1>The Crystal Sphere Character Sheet</h1>
 </div>
-    
+
+<!-- Account & Party Bar -->
+<div id="cloud-account-bar">
+    <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+        <span><strong>Profile:</strong> <span id="cloud-user-display">Loading...</span></span>
+        <button type="button" class="btn-sm" onclick="window.promptEditDisplayName()" style="padding: 2px 7px; font-size: 0.72rem;">Edit Name</button>
+        <span style="opacity: 0.4;">|</span>
+        <span><strong>Party:</strong> <span id="cloud-party-display">None</span></span>
+        <span id="cloud-sync-status" style="font-size: 0.74rem; color: var(--text-muted); font-style: italic;"></span>
+    </div>
+    <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+        <button type="button" class="btn-sm btn-primary" onclick="window.openPartyManager()" style="padding: 4px 10px;">Parties</button>
+        <button type="button" class="btn-sm" onclick="openCharacterManager()" style="padding: 4px 10px;">Characters</button>
+        <button type="button" class="btn-sm" id="cloud-sync-now-btn" onclick="window.syncActiveSheetNow()" style="padding: 4px 10px; display: none;">Sync Now</button>
+        <button type="button" class="btn-sm btn-danger" onclick="window.signOutUser()" style="padding: 4px 10px;">Sign Out</button>
+    </div>
+</div>
+
+<!-- Lore Master Player Sheet Inspection Banner -->
+<div id="lm-inspect-banner">
+    <span id="lm-inspect-label">Inspecting Player Sheet (Read-Only)</span>
+    <button type="button" class="btn-sm btn-primary" onclick="window.exitInspectPlayerSheet()" style="padding: 5px 12px;">← Return to My Sheet</button>
+</div>    
+
 <!-- Tab Navigation Buttons --> 
 <div class="tab-navigation"> 
   <button class="tab-btn" draggable="true" onclick="switchTab('tab-sheet', event)">Combat</button> 
@@ -9494,7 +9615,7 @@ const itemRegistry = {
         itemSlot: "Tool",
         cost: 12,
         rarity: 1,
-        description: ""
+        description: "Allows leverage based sunder attacks. Situationally precludes Disadvantage or provides Advantage."
     },
     "ten_foot_pole": {
         name: "10-Foot Pole",
@@ -19030,8 +19151,12 @@ const vitRegenList = [];
     refreshCustomSkillRows();
     if (typeof updateExtraTrainingDicePools === "function") updateExtraTrainingDicePools();
 
-    // Skills Overview Badges
+// Skills Overview Badges
     window.updateSkillsOverviewBadges(wornItems);
+
+    if (typeof window.onSheetChanged === "function") {
+        window.onSheetChanged();
+    }
 
 } // Closes calculateSheet
 
@@ -26816,7 +26941,7 @@ function saveCharactersToStorage(chars) {
     }
 }
 
-function exportCharacterData() {
+function exportCharacterData(includePartyCustom = false) {
 
     // 1. Snapshot the calculator DOM state into memory before saving
     if (typeof saveCalculatorStateToMemory === "function") {
@@ -26881,7 +27006,7 @@ inputIds.forEach(id => {
 
     // Gather Custom Equipment Registry Entries
     Object.keys(itemRegistry).forEach(k => {
-        if (k.startsWith("custom_")) {
+        if (k.startsWith("custom_") && (includePartyCustom || !itemRegistry[k]?.isPartyCustom)) {
             data.customItems[k] = itemRegistry[k];
         }
     });
@@ -26896,7 +27021,7 @@ inputIds.forEach(id => {
     const collectCustomReg = (reg, target) => {
         if (typeof reg !== "undefined") {
             Object.entries(reg).forEach(([k, v]) => {
-                if (v && v.isCustom) target[k] = v;
+                if (v && v.isCustom && (includePartyCustom || !v.isPartyCustom)) target[k] = v;
             });
         }
     };
@@ -26909,7 +27034,7 @@ inputIds.forEach(id => {
     return data;
 }
 
-function importCharacterData(data) {
+function importCharacterData(data, options = {}) {
     if (!data) return;
 
     if (data.tabNavigationHtml) {
@@ -26956,6 +27081,9 @@ if (typeof toggleBarkskinSurge === "function") toggleBarkskinSurge();
     restoreCustomReg(qualityRegistry, data.customRegistries?.qualities);
     restoreCustomReg(enchantmentRegistry, data.customRegistries?.enchantments);
     restoreCustomReg(specialQualitiesRegistry, data.customRegistries?.specialQualities);
+if (typeof window.applyPartyCustomItemsToRegistries === "function") {
+        window.applyPartyCustomItemsToRegistries();
+    }
 
     // 2. Restore State
     if (data.state) {
@@ -27124,8 +27252,10 @@ if (data.checkboxes) {
         }
     }
 
-    closeCharacterManager();
-    alert("Character loaded successfully!");
+    if (!options.silent) {
+        closeCharacterManager();
+        alert("Character loaded successfully!");
+    }
 }
 
 function openCharacterManager() {
@@ -27256,7 +27386,7 @@ function downloadJSON(filename, objData) {
 
 function exportCurrentJSON() {
     const name = document.getElementById("save-char-name").value.trim() || "character";
-    downloadJSON(name, exportCharacterData());
+    downloadJSON(name, exportCharacterData(true));
 }
 
 function exportSavedJSON(id) {
@@ -34445,22 +34575,25 @@ window.refreshCreatorExistingDropdown = function(regType, selectedKey = "None") 
     if (!group || !sel) return;
 
     const entries = [];
+    const allowPartyCustom = typeof window.isUserPartyLoreMaster === "function" && window.isUserPartyLoreMaster();
+    const canEditCustom = (v) => v && (!v.isPartyCustom || allowPartyCustom);
+
     if (["item", "weapon", "armor", "shield"].includes(regType) && typeof itemRegistry !== "undefined") {
         Object.entries(itemRegistry).forEach(([k, v]) => {
-            if (!k.startsWith("custom_entry_") || !v || v.isCustomSubProfile) return;
+            if (!k.startsWith("custom_entry_") || !canEditCustom(v) || v.isCustomSubProfile) return;
             const kind = v.creatorKind || (v.modTags?.includes("weapon") ? "weapon" : (v.modTags?.includes("shield") ? "shield" : (v.modTags?.includes("armor") ? "armor" : "item")));
             if (kind === regType) entries.push({ key: k, name: v.name });
         });
     } else if (regType === "material" && typeof materialRegistry !== "undefined") {
-        Object.entries(materialRegistry).forEach(([k, v]) => { if (v?.isCustom) entries.push({ key: k, name: v.name }); });
+        Object.entries(materialRegistry).forEach(([k, v]) => { if (v?.isCustom && canEditCustom(v)) entries.push({ key: k, name: v.name }); });
     } else if (regType === "maker" && typeof makerRegistry !== "undefined") {
-        Object.entries(makerRegistry).forEach(([k, v]) => { if (v?.isCustom) entries.push({ key: k, name: v.name }); });
+        Object.entries(makerRegistry).forEach(([k, v]) => { if (v?.isCustom && canEditCustom(v)) entries.push({ key: k, name: v.name }); });
     } else if (regType === "quality" && typeof qualityRegistry !== "undefined") {
-        Object.entries(qualityRegistry).forEach(([k, v]) => { if (v?.isCustom) entries.push({ key: k, name: v.name }); });
+        Object.entries(qualityRegistry).forEach(([k, v]) => { if (v?.isCustom && canEditCustom(v)) entries.push({ key: k, name: v.name }); });
     } else if (regType === "enchantment" && typeof enchantmentRegistry !== "undefined") {
-        Object.entries(enchantmentRegistry).forEach(([k, v]) => { if (v?.isCustom) entries.push({ key: k, name: v.name }); });
+        Object.entries(enchantmentRegistry).forEach(([k, v]) => { if (v?.isCustom && canEditCustom(v)) entries.push({ key: k, name: v.name }); });
     } else if (regType === "special_quality" && typeof specialQualitiesRegistry !== "undefined") {
-        Object.entries(specialQualitiesRegistry).forEach(([k, v]) => { if (v?.isCustom) entries.push({ key: k, name: v.name }); });
+        Object.entries(specialQualitiesRegistry).forEach(([k, v]) => { if (v?.isCustom && canEditCustom(v)) entries.push({ key: k, name: v.name }); });
     }
 
     if (entries.length === 0) {
@@ -35013,6 +35146,10 @@ window.saveCustomRegistryEntry = function(regType, editingKey = "None") {
         }
     }
 
+if (typeof window.onCustomRegistryEntrySaved === "function") {
+        window.onCustomRegistryEntrySaved(regType, key);
+    }
+
     if (typeof generateBazaarTab === "function") generateBazaarTab();
     if (typeof window.populateGearDropdowns === "function") window.populateGearDropdowns();
     if (typeof window.populateWornEnchantmentDropdowns === "function") window.populateWornEnchantmentDropdowns();
@@ -35048,11 +35185,27 @@ window.deleteCustomRegistryEntry = function(regType, entryKey) {
         delete specialQualitiesRegistry[entryKey];
     }
 
+if (typeof window.onCustomRegistryEntryDeleted === "function") {
+        window.onCustomRegistryEntryDeleted(regType, entryKey);
+    }
+
     if (typeof generateBazaarTab === "function") generateBazaarTab();
     if (typeof window.populateGearDropdowns === "function") window.populateGearDropdowns();
     if (typeof window.populateWornEnchantmentDropdowns === "function") window.populateWornEnchantmentDropdowns();
     if (typeof calculateSheet === "function") calculateSheet();
     window.renderCustomItemCreatorForm(regType, null, "None");
+};
+
+window.CSCSBridge = {
+    getState: () => characterChoicesState,
+    registries: {
+        item: itemRegistry,
+        material: materialRegistry,
+        maker: makerRegistry,
+        quality: qualityRegistry,
+        enchantment: enchantmentRegistry,
+        special_quality: specialQualitiesRegistry
+    }
 };
 
 </script>
@@ -35094,6 +35247,64 @@ window.deleteCustomRegistryEntry = function(regType, entryKey) {
         <div id="bazaar-cart-modal-body"></div>
     </div>
 </div>
+
+<!-- Auth Gate Modal (Blocks access until signed in) -->
+<div id="auth-gate-overlay" class="modal-overlay" style="display: flex;">
+    <div class="char-modal" style="width: 420px; max-width: 95%;">
+        <div style="border-bottom: 2px solid var(--primary-red); padding-bottom: 10px; margin-bottom: 15px;">
+            <h3 style="margin: 0; color: var(--primary-red);">The Crystal Sphere — Sign In</h3>
+            <div class="hint" style="margin-top: 4px;">Sign in to access your profile, characters, and parties.</div>
+        </div>
+
+        <div class="auth-tab-row">
+            <button type="button" id="auth-tab-login" class="btn-sm active" onclick="window.switchAuthTab('login')" style="flex: 1; padding: 6px;">Sign In</button>
+            <button type="button" id="auth-tab-register" class="btn-sm" onclick="window.switchAuthTab('register')" style="flex: 1; padding: 6px;">Create Account</button>
+        </div>
+
+        <form id="auth-form" onsubmit="window.handleAuthSubmit(event)">
+            <div class="builder-group" id="auth-name-group" style="display: none;">
+                <label>Player Display Name</label>
+                <input type="text" id="auth-display-name" placeholder="How party members see you...">
+            </div>
+            <div class="builder-group">
+                <label>Email</label>
+                <input type="email" id="auth-email" required placeholder="you@example.com">
+            </div>
+            <div class="builder-group">
+                <label>Password</label>
+                <input type="password" id="auth-password" required minlength="6" placeholder="Minimum 6 characters">
+            </div>
+
+            <div id="auth-error-msg" style="display: none; color: var(--danger-red); font-size: 0.82rem; font-weight: bold; margin: 8px 0;"></div>
+            <div id="auth-info-msg" style="display: none; color: var(--success-green); font-size: 0.82rem; font-weight: bold; margin: 8px 0;"></div>
+
+            <button type="submit" id="auth-submit-btn" class="btn-sm btn-primary" style="width: 100%; padding: 9px; font-size: 0.92rem; margin-top: 4px;">Sign In</button>
+        </form>
+
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 10px;">
+            <button type="button" class="pnp-edit-btn" onclick="window.handlePasswordReset()" style="font-size: 0.78rem; text-transform: none;">Forgot password?</button>
+        </div>
+
+        <div style="border-top: 1px dashed var(--border-warm); margin: 14px 0;"></div>
+
+        <button type="button" class="btn-sm" onclick="window.handleGoogleSignIn()" style="width: 100%; padding: 8px; font-weight: bold;">
+            Continue with Google
+        </button>
+    </div>
+</div>
+
+<!-- Party Manager Modal -->
+<div id="party-manager-modal" class="modal-overlay" onclick="if (event.target === this) window.closePartyManager();">
+    <div class="char-modal" style="width: 680px; max-width: 95%;">
+        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--primary-red); padding-bottom: 10px; margin-bottom: 15px;">
+            <h3 style="margin: 0; border: none; padding: 0; color: var(--primary-red);">Party Manager</h3>
+            <button type="button" onclick="window.closePartyManager()" style="background: transparent; border: none; font-size: 1.2rem; cursor: pointer; color: var(--text-muted);">&times;</button>
+        </div>
+        <div id="party-manager-body"></div>
+    </div>
+</div>
+
+<script type="module" src="party-sync.js"></script>
 
 </body>
 </html>
