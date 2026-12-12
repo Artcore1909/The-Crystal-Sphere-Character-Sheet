@@ -1042,7 +1042,7 @@ window.joinPartyByCode = async function () {
 window.designateLoreMaster = async function (targetUid, targetName) {
     const party = getActiveParty();
     if (!party || !window.isUserPartyLoreMaster()) return;
-    if (!confirm(`Designate "${targetName}" as the new Lore Master for "${party.name}"?\n\nThey will be able to inspect all player sheets and push custom Bazaar items to the party.`)) return;
+    if (!confirm(`Designate "${targetName}" as the new Lore Master for "${party.name}"?\n\nThey will be able to inspect all player sheets and push r items to the party.`)) return;
 
     await updateDoc(doc(db, "parties", party.id), {
         loreMasterUid: targetUid
