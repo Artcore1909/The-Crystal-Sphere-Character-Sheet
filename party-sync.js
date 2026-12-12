@@ -352,7 +352,7 @@ onAuthStateChanged(auth, async (user) => {
         partyMessagesGeneral = [];
         partyMessagesDM = [];
         activeChatThread = "party";
-        window.togglePartyChat?.(false);
+        t?.(false);
         renderPartyChatUI();
         updateAccountBarUI();
         return;
@@ -1654,21 +1654,56 @@ function subscribeToPartyChat(partyId) {
 window.togglePartyChat = function (forceOpen) {
     const dock = document.getElementById("party-chat-dock");
     if (!dock) return;
+    if (dock.parentElement !== document.body) {
+        document.body.appendChild(dock);
+    }
+
     partyChatOpen = typeof forceOpen === "boolean" ? forceOpen : !partyChatOpen;
     dock.classList.toggle("is-open", partyChatOpen);
 
-    if (partyChatOpen) {
-        markThreadRead(activeChatThread);
+    const toggleBtn = document.getElementById("party-chat-toggle");
+    const panel = document.getElementById("party-chat-panel");
+    if (toggleBtn) toggleBtn.style.display = partyChatOpen ? "none" : "flex";
+    if (panel) panel.style.display = partyChatOpen ? "flex" : "none";
+
+    try {
+        if (partyChatOpen) {
+            markThreadRead(activeChatThread);
+        }
         renderPartyChatUI();
+    } catch (err) {
+        console.warn("Party chat render error:", err);
+    }
+
+    if (partyChatOpen) {
         setTimeout(() => {
             const feed = document.getElementById("party-chat-messages");
             if (feed) feed.scrollTop = feed.scrollHeight;
             document.getElementById("party-chat-input")?.focus();
         }, 0);
-    } else {
-        renderPartyChatUI();
     }
 };
+
+(() => {
+    const toggleBtn = document.getElementById("party-chat-toggle");
+    if (toggleBtn && !toggleBtn.dataset.chatBound) {
+        toggleBtn.dataset.chatBound = "1";
+        toggleBtn.addEventListener("click", (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            window.togglePartyChat(true);
+        });
+    }
+    const closeBtn = document.getElementById("party-chat-close-btn");
+    if (closeBtn && !closeBtn.dataset.chatBound) {
+        closeBtn.dataset.chatBound = "1";
+        closeBtn.addEventListener("click", (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            window.togglePartyChat(false);
+        });
+    }
+})();
 
 window.selectPartyChatThread = function (threadId) {
     activeChatThread = threadId || "party";
