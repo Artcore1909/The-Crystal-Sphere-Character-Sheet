@@ -1495,6 +1495,75 @@ body:is(.theme-aizenfestung, .theme-barrowlands, .theme-bel-agor, .theme-bel-ina
         transform: rotate(45deg);
     }
 
+/* Party Chat Drawer (Themed) */
+    & #party-chat-toggle,
+    & #party-chat-panel {
+        background-color: var(--theme-bg-base) !important;
+        border-color: var(--theme-border) !important;
+        color: var(--theme-text) !important;
+        box-shadow: var(--theme-shadow-card), 0 8px 28px rgba(0, 0, 0, 0.45) !important;
+    }
+
+    & #party-chat-toggle:hover {
+        background-color: var(--theme-bg-hover) !important;
+        color: var(--theme-accent) !important;
+    }
+
+    & .party-chat-header,
+    & .party-chat-subheader,
+    & .party-chat-composer {
+        background-color: var(--theme-bg-card) !important;
+        border-color: var(--theme-border) !important;
+    }
+
+    & .party-chat-header strong,
+    & .party-chat-msg-sender {
+        color: var(--theme-accent) !important;
+    }
+
+    & .party-chat-threads {
+        background-color: var(--theme-bg-elevated) !important;
+        border-color: var(--theme-border) !important;
+    }
+
+    & .party-chat-thread-btn {
+        background-color: transparent !important;
+        border-color: transparent !important;
+        color: var(--theme-text) !important;
+    }
+
+    & .party-chat-thread-btn:hover {
+        background-color: var(--theme-bg-hover) !important;
+    }
+
+    & .party-chat-thread-btn.active {
+        background-color: var(--theme-bg-hover) !important;
+        border-left-color: var(--theme-accent) !important;
+        color: var(--theme-accent) !important;
+    }
+
+    & .party-chat-msg {
+        background-color: var(--theme-bg-card) !important;
+        border-color: var(--theme-border) !important;
+        color: var(--theme-text) !important;
+    }
+
+    & .party-chat-msg.own {
+        background-color: var(--theme-bg-hover) !important;
+        border-color: var(--theme-accent) !important;
+    }
+
+    & #party-chat-input {
+        background-color: var(--theme-bg-input) !important;
+        border-color: var(--theme-border) !important;
+        color: var(--theme-text) !important;
+    }
+
+    & .party-chat-unread-badge {
+        background-color: var(--theme-accent) !important;
+        color: var(--theme-bg-deep) !important;
+    }
+
     & img[src$="Hitenc.png"],
     & img[src$="HitencWhite.png"]   { content: var(--theme-icon-hit);   filter: var(--theme-icon-filter) !important; }
     & img[src$="Critenc.png"],
@@ -4093,6 +4162,264 @@ body.lm-inspecting-mode .tab-content .bazaar-add-hint {
     font-weight: bold;
     box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
     transition: opacity 0.25s ease;
+}
+
+/* =========================================================================
+   PARTY CHAT LEFT DRAWER
+   ========================================================================= */
+body.auth-locked #party-chat-dock {
+    display: none !important;
+}
+
+#party-chat-toggle {
+    position: fixed;
+    left: 0;
+    top: 90px;
+    z-index: 95000;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 12px 9px 10px;
+    background-color: var(--bg-card);
+    color: var(--primary-red);
+    border: 1.5px solid var(--border-warm);
+    border-left: none;
+    border-radius: 0 8px 8px 0;
+    box-shadow: 2px 4px 14px rgba(0, 0, 0, 0.18);
+    font-weight: bold;
+    font-size: 0.84rem;
+    cursor: pointer;
+    transition: background-color 0.15s ease, transform 0.15s ease;
+}
+
+#party-chat-toggle:hover {
+    background-color: var(--bg-cream-dark);
+}
+
+#party-chat-panel {
+    position: fixed;
+    left: 0;
+    top: 90px;
+    z-index: 95001;
+    width: 410px;
+    max-width: 95vw;
+    height: min(560px, calc(100vh - 110px));
+    display: none;
+    flex-direction: column;
+    background-color: var(--bg-card);
+    color: var(--text-dark);
+    border: 1.5px solid var(--border-warm);
+    border-left: none;
+    border-radius: 0 8px 8px 0;
+    box-shadow: 4px 8px 28px rgba(0, 0, 0, 0.28);
+    overflow: hidden;
+    box-sizing: border-box;
+}
+
+#party-chat-dock.is-open #party-chat-toggle {
+    display: none;
+}
+
+#party-chat-dock.is-open #party-chat-panel {
+    display: flex;
+}
+
+.party-chat-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 12px;
+    background-color: var(--bg-cream-dark);
+    border-bottom: 1.5px solid var(--border-warm);
+    flex-shrink: 0;
+}
+
+.party-chat-body {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+}
+
+.party-chat-threads {
+    width: 138px;
+    flex-shrink: 0;
+    border-right: 1px solid var(--border-warm);
+    background-color: var(--bg-cream);
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    padding: 6px 0;
+}
+
+.party-chat-threads-label {
+    font-size: 0.68rem;
+    font-weight: bold;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--text-muted);
+    padding: 6px 10px 4px 10px;
+}
+
+.party-chat-thread-btn {
+    width: 100%;
+    text-align: left;
+    background: transparent;
+    border: none;
+    border-left: 3px solid transparent;
+    padding: 7px 10px;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.8rem;
+    color: var(--text-dark);
+    box-sizing: border-box;
+}
+
+.party-chat-thread-btn:hover {
+    background-color: var(--bg-cream-dark);
+}
+
+.party-chat-thread-btn.active {
+    background-color: var(--bg-cream-dark);
+    border-left-color: var(--primary-red);
+    font-weight: bold;
+    color: var(--primary-red);
+}
+
+.party-chat-thread-meta {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    flex: 1;
+}
+
+.party-chat-thread-name {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.party-chat-thread-sub {
+    font-size: 0.68rem;
+    color: var(--text-muted);
+    font-weight: normal;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.party-chat-unread-badge {
+    background-color: var(--primary-red);
+    color: #fff;
+    border-radius: 999px;
+    padding: 1px 6px;
+    font-size: 0.68rem;
+    font-weight: bold;
+    line-height: 1.3;
+    flex-shrink: 0;
+}
+
+.party-chat-main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.party-chat-subheader {
+    padding: 7px 10px;
+    font-size: 0.78rem;
+    font-weight: bold;
+    color: var(--accent-gold);
+    border-bottom: 1px dashed var(--border-warm);
+    background-color: var(--bg-cream);
+    flex-shrink: 0;
+}
+
+#party-chat-messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.party-chat-msg {
+    max-width: 88%;
+    align-self: flex-start;
+    background-color: var(--bg-cream);
+    border: 1px solid var(--border-warm);
+    border-radius: 6px;
+    padding: 6px 9px;
+    font-size: 0.82rem;
+    line-height: 1.35;
+    word-break: break-word;
+}
+
+.party-chat-msg.own {
+    align-self: flex-end;
+    background-color: var(--success-bg);
+    border-color: var(--success-border);
+}
+
+.party-chat-msg-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+    font-size: 0.7rem;
+    margin-bottom: 2px;
+}
+
+.party-chat-msg-sender {
+    font-weight: bold;
+    color: var(--primary-red);
+}
+
+.party-chat-msg-time {
+    color: var(--text-muted);
+    font-size: 0.65rem;
+}
+
+.party-chat-msg-text {
+    white-space: pre-wrap;
+}
+
+.party-chat-composer {
+    display: flex;
+    gap: 6px;
+    padding: 8px;
+    border-top: 1px solid var(--border-warm);
+    background-color: var(--bg-cream);
+    flex-shrink: 0;
+}
+
+#party-chat-input {
+    flex: 1;
+    min-height: 34px;
+    max-height: 88px;
+    resize: none;
+    padding: 6px 8px;
+    font-size: 0.82rem;
+    font-family: inherit;
+    border-radius: 4px;
+    border: 1px solid var(--border-dark);
+    box-sizing: border-box;
+}
+
+@media (max-width: 520px) {
+    .party-chat-body {
+        flex-direction: column;
+    }
+    .party-chat-threads {
+        width: 100%;
+        max-height: 115px;
+        border-right: none;
+        border-bottom: 1px solid var(--border-warm);
+    }
 }
 
 </style>
@@ -37300,6 +37627,43 @@ window.CSCSBridge = {
             <button type="button" onclick="window.closePartyManager()" style="background: transparent; border: none; font-size: 1.2rem; cursor: pointer; color: var(--text-muted);">&times;</button>
         </div>
         <div id="party-manager-body"></div>
+    </div>
+</div>
+
+<!-- Left-Side Expandable Party Chat -->
+<div id="party-chat-dock">
+    <button type="button" id="party-chat-toggle" onclick="window.togglePartyChat(true)" title="Open Party Chat">
+        <span>Party Chat</span>
+        <span id="party-chat-total-badge" class="party-chat-unread-badge" style="display: none;">0</span>
+        <span>&#9656;</span>
+    </button>
+
+    <div id="party-chat-panel" role="region" aria-label="Party Chat">
+        <div class="party-chat-header">
+            <div style="min-width: 0;">
+                <strong style="font-size: 0.9rem; color: var(--primary-red);">Party Chat</strong>
+                <div id="party-chat-party-name" style="font-size: 0.72rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">No Party Selected</div>
+            </div>
+            <button type="button" class="btn-sm" onclick="window.togglePartyChat(false)" title="Collapse Chat" style="padding: 3px 8px; font-weight: bold;">&#9666;</button>
+        </div>
+
+        <div id="party-chat-no-party" style="display: none; flex: 1; padding: 24px 16px; text-align: center; color: var(--text-muted); font-size: 0.85rem; align-items: center; justify-content: center; flex-direction: column; gap: 10px;">
+            <div>Join or create a party to chat with the whole group or message members individually.</div>
+            <button type="button" class="btn-sm btn-primary" onclick="window.openPartyManager()" style="padding: 6px 12px;">Open Parties</button>
+        </div>
+
+        <div id="party-chat-active-wrap" class="party-chat-body">
+            <div id="party-chat-threads" class="party-chat-threads"></div>
+
+            <div class="party-chat-main">
+                <div id="party-chat-subheader" class="party-chat-subheader">Whole Party</div>
+                <div id="party-chat-messages"></div>
+                <div class="party-chat-composer">
+                    <textarea id="party-chat-input" rows="1" placeholder="Message party... (Enter to send)" onkeydown="window.handlePartyChatKeydown(event)"></textarea>
+                    <button type="button" id="party-chat-send-btn" class="btn-sm btn-primary" onclick="window.sendPartyChatMessage()" style="padding: 6px 12px; font-weight: bold;">Send</button>
+                </div>
+            </div>
+        </div>
     </div>
 </div>
 
