@@ -1,9 +1,72 @@
+// party-sync.js
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import {
+    getAuth,
+    onAuthStateChanged,
+    signInWithEmailAndPassword,
+    createUserWithEmailAndPassword,
+    updateProfile,
+    sendPasswordResetEmail,
+    GoogleAuthProvider,
+    signInWithPopup,
+    signOut
+} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import {
+    getFirestore,
+    collection,
+    doc,
+    getDoc,
+    getDocs,
+    setDoc,
+    updateDoc,
+    deleteDoc,
+    onSnapshot,
+    query,
+    where,
+    arrayUnion,
+    arrayRemove,
+    serverTimestamp
+} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
+// =========================================================================
+// 1. FIREBASE CONFIG
+// =========================================================================
+const firebaseConfig = {
+    apiKey: "AIzaSyDxTgpICIsk9waAGVK7jN4iQBlbU_CF_sc",
+    authDomain: "the-crystal-sphere.firebaseapp.com",
+    projectId: "the-crystal-sphere",
+    storageBucket: "the-crystal-sphere.firebasestorage.app",
+    messagingSenderId: "316825439829",
+    appId: "1:316825439829:web:a6458b14ceddeb8443cedc",
+    measurementId: "G-RT59702JDX"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+// Keep overlays attached directly to <body> so .container never traps/offsets them
+["auth-gate-overlay", "party-manager-modal"].forEach(id => {
+    const el = document.getElementById(id);
+    if (el && el.parentElement !== document.body) {
+        document.body.appendChild(el);
+    }
+});
+
+// Wait until CSCS96's window.onload has finished initializing DOM & registries
+const appInitializedPromise = new Promise(resolve => {
+    if (document.readyState === "complete") {
+        resolve();
+    } else {
+        window.addEventListener("load", () => setTimeout(resolve, 0), { once: true });
+    }
+});
 
 // =========================================================================
 // 2. RUNTIME STATE
 // =========================================================================
 let authMode = "login";
+let pendingRegistrationName = "";
 let currentUser = null;
 let currentProfile = null;
 
@@ -17,8 +80,8 @@ let activePartyId = null;
 let partyMembers = [];
 let partyCustomItemsMap = new Map();
 
-let inspectingPlayer = null; // { uid, displayName, charName }
-let lmSheetBackup = null;    // { charId, data, lastJson }
+let inspectingPlayer = null;
+let lmSheetBackup = null;
 
 let unsubChars = null;
 let unsubParties = null;
@@ -150,6 +213,7 @@ window.handleAuthSubmit = async function (e) {
                 setAuthMessage("Please enter a Player Display Name.", "");
                 return;
             }
+            pendingRegistrationName = displayName;
             const cred = await createUserWithEmailAndPassword(auth, email, password);
             await updateProfile(cred.user, { displayName });
             await setDoc(doc(db, "users", cred.user.uid), {
@@ -158,10 +222,13 @@ window.handleAuthSubmit = async function (e) {
                 createdAt: serverTimestamp(),
                 updatedAt: serverTimestamp()
             }, { merge: true });
+            currentProfile = { ...(currentProfile || {}), displayName, email: cred.user.email || "" };
+            updateAccountBarUI();
         } else {
             await signInWithEmailAndPassword(auth, email, password);
         }
     } catch (err) {
+        pendingRegistrationName = "";
         setAuthMessage(err.message.replace("Firebase: ", ""), "");
     }
 };
@@ -212,7 +279,6 @@ window.promptEditDisplayName = async function () {
     }, { merge: true });
     currentProfile = { ...(currentProfile || {}), displayName: clean };
 
-    // Update display name in every party the user belongs to
     for (const p of myParties) {
         try {
             await updateDoc(doc(db, "parties", p.id, "members", currentUser.uid), {
@@ -265,10 +331,11 @@ onAuthStateChanged(auth, async (user) => {
     document.body.classList.remove("auth-locked");
     if (gate) gate.style.display = "none";
 
-    // Ensure profile doc exists
     const userRef = doc(db, "users", user.uid);
     const snap = await getDoc(userRef);
-    const fallbackName = user.displayName || user.email?.split("@")[0] || "Adventurer";
+    const fallbackName = pendingRegistrationName || user.displayName || user.email?.split("@")[0] || "Adventurer";
+    pendingRegistrationName = "";
+
     if (!snap.exists()) {
         currentProfile = { displayName: fallbackName, email: user.email || "" };
         await setDoc(userRef, {
@@ -295,7 +362,7 @@ onAuthStateChanged(auth, async (user) => {
 });
 
 // =========================================================================
-// 6. CLOUD CHARACTER MANAGER (Replaces localStorage per-user)
+// 6. CLOUD CHARACTER MANAGER
 // =========================================================================
 function getLastCharStorageKey() {
     return currentUser ? `cscs_last_char_${currentUser.uid}` : "";
@@ -313,7 +380,6 @@ function subscribeToUserCharacters() {
             .map(d => ({ id: d.id, ...d.data() }))
             .sort((a, b) => (b.updatedAtMs || 0) - (a.updatedAtMs || 0));
 
-        // On initial sign-in, auto-load the user's most recent active character
         if (firstLoad) {
             firstLoad = false;
             const savedLastId = localStorage.getItem(getLastCharStorageKey());
@@ -366,7 +432,6 @@ function installCloudCharacterOverrides() {
             });
         }
 
-        // Offer 1-click migration if older localStorage characters exist
         try {
             const legacy = JSON.parse(localStorage.getItem("cscs_characters") || "[]");
             if (Array.isArray(legacy) && legacy.length > 0) {
@@ -441,7 +506,6 @@ function installCloudCharacterOverrides() {
         window.closeCharacterManager();
         updateAccountBarUI();
 
-        // If user has an active party with no character linked yet, auto-link this one
         const party = getActiveParty();
         const myMember = getMyMemberRecord();
         if (party && (!myMember || !myMember.activeCharId)) {
@@ -660,7 +724,6 @@ function subscribeToUserParties() {
                 updateAccountBarUI();
             }
         } else {
-            // If LM role changed away from us while inspecting, exit inspect mode safely
             if (inspectingPlayer && !window.isUserPartyLoreMaster()) {
                 window.exitInspectPlayerSheet();
             }
@@ -704,7 +767,6 @@ function selectActiveParty(partyId) {
         return;
     }
 
-    // 1. Subscribe to party members
     unsubMembers = onSnapshot(collection(db, "parties", activePartyId, "members"), (snapshot) => {
         partyMembers = snapshot.docs.map(d => ({ uid: d.id, ...d.data() }));
         updateAccountBarUI();
@@ -714,7 +776,6 @@ function selectActiveParty(partyId) {
         }
     });
 
-    // 2. Subscribe to Lore Master's Bazaar custom items
     customItemsInitialLoad = true;
     unsubCustomItems = onSnapshot(collection(db, "parties", activePartyId, "customItems"), (snapshot) => {
         const newlyAddedNames = [];
@@ -1025,7 +1086,6 @@ window.deleteActiveParty = async function () {
     }
 
     const partyId = party.id;
-    // Delete subcollections & invite code BEFORE deleting the parent party doc (required by Firestore rules)
     if (party.inviteCode) {
         await deleteDoc(doc(db, "inviteCodes", party.inviteCode)).catch(() => {});
     }
@@ -1140,7 +1200,6 @@ window.exitInspectPlayerSheet = async function () {
     updateAccountBarUI();
 };
 
-// Block edits inside .tab-content while LM is inspecting a player's sheet
 function blockInspectEdits(e) {
     if (!document.body.classList.contains("lm-inspecting-mode")) return;
     const target = e.target;
@@ -1162,7 +1221,6 @@ document.addEventListener("change", blockInspectEdits, true);
 window.applyPartyCustomItemsToRegistries = function () {
     const regs = getRegistries();
 
-    // 1. Remove any previously applied party custom entries
     Object.values(regs).forEach(reg => {
         if (!reg) return;
         Object.keys(reg).forEach(k => {
@@ -1170,7 +1228,6 @@ window.applyPartyCustomItemsToRegistries = function () {
         });
     });
 
-    // 2. Apply active party's custom items into local registries
     partyCustomItemsMap.forEach((docData, key) => {
         const targetReg = regs[docData.registryType];
         if (!targetReg || !docData.entry) return;
@@ -1310,15 +1367,15 @@ function renderBazaarLMStatusBanner() {
 
     banner.style.display = "flex";
     if (window.isUserPartyLoreMaster()) {
-        banner.style.background = "#fdf3e1";
-        banner.style.color = "#5c1d1d";
+        banner.style.background = "var(--theme-bg-hover, #fdf3e1)";
+        banner.style.color = "var(--theme-accent, #5c1d1d)";
         banner.innerHTML = `
             <span><strong>Lore Master Mode (${escapeHtml(party.name)}):</strong> Saving or deleting here pushes automatically to all party members.</span>
             <button type="button" class="btn-sm" onclick="window.pushAllLocalCustomItemsToParty()">Push Existing Local Items</button>
         `;
     } else {
-        banner.style.background = "var(--bg-cream)";
-        banner.style.color = "var(--text-muted)";
+        banner.style.background = "var(--theme-bg-card, var(--bg-cream))";
+        banner.style.color = "var(--theme-text-muted, var(--text-muted))";
         banner.innerHTML = `
             <span><strong>Party (${escapeHtml(party.name)}):</strong> Lore Master custom items sync automatically. Items you create here stay local to your sheet.</span>
         `;
