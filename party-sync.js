@@ -391,13 +391,20 @@ function subscribeToUserCharacters() {
         if (firstLoad) {
             firstLoad = false;
             const savedLastId = localStorage.getItem(getLastCharStorageKey());
-            const target = cloudCharacters.find(c => c.id === savedLastId) || cloudCharacters[0];
-            if (target && target.data && !inspectingPlayer) {
-                currentCloudCharId = target.id;
+            if (savedLastId === "__NEW__") {
+                localStorage.removeItem(getLastCharStorageKey());
+                currentCloudCharId = null;
                 const saveNameEl = document.getElementById("save-char-name");
-                if (saveNameEl) saveNameEl.value = target.name || "";
-                window.importCharacterData(target.data, { silent: true });
-                lastCloudSavedJson = JSON.stringify(cloneClean(window.exportCharacterData(false)));
+                if (saveNameEl) saveNameEl.value = "";
+            } else {
+                const target = cloudCharacters.find(c => c.id === savedLastId) || cloudCharacters[0];
+                if (target && target.data && !inspectingPlayer) {
+                    currentCloudCharId = target.id;
+                    const saveNameEl = document.getElementById("save-char-name");
+                    if (saveNameEl) saveNameEl.value = target.name || "";
+                    window.importCharacterData(target.data, { silent: true });
+                    lastCloudSavedJson = JSON.stringify(cloneClean(window.exportCharacterData(false)));
+                }
             }
         }
 
@@ -560,7 +567,8 @@ function installCloudCharacterOverrides() {
 
     window.newCharacter = function () {
         if (!confirm("Start a fresh blank character? Any unsaved changes on the current sheet will be lost.")) return;
-        localStorage.removeItem(getLastCharStorageKey());
+        const key = getLastCharStorageKey();
+        if (key) localStorage.setItem(key, "__NEW__");
         location.reload();
     };
 }
