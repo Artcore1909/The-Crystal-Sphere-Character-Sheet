@@ -904,7 +904,7 @@ function renderPartyManagerModal() {
                 </div>
 
                 <div style="font-size: 0.8rem; font-weight: bold; color: var(--accent-gold); margin-bottom: 4px;">
-                    Party Members (${partyMembers.length}) — Custom Bazaar Items: ${partyCustomItemsMap.size}
+                    Party Members (${partyMembers.length})
                 </div>
                 <ul class="char-list" style="border: 1px solid var(--border-warm); border-radius: 4px; max-height: 240px; overflow-y: auto;">
                     ${memberRows || "<li class='char-list-item'>Loading members...</li>"}
