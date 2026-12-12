@@ -95,9 +95,18 @@ let unsubChars = null;
 let unsubParties = null;
 let unsubMembers = null;
 let unsubCustomItems = null;
+let unsubChatParty = null;
+let unsubChatDM = null;
 let unsubInspectSheet = null;
 let syncDebounceTimer = null;
 let customItemsInitialLoad = true;
+
+let partyChatOpen = false;
+let activeChatThread = "party";
+let partyMessagesGeneral = [];
+let partyMessagesDM = [];
+let chatPartyInitialLoad = true;
+let chatDMInitialLoad = true;
 
 // =========================================================================
 // 3. UTILITIES
@@ -308,6 +317,8 @@ function cleanupListeners() {
     if (unsubParties) { unsubParties(); unsubParties = null; }
     if (unsubMembers) { unsubMembers(); unsubMembers = null; }
     if (unsubCustomItems) { unsubCustomItems(); unsubCustomItems = null; }
+    if (unsubChatParty) { unsubChatParty(); unsubChatParty = null; }
+    if (unsubChatDM) { unsubChatDM(); unsubChatDM = null; }
     if (unsubInspectSheet) { unsubInspectSheet(); unsubInspectSheet = null; }
 }
 
@@ -331,6 +342,11 @@ onAuthStateChanged(auth, async (user) => {
         document.body.classList.remove("lm-inspecting-mode");
         document.body.classList.add("auth-locked");
         if (gate) gate.style.display = "flex";
+        partyMessagesGeneral = [];
+        partyMessagesDM = [];
+        activeChatThread = "party";
+        window.togglePartyChat?.(false);
+        renderPartyChatUI();
         updateAccountBarUI();
         return;
     }
@@ -362,6 +378,7 @@ onAuthStateChanged(auth, async (user) => {
     installCloudCharacterOverrides();
     subscribeToUserCharacters();
     subscribeToUserParties();
+    renderPartyChatUI();
     updateAccountBarUI();
 
     if (typeof window.calculateSheet === "function") {
@@ -757,13 +774,18 @@ function subscribeToUserParties() {
 function clearActivePartySubscriptions() {
     if (unsubMembers) { unsubMembers(); unsubMembers = null; }
     if (unsubCustomItems) { unsubCustomItems(); unsubCustomItems = null; }
+    if (unsubChatParty) { unsubChatParty(); unsubChatParty = null; }
+    if (unsubChatDM) { unsubChatDM(); unsubChatDM = null; }
     partyMembers = [];
+    partyMessagesGeneral = [];
+    partyMessagesDM = [];
+    activeChatThread = "party";
     partyCustomItemsMap.clear();
     window.applyPartyCustomItemsToRegistries();
     refreshBazaarAndGearUI();
     renderBazaarLMStatusBanner();
+    renderPartyChatUI();
 }
-
 function selectActiveParty(partyId) {
     if (activePartyId === partyId && unsubMembers) return;
     if (inspectingPlayer) {
@@ -785,6 +807,11 @@ function selectActiveParty(partyId) {
 
     unsubMembers = onSnapshot(collection(db, "parties", activePartyId, "members"), (snapshot) => {
         partyMembers = snapshot.docs.map(d => ({ uid: d.id, ...d.data() }));
+        if (activeChatThread !== "party") {
+            const targetStillPresent = partyMembers.some(m => getDmThreadId(currentUser.uid, m.uid) === activeChatThread);
+            if (!targetStillPresent) activeChatThread = "party";
+        }
+        renderPartyChatUI();
         updateAccountBarUI();
         const modal = document.getElementById("party-manager-modal");
         if (modal && modal.style.display === "flex") {
@@ -823,8 +850,10 @@ function selectActiveParty(partyId) {
         }
     });
 
+    subscribeToPartyChat(activePartyId);
     updateAccountBarUI();
     renderBazaarLMStatusBanner();
+    renderPartyChatUI();
 }
 
 window.openPartyManager = function () {
@@ -1118,6 +1147,9 @@ window.deleteActiveParty = async function () {
 
     const itemsSnap = await getDocs(collection(db, "parties", partyId, "customItems"));
     for (const d of itemsSnap.docs) await deleteDoc(d.ref);
+
+    const msgsSnap = await getDocs(collection(db, "parties", partyId, "messages")).catch(() => ({ docs: [] }));
+    for (const d of msgsSnap.docs) await deleteDoc(d.ref).catch(() => {});
 
     const membersSnap = await getDocs(collection(db, "parties", partyId, "members"));
     for (const d of membersSnap.docs) await deleteDoc(d.ref);
@@ -1529,6 +1561,297 @@ function renderBazaarLMStatusBanner() {
 }
 
 // =========================================================================
+// 10B. PARTY CHAT SYSTEM (WHOLE PARTY & 1-ON-1 DMs)
+// =========================================================================
+function getDmThreadId(uidA, uidB) {
+    return "dm_" + [uidA, uidB].sort().join("_");
+}
+
+function getChatReadStorageKey(partyId) {
+    return (currentUser && partyId) ? `cscs_chat_read_${currentUser.uid}_${partyId}` : "";
+}
+
+function getChatReadMap(partyId) {
+    const key = getChatReadStorageKey(partyId);
+    if (!key) return {};
+    try {
+        return JSON.parse(localStorage.getItem(key) || "{}") || {};
+    } catch {
+        return {};
+    }
+}
+
+function markThreadRead(threadId) {
+    if (!activePartyId || !currentUser) return;
+    const map = getChatReadMap(activePartyId);
+    map[threadId] = Date.now();
+    try {
+        localStorage.setItem(getChatReadStorageKey(activePartyId), JSON.stringify(map));
+    } catch { /* ignore */ }
+}
+
+function getAllPartyChatMessages() {
+    const byId = new Map();
+    partyMessagesGeneral.forEach(m => byId.set(m.id, m));
+    partyMessagesDM.forEach(m => byId.set(m.id, m));
+    return Array.from(byId.values()).sort((a, b) => (a.createdAtMs || 0) - (b.createdAtMs || 0));
+}
+
+function getUnreadCountForThread(threadId) {
+    if (!currentUser || !activePartyId) return 0;
+    if (partyChatOpen && activeChatThread === threadId) return 0;
+    const readMap = getChatReadMap(activePartyId);
+    const lastRead = readMap[threadId] || 0;
+    return getAllPartyChatMessages().filter(m =>
+        m.threadId === threadId &&
+        m.senderUid !== currentUser.uid &&
+        (m.createdAtMs || 0) > lastRead
+    ).length;
+}
+
+function subscribeToPartyChat(partyId) {
+    if (!currentUser || !partyId) return;
+    const msgsCol = collection(db, "parties", partyId, "messages");
+
+    chatPartyInitialLoad = true;
+    unsubChatParty = onSnapshot(query(msgsCol, where("threadId", "==", "party")), (snapshot) => {
+        const prevCount = partyMessagesGeneral.length;
+        partyMessagesGeneral = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+        if (!chatPartyInitialLoad && partyMessagesGeneral.length > prevCount) {
+            const newest = [...partyMessagesGeneral].sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0))[0];
+            if (newest && newest.senderUid !== currentUser.uid && (!partyChatOpen || activeChatThread !== "party")) {
+                showToast(`${newest.senderName || "Party"}: ${newest.text.slice(0, 60)}`);
+            }
+        }
+        chatPartyInitialLoad = false;
+        if (partyChatOpen && activeChatThread === "party") markThreadRead("party");
+        renderPartyChatUI();
+    });
+
+    chatDMInitialLoad = true;
+    unsubChatDM = onSnapshot(query(msgsCol, where("participants", "array-contains", currentUser.uid)), (snapshot) => {
+        const prevCount = partyMessagesDM.length;
+        partyMessagesDM = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+        if (!chatDMInitialLoad && partyMessagesDM.length > prevCount) {
+            const newest = [...partyMessagesDM].sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0))[0];
+            if (newest && newest.senderUid !== currentUser.uid && (!partyChatOpen || activeChatThread !== newest.threadId)) {
+                showToast(`DM from ${newest.senderName || "Member"}: ${newest.text.slice(0, 60)}`);
+            }
+        }
+        chatDMInitialLoad = false;
+        if (partyChatOpen && activeChatThread !== "party") markThreadRead(activeChatThread);
+        renderPartyChatUI();
+    });
+}
+
+window.togglePartyChat = function (forceOpen) {
+    const dock = document.getElementById("party-chat-dock");
+    if (!dock) return;
+    partyChatOpen = typeof forceOpen === "boolean" ? forceOpen : !partyChatOpen;
+    dock.classList.toggle("is-open", partyChatOpen);
+
+    if (partyChatOpen) {
+        markThreadRead(activeChatThread);
+        renderPartyChatUI();
+        setTimeout(() => {
+            const feed = document.getElementById("party-chat-messages");
+            if (feed) feed.scrollTop = feed.scrollHeight;
+            document.getElementById("party-chat-input")?.focus();
+        }, 0);
+    } else {
+        renderPartyChatUI();
+    }
+};
+
+window.selectPartyChatThread = function (threadId) {
+    activeChatThread = threadId || "party";
+    markThreadRead(activeChatThread);
+    renderPartyChatUI();
+    setTimeout(() => {
+        const feed = document.getElementById("party-chat-messages");
+        if (feed) feed.scrollTop = feed.scrollHeight;
+        document.getElementById("party-chat-input")?.focus();
+    }, 0);
+};
+
+window.handlePartyChatKeydown = function (e) {
+    if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        window.sendPartyChatMessage();
+    }
+};
+
+window.sendPartyChatMessage = async function () {
+    const party = getActiveParty();
+    if (!currentUser || !party) return;
+
+    const input = document.getElementById("party-chat-input");
+    const sendBtn = document.getElementById("party-chat-send-btn");
+    const text = input?.value.trim();
+    if (!text) return;
+
+    const isPartyThread = activeChatThread === "party";
+    let recipientUid = null;
+    let participants = ["party"];
+
+    if (!isPartyThread) {
+        const targetMember = partyMembers.find(m => getDmThreadId(currentUser.uid, m.uid) === activeChatThread);
+        if (!targetMember) {
+            alert("That party member is no longer in the party.");
+            window.selectPartyChatThread("party");
+            return;
+        }
+        recipientUid = targetMember.uid;
+        participants = [currentUser.uid, recipientUid];
+    }
+
+    const senderName = currentProfile?.displayName || currentUser.displayName || "Adventurer";
+    const msgId = `msg_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+
+    if (sendBtn) sendBtn.disabled = true;
+    try {
+        await setDoc(doc(db, "parties", party.id, "messages", msgId), {
+            threadId: activeChatThread,
+            senderUid: currentUser.uid,
+            senderName,
+            senderIsLM: party.loreMasterUid === currentUser.uid,
+            recipientUid,
+            participants,
+            text,
+            createdAtMs: Date.now(),
+            createdAt: serverTimestamp()
+        });
+        if (input) {
+            input.value = "";
+            input.focus();
+        }
+        markThreadRead(activeChatThread);
+    } catch (err) {
+        alert("Failed to send message: " + err.message);
+    } finally {
+        if (sendBtn) sendBtn.disabled = false;
+    }
+};
+
+function renderPartyChatUI() {
+    const party = getActiveParty();
+    const partyNameEl = document.getElementById("party-chat-party-name");
+    const noPartyEl = document.getElementById("party-chat-no-party");
+    const activeWrapEl = document.getElementById("party-chat-active-wrap");
+    const totalBadgeEl = document.getElementById("party-chat-total-badge");
+
+    if (!partyNameEl || !noPartyEl || !activeWrapEl) return;
+
+    if (!party || !currentUser) {
+        partyNameEl.textContent = "No Party Selected";
+        noPartyEl.style.display = "flex";
+        activeWrapEl.style.display = "none";
+        if (totalBadgeEl) totalBadgeEl.style.display = "none";
+        return;
+    }
+
+    partyNameEl.textContent = party.name || "Party";
+    noPartyEl.style.display = "none";
+    activeWrapEl.style.display = "flex";
+
+    // Build thread list: Whole Party + each other party member
+    const otherMembers = partyMembers
+        .filter(m => m.uid !== currentUser.uid)
+        .sort((a, b) => (a.displayName || "").localeCompare(b.displayName || ""));
+
+    let totalUnread = getUnreadCountForThread("party");
+    const partyUnread = getUnreadCountForThread("party");
+
+    const threadsEl = document.getElementById("party-chat-threads");
+    if (threadsEl) {
+        let html = `
+            <button type="button" class="party-chat-thread-btn ${activeChatThread === "party" ? "active" : ""}" onclick="window.selectPartyChatThread('party')">
+                <span class="party-chat-thread-meta">
+                    <span class="party-chat-thread-name">Whole Party</span>
+                    <span class="party-chat-thread-sub">${partyMembers.length} member${partyMembers.length === 1 ? "" : "s"}</span>
+                </span>
+                ${partyUnread > 0 ? `<span class="party-chat-unread-badge">${partyUnread}</span>` : ""}
+            </button>
+            <div class="party-chat-threads-label">Members</div>
+        `;
+
+        if (otherMembers.length === 0) {
+            html += `<div style="padding: 6px 10px; font-size: 0.72rem; color: var(--text-muted); font-style: italic;">No other members yet.</div>`;
+        } else {
+            otherMembers.forEach(m => {
+                const dmId = getDmThreadId(currentUser.uid, m.uid);
+                const unread = getUnreadCountForThread(dmId);
+                totalUnread += unread;
+                const isLM = m.uid === party.loreMasterUid;
+                const subText = m.activeCharName || (isLM ? "Lore Master" : "Player");
+                html += `
+                    <button type="button" class="party-chat-thread-btn ${activeChatThread === dmId ? "active" : ""}" onclick="window.selectPartyChatThread('${dmId}')">
+                        <span class="party-chat-thread-meta">
+                            <span class="party-chat-thread-name">${escapeHtml(m.displayName || "Adventurer")}${isLM ? " (LM)" : ""}</span>
+                            <span class="party-chat-thread-sub">${escapeHtml(subText)}</span>
+                        </span>
+                        ${unread > 0 ? `<span class="party-chat-unread-badge">${unread}</span>` : ""}
+                    </button>
+                `;
+            });
+        }
+
+        threadsEl.innerHTML = html;
+    }
+
+    if (totalBadgeEl) {
+        totalBadgeEl.textContent = String(totalUnread);
+        totalBadgeEl.style.display = totalUnread > 0 ? "inline-block" : "none";
+    }
+
+    // Update active conversation header + message feed
+    const subheaderEl = document.getElementById("party-chat-subheader");
+    const messagesEl = document.getElementById("party-chat-messages");
+    const inputEl = document.getElementById("party-chat-input");
+
+    if (subheaderEl) {
+        if (activeChatThread === "party") {
+            subheaderEl.textContent = "Whole Party";
+            if (inputEl) inputEl.placeholder = "Message whole party... (Enter to send)";
+        } else {
+            const target = otherMembers.find(m => getDmThreadId(currentUser.uid, m.uid) === activeChatThread);
+            const targetName = target ? (target.displayName || "Member") : "Member";
+            subheaderEl.textContent = `Direct Message: ${targetName}`;
+            if (inputEl) inputEl.placeholder = `Message ${targetName}... (Enter to send)`;
+        }
+    }
+
+    if (messagesEl) {
+        const wasNearBottom = (messagesEl.scrollHeight - messagesEl.scrollTop - messagesEl.clientHeight) < 40;
+        const threadMsgs = getAllPartyChatMessages().filter(m => m.threadId === activeChatThread);
+
+        if (threadMsgs.length === 0) {
+            messagesEl.innerHTML = `<div style="margin: auto; text-align: center; color: var(--text-muted); font-size: 0.78rem; font-style: italic; padding: 15px;">No messages yet. Say hello!</div>`;
+        } else {
+            messagesEl.innerHTML = threadMsgs.map(m => {
+                const isOwn = m.senderUid === currentUser.uid;
+                const timeStr = m.createdAtMs
+                    ? new Date(m.createdAtMs).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+                    : "";
+                const lmTag = m.senderIsLM ? ` <span class="party-badge lm" style="font-size: 0.6rem; padding: 0 4px;">LM</span>` : "";
+                return `
+                    <div class="party-chat-msg ${isOwn ? "own" : ""}">
+                        <div class="party-chat-msg-head">
+                            <span class="party-chat-msg-sender">${escapeHtml(isOwn ? "You" : (m.senderName || "Adventurer"))}${lmTag}</span>
+                            <span class="party-chat-msg-time">${escapeHtml(timeStr)}</span>
+                        </div>
+                        <div class="party-chat-msg-text">${escapeHtml(m.text)}</div>
+                    </div>
+                `;
+            }).join("");
+            if (wasNearBottom) {
+                messagesEl.scrollTop = messagesEl.scrollHeight;
+            }
+        }
+    }
+}
+
+// =========================================================================
 // 11. ACCOUNT BAR UI
 // =========================================================================
 function updateAccountBarUI() {
@@ -1555,4 +1878,5 @@ function updateAccountBarUI() {
     if (syncBtn) {
         syncBtn.style.display = party && !inspectingPlayer ? "inline-block" : "none";
     }
+    renderPartyChatUI();
 }
