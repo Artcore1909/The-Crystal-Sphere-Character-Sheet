@@ -1377,13 +1377,13 @@ function renderBazaarLMStatusBanner() {
     if (window.isUserPartyLoreMaster()) {
         banner.className = "is-lm";
         banner.innerHTML = `
-            <span><strong>Lore Master Mode (${escapeHtml(party.name)}):</strong> Saving or deleting here pushes automatically to all party members.</span>
+            <span>Items you create push automatically to all party members.</span>
             <button type="button" class="btn-sm" onclick="window.pushAllLocalCustomItemsToParty()">Push Existing Local Items</button>
         `;
     } else {
         banner.className = "";
         banner.innerHTML = `
-            <span><strong>Party (${escapeHtml(party.name)}):</strong> Lore Master custom items sync automatically. Items you create here stay local to your sheet.</span>
+            <span>Items you create here stay local to your sheet.</span>
         `;
     }
 }
