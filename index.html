@@ -1564,6 +1564,72 @@ body:is(.theme-aizenfestung, .theme-barrowlands, .theme-bel-agor, .theme-bel-ina
         color: var(--theme-bg-deep) !important;
     }
 
+/* Custom Skill Tree Creator (Themed) */
+    & #custom-skill-tree-creator-panel {
+        background-color: var(--t-bg-card) !important;
+        border-color: var(--theme-border) !important;
+        color: var(--theme-text) !important;
+    }
+
+    & #custom-skill-tree-creator-form {
+        background-color: var(--t-bg-card) !important;
+        border-color: var(--theme-border) !important;
+        color: var(--theme-text) !important;
+    }
+
+    & .builder-panel details[style*="background"],
+    & #custom-skill-tree-creator-form details,
+    & #custom-skill-tree-creator-form > div[style*="border"] {
+        background-color: var(--t-bg-panel-nested) !important;
+        border-color: var(--theme-border) !important;
+        color: var(--theme-text) !important;
+    }
+
+    & #custom-skill-tree-creator-form details summary {
+        color: var(--theme-accent) !important;
+    }
+
+    & #custom-skill-tree-creator-form .cst-skill-card {
+        background-color: var(--t-bg-elevated) !important;
+        border-color: var(--theme-border) !important;
+        color: var(--theme-text) !important;
+    }
+
+    & #custom-skill-tree-creator-form .cst-mod-row {
+        background-color: var(--t-bg-panel-nested) !important;
+        border-color: var(--theme-border) !important;
+        color: var(--theme-text) !important;
+    }
+
+    & #custom-skill-tree-creator-form .cst-skill-card strong,
+    & #custom-skill-tree-creator-form strong {
+        color: var(--theme-accent) !important;
+    }
+
+    & #custom-skill-tree-creator-form button[onclick*="addCstSkill"],
+    & #custom-skill-tree-creator-panel button[onclick*="pushAllLocalCustomSkillTreesToParty"] {
+        background-color: var(--t-bg-elevated) !important;
+        border: 1px solid var(--theme-border) !important;
+        color: var(--theme-accent) !important;
+    }
+
+    & #custom-skill-tree-creator-form button[onclick*="addCstSkill"]:hover,
+    & #custom-skill-tree-creator-panel button[onclick*="pushAllLocalCustomSkillTreesToParty"]:hover {
+        background-color: var(--t-bg-hover) !important;
+    }
+
+    & #skill-tree-party-status-banner {
+        background-color: var(--t-bg-elevated) !important;
+        border-color: var(--theme-border) !important;
+        color: var(--theme-text) !important;
+    }
+
+    & #skill-tree-party-status-banner[style*="#fdf3e1"] {
+        background-color: var(--t-bg-hover) !important;
+        border-color: var(--theme-accent) !important;
+        color: var(--theme-text) !important;
+    }
+
     & img[src$="Hitenc.png"],
     & img[src$="HitencWhite.png"]   { content: var(--theme-icon-hit);   filter: var(--theme-icon-filter) !important; }
     & img[src$="Critenc.png"],
