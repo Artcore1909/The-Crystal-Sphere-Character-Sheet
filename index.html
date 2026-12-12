@@ -15219,10 +15219,9 @@ function syncTreeAllocationToExtraTraining(sanitizedKey, currentLevel) {
   
     // Defines the exact structural level caps and costs for Guild & Cast Skills
   
-    const guildCastSkillLevelCaps = {
-        "guild: esoteric":         { maxLevel: 6,  isPackage: true,  progression: [0, 2, 8, 14, 20, 26, 32] }, // 2 Exp. package, 5 levels after
+    const guildCastSkillLevelCaps = {"guild: esoteric":         { maxLevel: 6,  isPackage: false, costPerLevel: 6 },
         "guild: sages":            { maxLevel: 16, isPackage: false, costPerLevel: 6 },
-        "guild: temple":           { maxLevel: 6,  isPackage: true,  progression: [0, 5, 11, 17, 23, 29, 35] }, // 5 Exp. package, 5 levels after
+        "guild: temple":           { maxLevel: 6,  isPackage: false, costPerLevel: 6 },
         "guild: troupe":           { maxLevel: 3,  isPackage: false, costPerLevel: 6 },
         "abjuration":              { maxLevel: 8,  isPackage: false, costPerLevel: 6 },
         "arcane force":            { maxLevel: 4,  isPackage: false, costPerLevel: 6 },
@@ -15237,7 +15236,7 @@ function syncTreeAllocationToExtraTraining(sanitizedKey, currentLevel) {
         "divination":              { maxLevel: 5,  isPackage: false, costPerLevel: 6 },
         "druidism":                { maxLevel: 8,  isPackage: false, costPerLevel: 6 },
         "illusion":                { maxLevel: 8,  isPackage: false, costPerLevel: 6 },
-        "innate sorcery":          { maxLevel: 4,  isPackage: true,  progression: [0, 4, 10, 16, 22] }, // 4 Exp. package, 3 levels after
+        "innate sorcery":          { maxLevel: 4,  isPackage: false, costPerLevel: 6 },
         "summoning":               { maxLevel: 8,  isPackage: false, costPerLevel: 6 },
         "thaumaturgy":             { maxLevel: 8,  isPackage: false, costPerLevel: 6 },
         "zoomancy":                { maxLevel: 5,  isPackage: false, costPerLevel: 6 }
@@ -15252,7 +15251,7 @@ function syncTreeAllocationToExtraTraining(sanitizedKey, currentLevel) {
         "stealth":        { maxLevel: 8, costPerLevel: 6 },
         "arc-bows":       { maxLevel: 5, costPerLevel: 6 },
         "brutal weapons": { maxLevel: 5, costPerLevel: 6 },
-        "defense":        { maxLevel: 1, costPerLevel: 4 }, 
+        "defense":        { maxLevel: 1, costPerLevel: 6 },
         "dual-wielding":  { maxLevel: 3, costPerLevel: 6 },
         "equestrianism":  { maxLevel: 3, costPerLevel: 6 },
         "pugilism":       { maxLevel: 5, costPerLevel: 6 },
@@ -18375,7 +18374,7 @@ let cleanDmgType = (profItem.damageType || weaponItem.damageType || "—").toUpp
                 const el = document.getElementById("sk-xp-" + id);
                 const pts = el ? (parseInt(el.value) || 0) : 0;
                 const free = (typeof window.getFreeLevelsCountForTree === "function") ? window.getFreeLevelsCountForTree(id.replace(/-/g, " ")) : 0;
-                const cost = (id === "defense") ? 4 : 6; // Fixed: Defense costs 4!
+                const cost = 6;
                 return Math.floor(pts / cost) + free;
             };
 
@@ -20060,7 +20059,7 @@ window.verifyRank3PrerequisitesMet = function(advancedTreeKey) {
         case "mastery: professor":
             return getTreeLvl("guild: sages") >= 8;
         case "mastery: scutifer":
-            return getTreeLvl("defense", 4) >= 1;
+            return getTreeLvl("defense") >= 1;
         case "mastery: summoner":
             return getTreeLvl("summoning") >= 8;
         case "mastery: thaumaturgist":
@@ -20084,18 +20083,16 @@ window.verifyRank3PrerequisitesMet = function(advancedTreeKey) {
             let spellValid = allBattleMagics.some(lvl => lvl >= 2);
             return getTreeLvl("abjuration") >= 1 && spellValid && getTreeLvl("illusion") >= 1;
         case "paragon: assassin":
-            return getTreeLvl("stealth") >= 8; // FIXED: Adjusted to Stealth level 8
+            return getTreeLvl("stealth") >= 8;
         case "paragon: ki master":
             return getTreeLvl("athleticism") >= 5 && getTreeLvl("observation") >= 7 && getTreeLvl("pugilism") >= 5;
         case "paragon: knight":
-            // FIXED: Integrated updated Defense Level 1 and Shrewd Level 6 constraints rules
             let kWeapon = getTreeLvl("brutal-weapons") >= 5 || getTreeLvl("shrewd-weapons") >= 5;
             let bWeapon = getTreeLvl("arc-bows") >= 1;
-            return getTreeLvl("defense", 4) >= 1 && getTreeLvl("equestrianism") >= 3 && kWeapon && bWeapon;
+            return getTreeLvl("defense") >= 1 && getTreeLvl("equestrianism") >= 3 && kWeapon && bWeapon;
         case "paragon: paladin":
-            // FIXED: Integrated updated Defense Level 1 and Temple Level 1 constraints rules
             let pWeapon = getTreeLvl("brutal-weapons") >= 5 || getTreeLvl("shrewd-weapons") >= 6;
-            return getTreeLvl("defense", 4) >= 1 && getTreeLvl("guild-temple", 5) >= 1 && pWeapon;
+            return getTreeLvl("defense") >= 1 && getTreeLvl("guild-temple") >= 1 && pWeapon;
 
         default:
             return true;
@@ -21308,14 +21305,7 @@ if (characterChoicesState.patronDeity !== "None") {
         }
     }
 
-    // Adaptive loop boundary engine so Level 1 loads under 6 Exp.
-    let targetLoopLevel = tree.level;
-    const templeInput = document.getElementById("sk-xp-guild-temple");
-    const templeXp = templeInput ? parseInt(templeInput.value) || 0 : 0;
-    
-    if (targetLoopLevel === 0 && templeXp > 0) {
-        targetLoopLevel = 1;
-    }
+   const targetLoopLevel = tree.level;
 
     for (let i = 0; i < targetLoopLevel; i++) {
         itemsListHtml += `<li style="margin-bottom: 4px; font-size: 0.88rem; color: #4e3e33; font-weight: 500; list-style-type: square;"><span style="color: #7d3c1b; font-weight: bold; font-size: 0.75rem; margin-right: 4px;">[Lvl ${i + 1}]</span> ${templeSkillsBase[i]}</li>`;
@@ -21378,13 +21368,7 @@ if (characterChoicesState.patronDeity !== "None") {
         "Teleport"
     ];
 
-    let targetLoopLevel = tree.level;
-    const esotericInput = document.getElementById("sk-xp-guild-esoteric");
-    const esotericXp = esotericInput ? parseInt(esotericInput.value) || 0 : 0;
-    
-    if (targetLoopLevel === 0 && esotericXp > 0) {
-        targetLoopLevel = 1;
-    }
+    const targetLoopLevel = tree.level;
 
     for (let i = 0; i < targetLoopLevel; i++) {
         if (esotericSkillsBase[i]) {
