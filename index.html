@@ -3623,14 +3623,21 @@ details[open] #skills-collapsed-summary {
 /* =========================================================================
            CLOUD AUTH, PARTY BAR & LM INSPECTION MODE
            ========================================================================= */
+        #auth-gate-overlay {
+            z-index: 200000;
+            background: rgba(24, 20, 16, 0.94);
+        }        
+
+body.auth-locked #auth-gate-overlay {
+            visibility: visible !important;
+            pointer-events: auto !important;
+        }
+
         body.auth-locked .container {
             visibility: hidden;
             pointer-events: none;
         }
-        #auth-gate-overlay {
-            z-index: 200000;
-            background: rgba(24, 20, 16, 0.94);
-        }
+       
         #cloud-account-bar {
             display: flex;
             justify-content: space-between;
