@@ -45,13 +45,21 @@ const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
 
-// Keep overlays attached directly to <body> so .container never traps/offsets them
-["auth-gate-overlay", "party-manager-modal"].forEach(id => {
-    const el = document.getElementById(id);
-    if (el && el.parentElement !== document.body) {
-        document.body.appendChild(el);
-    }
-});
+// Remove any duplicate overlays and attach directly to <body>
+(() => {
+    const authOverlays = Array.from(document.querySelectorAll("#auth-gate-overlay"));
+    const preferredAuth = authOverlays.find(el => el.querySelector(".auth-card")) || authOverlays[0];
+    authOverlays.forEach(el => {
+        if (el !== preferredAuth) el.remove();
+        else if (el.parentElement !== document.body) document.body.appendChild(el);
+    });
+
+    const partyModals = Array.from(document.querySelectorAll("#party-manager-modal"));
+    partyModals.forEach((el, idx) => {
+        if (idx > 0) el.remove();
+        else if (el.parentElement !== document.body) document.body.appendChild(el);
+    });
+})();
 
 // Wait until CSCS96's window.onload has finished initializing DOM & registries
 const appInitializedPromise = new Promise(resolve => {
