@@ -1,0 +1,1406 @@
+// party-sync.js
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import {
+    getAuth,
+    onAuthStateChanged,
+    signInWithEmailAndPassword,
+    createUserWithEmailAndPassword,
+    updateProfile,
+    sendPasswordResetEmail,
+    GoogleAuthProvider,
+    signInWithPopup,
+    signOut
+} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import {
+    getFirestore,
+    collection,
+    doc,
+    getDoc,
+    getDocs,
+    setDoc,
+    updateDoc,
+    deleteDoc,
+    onSnapshot,
+    query,
+    where,
+    arrayUnion,
+    arrayRemove,
+    serverTimestamp
+} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+// =========================================================================
+// 1. PASTE YOUR FIREBASE CONFIG HERE (from Firebase Console -> Project Settings)
+// =========================================================================
+const firebaseConfig = {
+    apiKey: "PASTE_YOUR_API_KEY",
+    authDomain: "PASTE_YOUR_PROJECT.firebaseapp.com",
+    projectId: "PASTE_YOUR_PROJECT_ID",
+    storageBucket: "PASTE_YOUR_PROJECT.firebasestorage.app",
+    messagingSenderId: "PASTE_YOUR_SENDER_ID",
+    appId: "PASTE_YOUR_APP_ID"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+// Wait until CSCS96's window.onload has finished initializing DOM & registries
+const appInitializedPromise = new Promise(resolve => {
+    if (document.readyState === "complete") {
+        resolve();
+    } else {
+        window.addEventListener("load", () => setTimeout(resolve, 0), { once: true });
+    }
+});
+
+// =========================================================================
+// 2. RUNTIME STATE
+// =========================================================================
+let authMode = "login";
+let currentUser = null;
+let currentProfile = null;
+
+let cloudCharacters = [];
+let currentCloudCharId = null;
+let lastCloudSavedJson = "";
+let autoSyncEnabled = true;
+
+let myParties = [];
+let activePartyId = null;
+let partyMembers = [];
+let partyCustomItemsMap = new Map();
+
+let inspectingPlayer = null; // { uid, displayName, charName }
+let lmSheetBackup = null;    // { charId, data, lastJson }
+
+let unsubChars = null;
+let unsubParties = null;
+let unsubMembers = null;
+let unsubCustomItems = null;
+let unsubInspectSheet = null;
+let syncDebounceTimer = null;
+let customItemsInitialLoad = true;
+
+// =========================================================================
+// 3. UTILITIES
+// =========================================================================
+function escapeHtml(s) {
+    return String(s || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+}
+
+function cloneClean(obj) {
+    return JSON.parse(JSON.stringify(obj));
+}
+
+function getRegistries() {
+    if (window.CSCSBridge?.registries) return window.CSCSBridge.registries;
+    return {
+        item: itemRegistry,
+        material: materialRegistry,
+        maker: makerRegistry,
+        quality: qualityRegistry,
+        enchantment: enchantmentRegistry,
+        special_quality: specialQualitiesRegistry
+    };
+}
+
+function getRegistryForType(regType) {
+    const regs = getRegistries();
+    if (["item", "weapon", "armor", "shield"].includes(regType)) return regs.item;
+    return regs[regType] || null;
+}
+
+function getActiveParty() {
+    return myParties.find(p => p.id === activePartyId) || null;
+}
+
+function getMyMemberRecord() {
+    if (!currentUser) return null;
+    return partyMembers.find(m => m.uid === currentUser.uid) || null;
+}
+
+window.isUserPartyLoreMaster = function () {
+    const party = getActiveParty();
+    return Boolean(currentUser && party && party.loreMasterUid === currentUser.uid);
+};
+
+function showToast(message) {
+    let toast = document.getElementById("party-sync-toast");
+    if (!toast) {
+        toast = document.createElement("div");
+        toast.id = "party-sync-toast";
+        toast.className = "party-toast";
+        document.body.appendChild(toast);
+    }
+    toast.textContent = message;
+    toast.style.opacity = "1";
+    clearTimeout(toast._timer);
+    toast._timer = setTimeout(() => {
+        if (document.body.contains(toast)) toast.style.opacity = "0";
+    }, 3200);
+}
+
+function setSyncStatus(text) {
+    const el = document.getElementById("cloud-sync-status");
+    if (el) el.textContent = text;
+}
+
+function generateInviteCode() {
+    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    let code = "";
+    for (let i = 0; i < 6; i++) {
+        code += chars.charAt(Math.floor(Math.random() * chars.length));
+    }
+    return code;
+}
+
+// =========================================================================
+// 4. AUTHENTICATION GATE
+// =========================================================================
+window.switchAuthTab = function (mode) {
+    authMode = mode;
+    const isReg = mode === "register";
+    document.getElementById("auth-tab-login")?.classList.toggle("active", !isReg);
+    document.getElementById("auth-tab-register")?.classList.toggle("active", isReg);
+    const nameGroup = document.getElementById("auth-name-group");
+    if (nameGroup) nameGroup.style.display = isReg ? "flex" : "none";
+    const nameInput = document.getElementById("auth-display-name");
+    if (nameInput) nameInput.required = isReg;
+    const submitBtn = document.getElementById("auth-submit-btn");
+    if (submitBtn) submitBtn.textContent = isReg ? "Create Account" : "Sign In";
+    setAuthMessage("", "");
+};
+
+function setAuthMessage(errorMsg, infoMsg) {
+    const errEl = document.getElementById("auth-error-msg");
+    const infoEl = document.getElementById("auth-info-msg");
+    if (errEl) {
+        errEl.textContent = errorMsg || "";
+        errEl.style.display = errorMsg ? "block" : "none";
+    }
+    if (infoEl) {
+        infoEl.textContent = infoMsg || "";
+        infoEl.style.display = infoMsg ? "block" : "none";
+    }
+}
+
+window.handleAuthSubmit = async function (e) {
+    e.preventDefault();
+    setAuthMessage("", "");
+    const email = document.getElementById("auth-email")?.value.trim();
+    const password = document.getElementById("auth-password")?.value;
+    const displayName = document.getElementById("auth-display-name")?.value.trim();
+
+    try {
+        if (authMode === "register") {
+            if (!displayName) {
+                setAuthMessage("Please enter a Player Display Name.", "");
+                return;
+            }
+            const cred = await createUserWithEmailAndPassword(auth, email, password);
+            await updateProfile(cred.user, { displayName });
+            await setDoc(doc(db, "users", cred.user.uid), {
+                displayName,
+                email: cred.user.email,
+                createdAt: serverTimestamp(),
+                updatedAt: serverTimestamp()
+            }, { merge: true });
+        } else {
+            await signInWithEmailAndPassword(auth, email, password);
+        }
+    } catch (err) {
+        setAuthMessage(err.message.replace("Firebase: ", ""), "");
+    }
+};
+
+window.handleGoogleSignIn = async function () {
+    setAuthMessage("", "");
+    try {
+        const provider = new GoogleAuthProvider();
+        await signInWithPopup(auth, provider);
+    } catch (err) {
+        setAuthMessage(err.message.replace("Firebase: ", ""), "");
+    }
+};
+
+window.handlePasswordReset = async function () {
+    setAuthMessage("", "");
+    const email = document.getElementById("auth-email")?.value.trim();
+    if (!email) {
+        setAuthMessage("Enter your email address first, then click Forgot password.", "");
+        return;
+    }
+    try {
+        await sendPasswordResetEmail(auth, email);
+        setAuthMessage("", "Password reset email sent! Check your inbox.");
+    } catch (err) {
+        setAuthMessage(err.message.replace("Firebase: ", ""), "");
+    }
+};
+
+window.signOutUser = async function () {
+    if (inspectingPlayer) {
+        await window.exitInspectPlayerSheet();
+    }
+    await signOut(auth);
+};
+
+window.promptEditDisplayName = async function () {
+    if (!currentUser) return;
+    const current = currentProfile?.displayName || currentUser.displayName || "";
+    const nextName = prompt("Enter your Display Name:", current);
+    if (!nextName || !nextName.trim() || nextName.trim() === current) return;
+    const clean = nextName.trim();
+
+    await updateProfile(currentUser, { displayName: clean });
+    await setDoc(doc(db, "users", currentUser.uid), {
+        displayName: clean,
+        updatedAt: serverTimestamp()
+    }, { merge: true });
+    currentProfile = { ...(currentProfile || {}), displayName: clean };
+
+    // Update display name in every party the user belongs to
+    for (const p of myParties) {
+        try {
+            await updateDoc(doc(db, "parties", p.id, "members", currentUser.uid), {
+                displayName: clean
+            });
+        } catch (err) {
+            console.warn("Member name update skipped for party", p.id, err);
+        }
+    }
+    updateAccountBarUI();
+    showToast(`Display name updated to "${clean}"`);
+};
+
+// =========================================================================
+// 5. AUTH STATE LIFECYCLE
+// =========================================================================
+function cleanupListeners() {
+    if (unsubChars) { unsubChars(); unsubChars = null; }
+    if (unsubParties) { unsubParties(); unsubParties = null; }
+    if (unsubMembers) { unsubMembers(); unsubMembers = null; }
+    if (unsubCustomItems) { unsubCustomItems(); unsubCustomItems = null; }
+    if (unsubInspectSheet) { unsubInspectSheet(); unsubInspectSheet = null; }
+}
+
+onAuthStateChanged(auth, async (user) => {
+    await appInitializedPromise;
+    cleanupListeners();
+
+    const gate = document.getElementById("auth-gate-overlay");
+
+    if (!user) {
+        currentUser = null;
+        currentProfile = null;
+        cloudCharacters = [];
+        currentCloudCharId = null;
+        myParties = [];
+        activePartyId = null;
+        partyMembers = [];
+        partyCustomItemsMap.clear();
+        inspectingPlayer = null;
+        lmSheetBackup = null;
+        document.body.classList.remove("lm-inspecting-mode");
+        document.body.classList.add("auth-locked");
+        if (gate) gate.style.display = "flex";
+        updateAccountBarUI();
+        return;
+    }
+
+    currentUser = user;
+    document.body.classList.remove("auth-locked");
+    if (gate) gate.style.display = "none";
+
+    // Ensure profile doc exists
+    const userRef = doc(db, "users", user.uid);
+    const snap = await getDoc(userRef);
+    const fallbackName = user.displayName || user.email?.split("@")[0] || "Adventurer";
+    if (!snap.exists()) {
+        currentProfile = { displayName: fallbackName, email: user.email || "" };
+        await setDoc(userRef, {
+            ...currentProfile,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp()
+        });
+    } else {
+        currentProfile = snap.data();
+        if (!currentProfile.displayName) {
+            currentProfile.displayName = fallbackName;
+            await updateDoc(userRef, { displayName: fallbackName });
+        }
+    }
+
+    installCloudCharacterOverrides();
+    subscribeToUserCharacters();
+    subscribeToUserParties();
+    updateAccountBarUI();
+
+    if (typeof window.calculateSheet === "function") {
+        window.calculateSheet();
+    }
+});
+
+// =========================================================================
+// 6. CLOUD CHARACTER MANAGER (Replaces localStorage per-user)
+// =========================================================================
+function getLastCharStorageKey() {
+    return currentUser ? `cscs_last_char_${currentUser.uid}` : "";
+}
+function getLastPartyStorageKey() {
+    return currentUser ? `cscs_last_party_${currentUser.uid}` : "";
+}
+
+function subscribeToUserCharacters() {
+    if (!currentUser) return;
+    let firstLoad = true;
+    const charsCol = collection(db, "users", currentUser.uid, "characters");
+    unsubChars = onSnapshot(charsCol, (snapshot) => {
+        cloudCharacters = snapshot.docs
+            .map(d => ({ id: d.id, ...d.data() }))
+            .sort((a, b) => (b.updatedAtMs || 0) - (a.updatedAtMs || 0));
+
+        // On initial sign-in, auto-load the user's most recent active character
+        if (firstLoad) {
+            firstLoad = false;
+            const savedLastId = localStorage.getItem(getLastCharStorageKey());
+            const target = cloudCharacters.find(c => c.id === savedLastId) || cloudCharacters[0];
+            if (target && target.data && !inspectingPlayer) {
+                currentCloudCharId = target.id;
+                const saveNameEl = document.getElementById("save-char-name");
+                if (saveNameEl) saveNameEl.value = target.name || "";
+                window.importCharacterData(target.data, { silent: true });
+                lastCloudSavedJson = JSON.stringify(cloneClean(window.exportCharacterData(false)));
+            }
+        }
+
+        const managerModal = document.getElementById("char-manager-modal");
+        if (managerModal && managerModal.style.display === "flex") {
+            window.refreshCharacterList();
+        }
+        updateAccountBarUI();
+    });
+}
+
+function installCloudCharacterOverrides() {
+    window.refreshCharacterList = function () {
+        const list = document.getElementById("saved-characters-list");
+        if (!list) return;
+        list.innerHTML = "";
+
+        if (cloudCharacters.length === 0) {
+            list.innerHTML = "<li class='char-list-item' style='color: var(--text-muted); font-style: italic; justify-content: center;'>No cloud characters saved yet.</li>";
+        } else {
+            cloudCharacters.forEach(char => {
+                const isActive = char.id === currentCloudCharId;
+                const dateLabel = char.updatedAtMs ? new Date(char.updatedAtMs).toLocaleDateString() : "Saved";
+                const li = document.createElement("li");
+                li.className = "char-list-item";
+                li.innerHTML = `
+                    <span style="font-weight: bold; color: var(--text-dark);">
+                        ${escapeHtml(char.name)}
+                        ${isActive ? `<span class="party-badge" style="margin-left: 6px;">Active</span>` : ""}
+                        <span style="font-size: 0.7rem; color: var(--text-muted); font-weight: normal;">(${dateLabel})</span>
+                    </span>
+                    <div class="char-actions">
+                        <button class="btn-sm" onclick="loadCharacter('${char.id}')">Load</button>
+                        <button class="btn-sm" onclick="copyCharacter('${char.id}')">Copy</button>
+                        <button class="btn-sm" onclick="exportSavedJSON('${char.id}')">JSON</button>
+                        <button class="btn-sm btn-danger" onclick="deleteCharacter('${char.id}')">Delete</button>
+                    </div>
+                `;
+                list.appendChild(li);
+            });
+        }
+
+        // Offer 1-click migration if older localStorage characters exist
+        try {
+            const legacy = JSON.parse(localStorage.getItem("cscs_characters") || "[]");
+            if (Array.isArray(legacy) && legacy.length > 0) {
+                const li = document.createElement("li");
+                li.className = "char-list-item";
+                li.style.justifyContent = "space-between";
+                li.style.borderTop = "1px dashed var(--border-warm)";
+                li.innerHTML = `
+                    <span style="font-size: 0.78rem; color: var(--accent-gold);">Found ${legacy.length} local browser character(s) from before sign-in.</span>
+                    <button type="button" class="btn-sm btn-primary" onclick="window.migrateLocalCharactersToCloud()">Import to Cloud</button>
+                `;
+                list.appendChild(li);
+            }
+        } catch (err) {
+            console.warn("Legacy local check skipped:", err);
+        }
+    };
+
+    window.saveCurrentCharacter = async function () {
+        if (!currentUser) return;
+        if (inspectingPlayer) {
+            alert("Return to your own sheet before saving a character.");
+            return;
+        }
+        const nameInput = document.getElementById("save-char-name");
+        const name = (nameInput?.value.trim()) || (document.getElementById("char-name")?.value.trim()) || "Unnamed Character";
+
+        const existingByName = cloudCharacters.find(c => c.name === name);
+        let targetId = currentCloudCharId;
+
+        if (existingByName && existingByName.id !== currentCloudCharId) {
+            if (!confirm(`Overwrite existing cloud character named "${name}"?`)) return;
+            targetId = existingByName.id;
+        } else if (!targetId) {
+            targetId = `char_${Date.now()}`;
+        }
+
+        const sheetData = cloneClean(window.exportCharacterData(false));
+        const charPayload = {
+            name,
+            data: sheetData,
+            updatedAtMs: Date.now(),
+            updatedAt: serverTimestamp()
+        };
+
+        await setDoc(doc(db, "users", currentUser.uid, "characters", targetId), charPayload);
+        currentCloudCharId = targetId;
+        localStorage.setItem(getLastCharStorageKey(), targetId);
+        lastCloudSavedJson = JSON.stringify(sheetData);
+
+        await syncCharacterToActivePartyIfLinked(targetId, name, sheetData, true);
+        setSyncStatus("Saved to cloud");
+        showToast(`Saved "${name}"`);
+        window.refreshCharacterList();
+    };
+
+    window.loadCharacter = async function (id) {
+        if (inspectingPlayer) {
+            await window.exitInspectPlayerSheet();
+        }
+        const char = cloudCharacters.find(c => c.id === id);
+        if (!char) return;
+        if (!confirm(`Load "${char.name}"? Any unsaved edits on your current sheet will be lost.`)) return;
+
+        currentCloudCharId = char.id;
+        localStorage.setItem(getLastCharStorageKey(), char.id);
+        window.importCharacterData(char.data, { silent: true });
+        const nameInput = document.getElementById("save-char-name");
+        if (nameInput) nameInput.value = char.name || "";
+        lastCloudSavedJson = JSON.stringify(cloneClean(window.exportCharacterData(false)));
+
+        window.closeCharacterManager();
+        updateAccountBarUI();
+
+        // If user has an active party with no character linked yet, auto-link this one
+        const party = getActiveParty();
+        const myMember = getMyMemberRecord();
+        if (party && (!myMember || !myMember.activeCharId)) {
+            await linkCurrentCharacterToParty(party.id, char.id, char.name, char.data);
+        } else if (party && myMember?.activeCharId === char.id) {
+            await syncCharacterToActivePartyIfLinked(char.id, char.name, char.data, false);
+        }
+    };
+
+    window.deleteCharacter = async function (id) {
+        if (!currentUser) return;
+        if (!confirm("Permanently delete this cloud character?")) return;
+        await deleteDoc(doc(db, "users", currentUser.uid, "characters", id));
+        if (currentCloudCharId === id) {
+            currentCloudCharId = null;
+            localStorage.removeItem(getLastCharStorageKey());
+        }
+        window.refreshCharacterList();
+    };
+
+    window.copyCharacter = async function (id) {
+        if (!currentUser) return;
+        const char = cloudCharacters.find(c => c.id === id);
+        if (!char) return;
+        const newId = `char_${Date.now()}`;
+        await setDoc(doc(db, "users", currentUser.uid, "characters", newId), {
+            name: `${char.name} (Copy)`,
+            data: cloneClean(char.data),
+            updatedAtMs: Date.now(),
+            updatedAt: serverTimestamp()
+        });
+        window.refreshCharacterList();
+    };
+
+    window.exportSavedJSON = function (id) {
+        const char = cloudCharacters.find(c => c.id === id);
+        if (!char) return;
+        const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(char.data, null, 2));
+        const a = document.createElement("a");
+        a.setAttribute("href", dataStr);
+        a.setAttribute("download", (char.name || "character") + ".json");
+        a.click();
+    };
+
+    window.newCharacter = function () {
+        if (!confirm("Start a fresh blank character? Any unsaved changes on the current sheet will be lost.")) return;
+        localStorage.removeItem(getLastCharStorageKey());
+        location.reload();
+    };
+}
+
+window.migrateLocalCharactersToCloud = async function () {
+    if (!currentUser) return;
+    try {
+        const legacy = JSON.parse(localStorage.getItem("cscs_characters") || "[]");
+        if (!Array.isArray(legacy) || legacy.length === 0) return;
+
+        for (const item of legacy) {
+            const docId = `migrated_${item.id || Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+            await setDoc(doc(db, "users", currentUser.uid, "characters", docId), {
+                name: item.name || "Imported Character",
+                data: cloneClean(item.data),
+                updatedAtMs: item.timestamp || Date.now(),
+                updatedAt: serverTimestamp()
+            });
+        }
+        localStorage.removeItem("cscs_characters");
+        showToast(`Imported ${legacy.length} character(s) to your cloud profile!`);
+        window.refreshCharacterList();
+    } catch (err) {
+        alert("Migration failed: " + err.message);
+    }
+};
+
+// =========================================================================
+// 7. AUTO-SYNC & PARTY SHEET SYNC
+// =========================================================================
+async function linkCurrentCharacterToParty(partyId, charId, charName, sheetData) {
+    if (!currentUser || !partyId) return;
+    const cleanData = cloneClean(sheetData || window.exportCharacterData(false));
+    await setDoc(doc(db, "parties", partyId, "members", currentUser.uid), {
+        uid: currentUser.uid,
+        displayName: currentProfile?.displayName || currentUser.displayName || "Adventurer",
+        email: currentUser.email || "",
+        activeCharId: charId,
+        activeCharName: charName,
+        updatedAt: serverTimestamp()
+    }, { merge: true });
+
+    await setDoc(doc(db, "parties", partyId, "sheets", currentUser.uid), {
+        ownerUid: currentUser.uid,
+        charId,
+        charName,
+        data: cleanData,
+        updatedAtMs: Date.now(),
+        updatedAt: serverTimestamp()
+    });
+}
+
+async function syncCharacterToActivePartyIfLinked(charId, charName, sheetData, linkIfUnlinked = false) {
+    const party = getActiveParty();
+    if (!currentUser || !party || inspectingPlayer) return;
+
+    const myMember = getMyMemberRecord();
+    const isLinked = myMember?.activeCharId === charId;
+    const shouldLink = !myMember?.activeCharId && linkIfUnlinked;
+
+    if (!isLinked && !shouldLink) return;
+    await linkCurrentCharacterToParty(party.id, charId, charName, sheetData);
+}
+
+window.syncActiveSheetNow = async function () {
+    if (!currentUser || inspectingPlayer) return;
+    const party = getActiveParty();
+    if (!party) {
+        alert("Join or create a party first.");
+        return;
+    }
+
+    const charName = document.getElementById("char-name")?.value.trim()
+        || document.getElementById("save-char-name")?.value.trim()
+        || "Unnamed Character";
+
+    if (!currentCloudCharId) {
+        currentCloudCharId = `char_${Date.now()}`;
+        localStorage.setItem(getLastCharStorageKey(), currentCloudCharId);
+    }
+
+    const sheetData = cloneClean(window.exportCharacterData(false));
+    await setDoc(doc(db, "users", currentUser.uid, "characters", currentCloudCharId), {
+        name: charName,
+        data: sheetData,
+        updatedAtMs: Date.now(),
+        updatedAt: serverTimestamp()
+    });
+    lastCloudSavedJson = JSON.stringify(sheetData);
+
+    await linkCurrentCharacterToParty(party.id, currentCloudCharId, charName, sheetData);
+    setSyncStatus("Synced to party");
+    showToast(`Synced "${charName}" to ${party.name}`);
+    updateAccountBarUI();
+};
+
+function scheduleAutoSync() {
+    if (!currentUser || !autoSyncEnabled || inspectingPlayer || !currentCloudCharId) return;
+    clearTimeout(syncDebounceTimer);
+    syncDebounceTimer = setTimeout(async () => {
+        if (!currentUser || inspectingPlayer || !currentCloudCharId) return;
+        const sheetData = cloneClean(window.exportCharacterData(false));
+        const serialized = JSON.stringify(sheetData);
+        if (serialized === lastCloudSavedJson) return;
+
+        const charName = document.getElementById("char-name")?.value.trim()
+            || cloudCharacters.find(c => c.id === currentCloudCharId)?.name
+            || "Unnamed Character";
+
+        try {
+            setSyncStatus("Saving...");
+            await setDoc(doc(db, "users", currentUser.uid, "characters", currentCloudCharId), {
+                name: charName,
+                data: sheetData,
+                updatedAtMs: Date.now(),
+                updatedAt: serverTimestamp()
+            });
+            lastCloudSavedJson = serialized;
+
+            const party = getActiveParty();
+            const myMember = getMyMemberRecord();
+            if (party && myMember?.activeCharId === currentCloudCharId) {
+                await linkCurrentCharacterToParty(party.id, currentCloudCharId, charName, sheetData);
+                setSyncStatus("Synced");
+            } else {
+                setSyncStatus("Saved");
+            }
+        } catch (err) {
+            console.warn("Auto-sync error:", err);
+            setSyncStatus("Sync error");
+        }
+    }, 2000);
+}
+
+window.onSheetChanged = function () {
+    scheduleAutoSync();
+};
+
+document.addEventListener("input", (e) => {
+    if (e.target.closest(".container") && !e.target.closest("#lm-inspect-banner")) {
+        scheduleAutoSync();
+    }
+});
+document.addEventListener("change", (e) => {
+    if (e.target.closest(".container") && !e.target.closest("#lm-inspect-banner")) {
+        scheduleAutoSync();
+    }
+});
+
+// =========================================================================
+// 8. PARTY SYSTEM & LORE MASTER CONTROLS
+// =========================================================================
+function subscribeToUserParties() {
+    if (!currentUser) return;
+    const q = query(collection(db, "parties"), where("memberUids", "array-contains", currentUser.uid));
+    unsubParties = onSnapshot(q, (snapshot) => {
+        myParties = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+
+        const savedPartyId = localStorage.getItem(getLastPartyStorageKey());
+        if (activePartyId && !myParties.some(p => p.id === activePartyId)) {
+            activePartyId = null;
+        }
+        if (!activePartyId) {
+            const preferred = myParties.find(p => p.id === savedPartyId) || myParties[0];
+            if (preferred) {
+                selectActiveParty(preferred.id);
+            } else {
+                clearActivePartySubscriptions();
+                updateAccountBarUI();
+            }
+        } else {
+            // If LM role changed away from us while inspecting, exit inspect mode safely
+            if (inspectingPlayer && !window.isUserPartyLoreMaster()) {
+                window.exitInspectPlayerSheet();
+            }
+            updateAccountBarUI();
+            renderBazaarLMStatusBanner();
+        }
+
+        const partyModal = document.getElementById("party-manager-modal");
+        if (partyModal && partyModal.style.display === "flex") {
+            renderPartyManagerModal();
+        }
+    });
+}
+
+function clearActivePartySubscriptions() {
+    if (unsubMembers) { unsubMembers(); unsubMembers = null; }
+    if (unsubCustomItems) { unsubCustomItems(); unsubCustomItems = null; }
+    partyMembers = [];
+    partyCustomItemsMap.clear();
+    window.applyPartyCustomItemsToRegistries();
+    refreshBazaarAndGearUI();
+    renderBazaarLMStatusBanner();
+}
+
+function selectActiveParty(partyId) {
+    if (activePartyId === partyId && unsubMembers) return;
+    if (inspectingPlayer) {
+        window.exitInspectPlayerSheet();
+    }
+
+    clearActivePartySubscriptions();
+    activePartyId = partyId || null;
+    if (activePartyId) {
+        localStorage.setItem(getLastPartyStorageKey(), activePartyId);
+    } else {
+        localStorage.removeItem(getLastPartyStorageKey());
+    }
+
+    if (!activePartyId) {
+        updateAccountBarUI();
+        return;
+    }
+
+    // 1. Subscribe to party members
+    unsubMembers = onSnapshot(collection(db, "parties", activePartyId, "members"), (snapshot) => {
+        partyMembers = snapshot.docs.map(d => ({ uid: d.id, ...d.data() }));
+        updateAccountBarUI();
+        const modal = document.getElementById("party-manager-modal");
+        if (modal && modal.style.display === "flex") {
+            renderPartyManagerModal();
+        }
+    });
+
+    // 2. Subscribe to Lore Master's Bazaar custom items
+    customItemsInitialLoad = true;
+    unsubCustomItems = onSnapshot(collection(db, "parties", activePartyId, "customItems"), (snapshot) => {
+        const newlyAddedNames = [];
+        const nextMap = new Map();
+        snapshot.docs.forEach(d => {
+            const val = d.data();
+            nextMap.set(d.id, val);
+            if (!customItemsInitialLoad && !partyCustomItemsMap.has(d.id) && !window.isUserPartyLoreMaster()) {
+                newlyAddedNames.push(val.entry?.name || d.id);
+            }
+        });
+
+        partyCustomItemsMap = nextMap;
+        customItemsInitialLoad = false;
+
+        window.applyPartyCustomItemsToRegistries();
+        refreshBazaarAndGearUI();
+
+        if (newlyAddedNames.length > 0) {
+            showToast(`Lore Master pushed Bazaar item: ${newlyAddedNames.join(", ")}`);
+        }
+    });
+
+    updateAccountBarUI();
+    renderBazaarLMStatusBanner();
+}
+
+window.openPartyManager = function () {
+    const modal = document.getElementById("party-manager-modal");
+    if (!modal) return;
+    if (modal.parentElement !== document.body) {
+        document.body.appendChild(modal);
+    }
+    renderPartyManagerModal();
+    modal.style.display = "flex";
+};
+
+window.closePartyManager = function () {
+    const modal = document.getElementById("party-manager-modal");
+    if (modal) modal.style.display = "none";
+};
+
+function renderPartyManagerModal() {
+    const body = document.getElementById("party-manager-body");
+    if (!body) return;
+
+    const activeParty = getActiveParty();
+    const isLM = window.isUserPartyLoreMaster();
+    const myMember = getMyMemberRecord();
+
+    let partySelectorHtml = "";
+    if (myParties.length > 0) {
+        const opts = myParties.map(p =>
+            `<option value="${p.id}" ${p.id === activePartyId ? "selected" : ""}>${escapeHtml(p.name)} (${p.loreMasterUid === currentUser.uid ? "Lore Master" : "Player"})</option>`
+        ).join("");
+        partySelectorHtml = `
+            <div style="display: flex; gap: 8px; align-items: center; margin-bottom: 12px;">
+                <label style="margin: 0; font-size: 0.85rem;">Active Party:</label>
+                <select onchange="window.switchActiveParty(this.value)" style="flex: 1; padding: 5px; font-size: 0.85rem;">
+                    ${opts}
+                </select>
+            </div>
+        `;
+    }
+
+    let activePartyDetailsHtml = "";
+    if (activeParty) {
+        const memberRows = partyMembers.map(m => {
+            const memberIsLM = m.uid === activeParty.loreMasterUid;
+            const isSelf = m.uid === currentUser.uid;
+            const charLabel = m.activeCharName ? escapeHtml(m.activeCharName) : "<em>No synced sheet yet</em>";
+
+            return `
+                <li class="char-list-item" style="gap: 8px; flex-wrap: wrap;">
+                    <div>
+                        <strong>${escapeHtml(m.displayName || "Adventurer")}</strong>
+                        ${isSelf ? ` <span style="font-size: 0.72rem; color: var(--text-muted);">(You)</span>` : ""}
+                        ${memberIsLM ? ` <span class="party-badge lm">Lore Master</span>` : ` <span class="party-badge">Player</span>`}
+                        <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 2px;">
+                            Sheet: ${charLabel}
+                        </div>
+                    </div>
+                    <div class="char-actions" style="display: flex; gap: 4px; flex-wrap: wrap;">
+                        ${isLM && !isSelf ? `<button type="button" class="btn-sm btn-primary" onclick="window.inspectPlayerSheet('${m.uid}', '${escapeHtml(m.displayName || "Player")}')">View Sheet</button>` : ""}
+                        ${isLM && !memberIsLM ? `<button type="button" class="btn-sm" onclick="window.designateLoreMaster('${m.uid}', '${escapeHtml(m.displayName || "Player")}')">Make Lore Master</button>` : ""}
+                        ${isLM && !isSelf ? `<button type="button" class="btn-sm btn-danger" onclick="window.kickPartyMember('${m.uid}', '${escapeHtml(m.displayName || "Player")}')">Remove</button>` : ""}
+                    </div>
+                </li>
+            `;
+        }).join("");
+
+        const linkedLabel = myMember?.activeCharName
+            ? `Linked Sheet: <strong>${escapeHtml(myMember.activeCharName)}</strong>`
+            : `<em>No character linked to this party yet.</em>`;
+
+        activePartyDetailsHtml = `
+            <div style="border: 1px solid var(--border-warm); border-radius: 6px; padding: 12px; margin-bottom: 16px; background: var(--bg-cream);">
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; border-bottom: 1px dashed var(--border-warm); padding-bottom: 8px; margin-bottom: 10px;">
+                    <div>
+                        <strong style="font-size: 1rem; color: var(--primary-red);">${escapeHtml(activeParty.name)}</strong>
+                        <div style="font-size: 0.78rem; margin-top: 2px;">
+                            Invite Code: <code style="font-weight: bold; font-size: 0.88rem; padding: 1px 6px; border: 1px solid var(--border-dark); border-radius: 3px;">${escapeHtml(activeParty.inviteCode)}</code>
+                            <button type="button" class="btn-sm" onclick="navigator.clipboard?.writeText('${escapeHtml(activeParty.inviteCode)}'); window.showPartyCopyToast();" style="margin-left: 4px; padding: 2px 6px;">Copy</button>
+                            ${isLM ? `<button type="button" class="btn-sm" onclick="window.regeneratePartyCode()" style="margin-left: 4px; padding: 2px 6px;">New Code</button>` : ""}
+                        </div>
+                    </div>
+                    <div style="display: flex; gap: 6px;">
+                        ${isLM
+                            ? `<button type="button" class="btn-sm btn-danger" onclick="window.deleteActiveParty()">Delete Party</button>`
+                            : `<button type="button" class="btn-sm btn-danger" onclick="window.leaveActiveParty()">Leave Party</button>`
+                        }
+                    </div>
+                </div>
+
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; font-size: 0.82rem;">
+                    <span>${linkedLabel}</span>
+                    <button type="button" class="btn-sm btn-primary" onclick="window.syncActiveSheetNow()">Sync Current Sheet to Party</button>
+                </div>
+
+                <div style="font-size: 0.8rem; font-weight: bold; color: var(--accent-gold); margin-bottom: 4px;">
+                    Party Members (${partyMembers.length}) — Custom Bazaar Items: ${partyCustomItemsMap.size}
+                </div>
+                <ul class="char-list" style="border: 1px solid var(--border-warm); border-radius: 4px; max-height: 240px; overflow-y: auto;">
+                    ${memberRows || "<li class='char-list-item'>Loading members...</li>"}
+                </ul>
+            </div>
+        `;
+    }
+
+    body.innerHTML = `
+        ${partySelectorHtml}
+        ${activePartyDetailsHtml}
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+            <div style="border: 1px solid var(--border-warm); border-radius: 6px; padding: 12px;">
+                <div style="font-weight: bold; color: var(--primary-red); font-size: 0.88rem; margin-bottom: 8px;">Create New Party</div>
+                <div class="builder-group" style="margin-bottom: 8px;">
+                    <label>Party Name</label>
+                    <input type="text" id="create-party-name" placeholder="e.g. Friday Campaign">
+                </div>
+                <button type="button" class="btn-sm btn-primary" onclick="window.createNewParty()" style="width: 100%; padding: 6px;">Create Party (as Lore Master)</button>
+                <div class="hint" style="margin-top: 6px;">Once friends join, you can also designate any member as Lore Master.</div>
+            </div>
+
+            <div style="border: 1px solid var(--border-warm); border-radius: 6px; padding: 12px;">
+                <div style="font-weight: bold; color: var(--primary-red); font-size: 0.88rem; margin-bottom: 8px;">Join Existing Party</div>
+                <div class="builder-group" style="margin-bottom: 8px;">
+                    <label>Invite Code</label>
+                    <input type="text" id="join-party-code" placeholder="6-character code" style="text-transform: uppercase;">
+                </div>
+                <button type="button" class="btn-sm btn-primary" onclick="window.joinPartyByCode()" style="width: 100%; padding: 6px;">Join Party</button>
+            </div>
+        </div>
+    `;
+}
+
+window.showPartyCopyToast = () => showToast("Invite code copied!");
+
+window.switchActiveParty = function (partyId) {
+    selectActiveParty(partyId);
+    renderPartyManagerModal();
+};
+
+window.createNewParty = async function () {
+    if (!currentUser) return;
+    const nameInput = document.getElementById("create-party-name");
+    const name = nameInput?.value.trim();
+    if (!name) {
+        alert("Enter a party name.");
+        return;
+    }
+
+    const partyRef = doc(collection(db, "parties"));
+    const code = generateInviteCode();
+
+    await setDoc(partyRef, {
+        name,
+        inviteCode: code,
+        creatorUid: currentUser.uid,
+        loreMasterUid: currentUser.uid,
+        memberUids: [currentUser.uid],
+        createdAt: serverTimestamp()
+    });
+
+    await setDoc(doc(db, "inviteCodes", code), {
+        partyId: partyRef.id,
+        partyName: name,
+        creatorUid: currentUser.uid
+    });
+
+    await setDoc(doc(db, "parties", partyRef.id, "members", currentUser.uid), {
+        uid: currentUser.uid,
+        displayName: currentProfile?.displayName || currentUser.displayName || "Lore Master",
+        email: currentUser.email || "",
+        activeCharId: currentCloudCharId || null,
+        activeCharName: document.getElementById("char-name")?.value.trim() || "",
+        joinedAt: serverTimestamp()
+    });
+
+    selectActiveParty(partyRef.id);
+    showToast(`Created party "${name}" (Code: ${code})`);
+    renderPartyManagerModal();
+};
+
+window.joinPartyByCode = async function () {
+    if (!currentUser) return;
+    const codeInput = document.getElementById("join-party-code");
+    const code = codeInput?.value.trim().toUpperCase();
+    if (!code) {
+        alert("Enter an invite code.");
+        return;
+    }
+
+    try {
+        const codeSnap = await getDoc(doc(db, "inviteCodes", code));
+        if (!codeSnap.exists()) {
+            alert("Invalid invite code. Check with your Lore Master.");
+            return;
+        }
+        const { partyId, partyName } = codeSnap.data();
+
+        if (myParties.some(p => p.id === partyId)) {
+            selectActiveParty(partyId);
+            renderPartyManagerModal();
+            showToast(`Switched to "${partyName}"`);
+            return;
+        }
+
+        await updateDoc(doc(db, "parties", partyId), {
+            memberUids: arrayUnion(currentUser.uid),
+            lastJoinCode: code
+        });
+
+        await setDoc(doc(db, "parties", partyId, "members", currentUser.uid), {
+            uid: currentUser.uid,
+            displayName: currentProfile?.displayName || currentUser.displayName || "Adventurer",
+            email: currentUser.email || "",
+            activeCharId: currentCloudCharId || null,
+            activeCharName: document.getElementById("char-name")?.value.trim() || "",
+            joinedAt: serverTimestamp()
+        });
+
+        if (currentCloudCharId) {
+            const charName = document.getElementById("char-name")?.value.trim() || "Unnamed Character";
+            await linkCurrentCharacterToParty(partyId, currentCloudCharId, charName, window.exportCharacterData(false));
+        }
+
+        selectActiveParty(partyId);
+        showToast(`Joined party "${partyName}"!`);
+        renderPartyManagerModal();
+    } catch (err) {
+        alert("Could not join party: " + err.message);
+    }
+};
+
+window.designateLoreMaster = async function (targetUid, targetName) {
+    const party = getActiveParty();
+    if (!party || !window.isUserPartyLoreMaster()) return;
+    if (!confirm(`Designate "${targetName}" as the new Lore Master for "${party.name}"?\n\nThey will be able to inspect all player sheets and push custom Bazaar items to the party.`)) return;
+
+    await updateDoc(doc(db, "parties", party.id), {
+        loreMasterUid: targetUid
+    });
+    showToast(`${targetName} is now the Lore Master!`);
+};
+
+window.kickPartyMember = async function (targetUid, targetName) {
+    const party = getActiveParty();
+    if (!party || !window.isUserPartyLoreMaster()) return;
+    if (!confirm(`Remove "${targetName}" from "${party.name}"?`)) return;
+
+    if (inspectingPlayer?.uid === targetUid) {
+        await window.exitInspectPlayerSheet();
+    }
+    await deleteDoc(doc(db, "parties", party.id, "sheets", targetUid)).catch(() => {});
+    await deleteDoc(doc(db, "parties", party.id, "members", targetUid));
+    await updateDoc(doc(db, "parties", party.id), {
+        memberUids: arrayRemove(targetUid)
+    });
+    showToast(`Removed ${targetName} from the party.`);
+};
+
+window.leaveActiveParty = async function () {
+    const party = getActiveParty();
+    if (!party || !currentUser) return;
+    if (party.loreMasterUid === currentUser.uid) {
+        alert("Designate another member as Lore Master before leaving, or delete the party.");
+        return;
+    }
+    if (!confirm(`Leave party "${party.name}"?`)) return;
+
+    await deleteDoc(doc(db, "parties", party.id, "sheets", currentUser.uid)).catch(() => {});
+    await deleteDoc(doc(db, "parties", party.id, "members", currentUser.uid));
+    await updateDoc(doc(db, "parties", party.id), {
+        memberUids: arrayRemove(currentUser.uid)
+    });
+    selectActiveParty(null);
+    renderPartyManagerModal();
+};
+
+window.deleteActiveParty = async function () {
+    const party = getActiveParty();
+    if (!party || !window.isUserPartyLoreMaster()) return;
+    if (!confirm(`Permanently delete party "${party.name}" and all its shared Bazaar items?`)) return;
+
+    if (inspectingPlayer) {
+        await window.exitInspectPlayerSheet();
+    }
+
+    const partyId = party.id;
+    // Delete subcollections & invite code BEFORE deleting the parent party doc (required by Firestore rules)
+    if (party.inviteCode) {
+        await deleteDoc(doc(db, "inviteCodes", party.inviteCode)).catch(() => {});
+    }
+    const sheetsSnap = await getDocs(collection(db, "parties", partyId, "sheets"));
+    for (const d of sheetsSnap.docs) await deleteDoc(d.ref);
+
+    const itemsSnap = await getDocs(collection(db, "parties", partyId, "customItems"));
+    for (const d of itemsSnap.docs) await deleteDoc(d.ref);
+
+    const membersSnap = await getDocs(collection(db, "parties", partyId, "members"));
+    for (const d of membersSnap.docs) await deleteDoc(d.ref);
+
+    await deleteDoc(doc(db, "parties", partyId));
+    selectActiveParty(null);
+    renderPartyManagerModal();
+    showToast("Party deleted.");
+};
+
+window.regeneratePartyCode = async function () {
+    const party = getActiveParty();
+    if (!party || !window.isUserPartyLoreMaster()) return;
+
+    const oldCode = party.inviteCode;
+    const newCode = generateInviteCode();
+
+    await setDoc(doc(db, "inviteCodes", newCode), {
+        partyId: party.id,
+        partyName: party.name,
+        creatorUid: currentUser.uid
+    });
+    await updateDoc(doc(db, "parties", party.id), {
+        inviteCode: newCode
+    });
+    if (oldCode) {
+        await deleteDoc(doc(db, "inviteCodes", oldCode)).catch(() => {});
+    }
+    showToast(`New invite code: ${newCode}`);
+    renderPartyManagerModal();
+};
+
+// =========================================================================
+// 9. LORE MASTER: INSPECT PLAYER SHEET (LIVE READ-ONLY)
+// =========================================================================
+window.inspectPlayerSheet = async function (playerUid, playerName) {
+    const party = getActiveParty();
+    if (!party || !window.isUserPartyLoreMaster()) return;
+
+    const sheetRef = doc(db, "parties", party.id, "sheets", playerUid);
+    const snap = await getDoc(sheetRef);
+    if (!snap.exists() || !snap.data()?.data) {
+        alert(`${playerName} hasn't synced a character sheet to this party yet.`);
+        return;
+    }
+
+    if (!inspectingPlayer) {
+        lmSheetBackup = {
+            charId: currentCloudCharId,
+            saveName: document.getElementById("save-char-name")?.value || "",
+            data: cloneClean(window.exportCharacterData(false)),
+            lastJson: lastCloudSavedJson
+        };
+    }
+
+    if (unsubInspectSheet) {
+        unsubInspectSheet();
+        unsubInspectSheet = null;
+    }
+
+    inspectingPlayer = { uid: playerUid, displayName: playerName };
+    document.body.classList.add("lm-inspecting-mode");
+    window.closePartyManager();
+
+    const banner = document.getElementById("lm-inspect-banner");
+    if (banner) banner.style.display = "flex";
+
+    unsubInspectSheet = onSnapshot(sheetRef, (docSnap) => {
+        if (!docSnap.exists()) {
+            window.exitInspectPlayerSheet();
+            return;
+        }
+        const payload = docSnap.data();
+        const label = document.getElementById("lm-inspect-label");
+        const timeStr = payload.updatedAtMs ? ` (Synced ${new Date(payload.updatedAtMs).toLocaleTimeString()})` : "";
+        if (label) {
+            label.textContent = `Inspecting ${playerName}'s Sheet: ${payload.charName || "Unnamed"} — Read-Only${timeStr}`;
+        }
+        if (payload.data) {
+            window.importCharacterData(payload.data, { silent: true });
+        }
+    });
+};
+
+window.exitInspectPlayerSheet = async function () {
+    if (unsubInspectSheet) {
+        unsubInspectSheet();
+        unsubInspectSheet = null;
+    }
+    inspectingPlayer = null;
+    document.body.classList.remove("lm-inspecting-mode");
+
+    const banner = document.getElementById("lm-inspect-banner");
+    if (banner) banner.style.display = "none";
+
+    if (lmSheetBackup) {
+        currentCloudCharId = lmSheetBackup.charId;
+        const saveNameEl = document.getElementById("save-char-name");
+        if (saveNameEl) saveNameEl.value = lmSheetBackup.saveName;
+        window.importCharacterData(lmSheetBackup.data, { silent: true });
+        lastCloudSavedJson = lmSheetBackup.lastJson;
+        lmSheetBackup = null;
+    }
+    updateAccountBarUI();
+};
+
+// Block edits inside .tab-content while LM is inspecting a player's sheet
+function blockInspectEdits(e) {
+    if (!document.body.classList.contains("lm-inspecting-mode")) return;
+    const target = e.target;
+    if (!target.closest(".tab-content")) return;
+    if (target.closest(".skill-header, summary, button[onclick*='toggleCreationCardSkills'], .locus-mods-toggle")) return;
+    if (target.matches("input, select, textarea, button") ||
+        target.closest("button, select, input, textarea, [onclick*='addBazaarListItemToCart']")) {
+        e.preventDefault();
+        e.stopPropagation();
+    }
+}
+document.addEventListener("click", blockInspectEdits, true);
+document.addEventListener("input", blockInspectEdits, true);
+document.addEventListener("change", blockInspectEdits, true);
+
+// =========================================================================
+// 10. LORE MASTER: PUSH CUSTOM BAZAAR ITEMS TO PARTY
+// =========================================================================
+window.applyPartyCustomItemsToRegistries = function () {
+    const regs = getRegistries();
+
+    // 1. Remove any previously applied party custom entries
+    Object.values(regs).forEach(reg => {
+        if (!reg) return;
+        Object.keys(reg).forEach(k => {
+            if (reg[k]?.isPartyCustom) delete reg[k];
+        });
+    });
+
+    // 2. Apply active party's custom items into local registries
+    partyCustomItemsMap.forEach((docData, key) => {
+        const targetReg = regs[docData.registryType];
+        if (!targetReg || !docData.entry) return;
+
+        if (docData.subProfiles && regs.item) {
+            Object.entries(docData.subProfiles).forEach(([subKey, subObj]) => {
+                regs.item[subKey] = {
+                    ...cloneClean(subObj),
+                    isCustomSubProfile: true,
+                    isPartyCustom: true
+                };
+            });
+        }
+
+        targetReg[key] = {
+            ...cloneClean(docData.entry),
+            isCustom: true,
+            isPartyCustom: true
+        };
+    });
+};
+
+function refreshBazaarAndGearUI() {
+    if (typeof window.generateBazaarTab === "function") window.generateBazaarTab();
+    if (typeof window.populateGearDropdowns === "function") window.populateGearDropdowns();
+    if (typeof window.populateWornEnchantmentDropdowns === "function") window.populateWornEnchantmentDropdowns();
+    if (typeof window.calculateSheet === "function") window.calculateSheet();
+}
+
+window.onCustomRegistryEntrySaved = async function (regType, key) {
+    const party = getActiveParty();
+    if (!party || !window.isUserPartyLoreMaster()) return;
+
+    const targetReg = getRegistryForType(regType);
+    const entry = targetReg?.[key];
+    if (!entry) return;
+
+    const registryType = ["item", "weapon", "armor", "shield"].includes(regType) ? "item" : regType;
+    const subProfiles = {};
+    if ((regType === "weapon" || regType === "shield") && Array.isArray(entry.includes)) {
+        const itemReg = getRegistries().item;
+        entry.includes.forEach(subKey => {
+            if (itemReg[subKey]) {
+                subProfiles[subKey] = cloneClean(itemReg[subKey]);
+            }
+        });
+    }
+
+    entry.isPartyCustom = true;
+    await setDoc(doc(db, "parties", party.id, "customItems", key), {
+        key,
+        registryType,
+        creatorKind: regType,
+        entry: cloneClean(entry),
+        subProfiles,
+        pushedByUid: currentUser.uid,
+        pushedByName: currentProfile?.displayName || "Lore Master",
+        updatedAt: serverTimestamp()
+    });
+
+    showToast(`Pushed "${entry.name}" to ${party.name}!`);
+};
+
+window.onCustomRegistryEntryDeleted = async function (regType, entryKey) {
+    const party = getActiveParty();
+    if (!party || !window.isUserPartyLoreMaster()) return;
+    if (!partyCustomItemsMap.has(entryKey)) return;
+
+    await deleteDoc(doc(db, "parties", party.id, "customItems", entryKey));
+    showToast("Removed custom item from party Bazaar.");
+};
+
+window.pushAllLocalCustomItemsToParty = async function () {
+    const party = getActiveParty();
+    if (!party || !window.isUserPartyLoreMaster()) return;
+
+    const regs = getRegistries();
+    let pushedCount = 0;
+
+    for (const [regType, reg] of Object.entries(regs)) {
+        if (!reg) continue;
+        for (const [key, entry] of Object.entries(reg)) {
+            if (!entry || entry.isCustomSubProfile) continue;
+            const isCreatorItem = (regType === "item")
+                ? (key.startsWith("custom_entry_") && entry.isCustom)
+                : Boolean(entry.isCustom);
+
+            if (!isCreatorItem) continue;
+
+            const subProfiles = {};
+            if (regType === "item" && Array.isArray(entry.includes)) {
+                entry.includes.forEach(subKey => {
+                    if (regs.item[subKey]) subProfiles[subKey] = cloneClean(regs.item[subKey]);
+                });
+            }
+
+            entry.isPartyCustom = true;
+            await setDoc(doc(db, "parties", party.id, "customItems", key), {
+                key,
+                registryType: regType,
+                creatorKind: entry.creatorKind || regType,
+                entry: cloneClean(entry),
+                subProfiles,
+                pushedByUid: currentUser.uid,
+                pushedByName: currentProfile?.displayName || "Lore Master",
+                updatedAt: serverTimestamp()
+            });
+            pushedCount++;
+        }
+    }
+
+    showToast(pushedCount > 0 ? `Pushed ${pushedCount} custom item(s) to ${party.name}!` : "No custom Bazaar items found to push.");
+};
+
+function renderBazaarLMStatusBanner() {
+    const panel = document.getElementById("custom-item-creator-panel");
+    if (!panel) return;
+
+    let banner = document.getElementById("bazaar-party-status-banner");
+    if (!banner) {
+        banner = document.createElement("div");
+        banner.id = "bazaar-party-status-banner";
+        banner.style.cssText = "padding: 8px 10px; margin-bottom: 10px; border-radius: 4px; font-size: 0.8rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; border: 1px dashed var(--border-dark);";
+        const firstChild = panel.firstElementChild;
+        if (firstChild && firstChild.nextSibling) {
+            panel.insertBefore(banner, firstChild.nextSibling);
+        } else {
+            panel.appendChild(banner);
+        }
+    }
+
+    const party = getActiveParty();
+    if (!party) {
+        banner.style.display = "none";
+        return;
+    }
+
+    banner.style.display = "flex";
+    if (window.isUserPartyLoreMaster()) {
+        banner.style.background = "#fdf3e1";
+        banner.style.color = "#5c1d1d";
+        banner.innerHTML = `
+            <span><strong>Lore Master Mode (${escapeHtml(party.name)}):</strong> Saving or deleting here pushes automatically to all party members.</span>
+            <button type="button" class="btn-sm" onclick="window.pushAllLocalCustomItemsToParty()">Push Existing Local Items</button>
+        `;
+    } else {
+        banner.style.background = "var(--bg-cream)";
+        banner.style.color = "var(--text-muted)";
+        banner.innerHTML = `
+            <span><strong>Party (${escapeHtml(party.name)}):</strong> Lore Master custom items sync automatically. Items you create here stay local to your sheet.</span>
+        `;
+    }
+}
+
+// =========================================================================
+// 11. ACCOUNT BAR UI
+// =========================================================================
+function updateAccountBarUI() {
+    const userEl = document.getElementById("cloud-user-display");
+    const partyEl = document.getElementById("cloud-party-display");
+    const syncBtn = document.getElementById("cloud-sync-now-btn");
+
+    if (userEl) {
+        userEl.textContent = currentProfile?.displayName || currentUser?.email || "Signed Out";
+    }
+
+    const party = getActiveParty();
+    if (partyEl) {
+        if (!party) {
+            partyEl.innerHTML = `<em>None</em>`;
+        } else {
+            const roleBadge = window.isUserPartyLoreMaster()
+                ? `<span class="party-badge lm">Lore Master</span>`
+                : `<span class="party-badge">Player</span>`;
+            partyEl.innerHTML = `<strong>${escapeHtml(party.name)}</strong> ${roleBadge}`;
+        }
+    }
+
+    if (syncBtn) {
+        syncBtn.style.display = party && !inspectingPlayer ? "inline-block" : "none";
+    }
+}
