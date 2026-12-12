@@ -4240,42 +4240,52 @@ body.auth-locked #party-chat-dock {
 #party-chat-toggle {
     position: fixed;
     left: 0;
-    top: 90px;
+    top: 50%;
+    transform: translateY(-50%);
     z-index: 95000;
     display: flex;
+    flex-direction: column;
     align-items: center;
-    gap: 8px;
-    padding: 9px 12px 9px 10px;
+    justify-content: center;
+    gap: 4px;
+    min-width: 20px;
+    padding: 12px 6px 12px 4px;
     background-color: var(--bg-card);
     color: var(--primary-red);
     border: 1.5px solid var(--border-warm);
-    border-left: none;
-    border-radius: 0 8px 8px 0;
-    box-shadow: 2px 4px 14px rgba(0, 0, 0, 0.18);
+    border-left: none !important;
+    border-radius: 0 6px 6px 0;
+    box-shadow: 2px 4px 12px rgba(0, 0, 0, 0.18);
     font-weight: bold;
-    font-size: 0.84rem;
+    font-size: 0.9rem;
+    line-height: 1;
+    opacity: 0.55;
     cursor: pointer;
-    transition: background-color 0.15s ease, transform 0.15s ease;
+    transition: opacity 0.15s ease, padding 0.15s ease, background-color 0.15s ease;
 }
 
-#party-chat-toggle:hover {
+#party-chat-toggle:hover,
+#party-chat-toggle:has(.party-chat-unread-badge[style*="inline-block"]) {
+    opacity: 1;
+    padding: 12px 8px 12px 6px;
     background-color: var(--bg-cream-dark);
 }
 
 #party-chat-panel {
     position: fixed;
     left: 0;
-    top: 90px;
+    top: 50%;
+    transform: translateY(-50%);
     z-index: 95001;
     width: 410px;
     max-width: 95vw;
-    height: min(560px, calc(100vh - 110px));
+    height: min(560px, calc(100vh - 40px));
     display: none;
     flex-direction: column;
     background-color: var(--bg-card);
     color: var(--text-dark);
     border: 1.5px solid var(--border-warm);
-    border-left: none;
+    border-left: none !important;
     border-radius: 0 8px 8px 0;
     box-shadow: 4px 8px 28px rgba(0, 0, 0, 0.28);
     overflow: hidden;
@@ -4283,11 +4293,11 @@ body.auth-locked #party-chat-dock {
 }
 
 #party-chat-dock.is-open #party-chat-toggle {
-    display: none;
+    display: none !important;
 }
 
 #party-chat-dock.is-open #party-chat-panel {
-    display: flex;
+    display: flex !important;
 }
 
 .party-chat-header {
@@ -4544,7 +4554,6 @@ body.auth-locked #party-chat-dock {
 </div>
 
 <div class="container">
-<div style="position: relative;">
     <!-- Top-Right Settings Gear Icon & Dropdown Menu -->
     <div style="position: relative;">
     <!-- Top-Right Settings Gear Icon & Dropdown Menu -->
@@ -7483,6 +7492,7 @@ body.auth-locked #party-chat-dock {
     </div>
 <h2 style="margin-top: 25px; margin-bottom: 15px;">Journal</h2>
 <textarea class="inventory-textarea" placeholder="Take note of important details..."></textarea>
+</div>
 </div>
 
 <script>
@@ -37698,10 +37708,9 @@ window.CSCSBridge = {
 
 <!-- Left-Side Expandable Party Chat -->
 <div id="party-chat-dock">
-    <button type="button" id="party-chat-toggle" onclick="window.togglePartyChat(true)" title="Open Party Chat">
-        <span>Party Chat</span>
+    <button type="button" id="party-chat-toggle" onclick="window.togglePartyChat?.(true)" title="Open Party Chat" aria-label="Open Party Chat">
+        <span aria-hidden="true">&#9656;</span>
         <span id="party-chat-total-badge" class="party-chat-unread-badge" style="display: none;">0</span>
-        <span>&#9656;</span>
     </button>
 
     <div id="party-chat-panel" role="region" aria-label="Party Chat">
@@ -37710,7 +37719,7 @@ window.CSCSBridge = {
                 <strong style="font-size: 0.9rem; color: var(--primary-red);">Party Chat</strong>
                 <div id="party-chat-party-name" style="font-size: 0.72rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">No Party Selected</div>
             </div>
-            <button type="button" class="btn-sm" onclick="window.togglePartyChat(false)" title="Collapse Chat" style="padding: 3px 8px; font-weight: bold;">&#9666;</button>
+            <button type="button" id="party-chat-close-btn" class="btn-sm" onclick="window.togglePartyChat?.(false)" title="Collapse Chat" aria-label="Collapse Party Chat" style="padding: 3px 8px; font-weight: bold;">&#9666;</button>
         </div>
 
         <div id="party-chat-no-party" style="display: none; flex: 1; padding: 24px 16px; text-align: center; color: var(--text-muted); font-size: 0.85rem; align-items: center; justify-content: center; flex-direction: column; gap: 10px;">
