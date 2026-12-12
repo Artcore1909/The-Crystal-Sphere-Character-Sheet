@@ -31,16 +31,27 @@ import {
 // =========================================================================
 // 1. PASTE YOUR FIREBASE CONFIG HERE (from Firebase Console -> Project Settings)
 // =========================================================================
+// Import the functions you need from the SDKs you need
+import { initializeApp } from "firebase/app";
+import { getAnalytics } from "firebase/analytics";
+// TODO: Add SDKs for Firebase products that you want to use
+// https://firebase.google.com/docs/web/setup#available-libraries
+
+// Your web app's Firebase configuration
+// For Firebase JS SDK v7.20.0 and later, measurementId is optional
 const firebaseConfig = {
-    apiKey: "PASTE_YOUR_API_KEY",
-    authDomain: "PASTE_YOUR_PROJECT.firebaseapp.com",
-    projectId: "PASTE_YOUR_PROJECT_ID",
-    storageBucket: "PASTE_YOUR_PROJECT.firebasestorage.app",
-    messagingSenderId: "PASTE_YOUR_SENDER_ID",
-    appId: "PASTE_YOUR_APP_ID"
+  apiKey: "AIzaSyDxTgpICIsk9waAGVK7jN4iQBlbU_CF_sc",
+  authDomain: "the-crystal-sphere.firebaseapp.com",
+  projectId: "the-crystal-sphere",
+  storageBucket: "the-crystal-sphere.firebasestorage.app",
+  messagingSenderId: "316825439829",
+  appId: "1:316825439829:web:a6458b14ceddeb8443cedc",
+  measurementId: "G-RT59702JDX"
 };
 
+// Initialize Firebase
 const app = initializeApp(firebaseConfig);
+const analytics = getAnalytics(app);
 const auth = getAuth(app);
 const db = getFirestore(app);
 
