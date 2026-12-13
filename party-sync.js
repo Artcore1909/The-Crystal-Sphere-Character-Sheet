@@ -950,10 +950,7 @@ function renderPartyManagerModal() {
                     </div>
                 </div>
 
-                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; font-size: 0.82rem;">
-                    <span>${linkedLabel}</span>
-                    <button type="button" class="btn-sm btn-primary" onclick="window.syncActiveSheetNow()">Sync Current Sheet to Party</button>
-                </div>
+
 
                 <div style="font-size: 0.8rem; font-weight: bold; color: var(--accent-gold); margin-bottom: 4px;">
                     Party Members (${partyMembers.length})
