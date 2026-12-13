@@ -4274,12 +4274,15 @@ body.auth-locked #party-chat-dock {
 #party-chat-panel {
     position: fixed;
     left: 0;
-    top: 50%;
-    transform: translateY(-50%);
+    top: 60px;
     z-index: 95001;
     width: 410px;
-    max-width: 95vw;
-    height: min(560px, calc(100vh - 40px));
+    min-width: 320px;
+    max-width: 96vw;
+    height: min(560px, calc(100vh - 80px));
+    min-height: 300px;
+    max-height: calc(100vh - 70px);
+    resize: both;
     display: none;
     flex-direction: column;
     background-color: var(--bg-card);
@@ -4290,6 +4293,11 @@ body.auth-locked #party-chat-dock {
     box-shadow: 4px 8px 28px rgba(0, 0, 0, 0.28);
     overflow: hidden;
     box-sizing: border-box;
+}
+
+#party-chat-panel.is-expanded {
+    width: min(780px, 95vw);
+    height: calc(100vh - 80px);
 }
 
 #party-chat-dock.is-open #party-chat-toggle {
@@ -4412,6 +4420,10 @@ body.auth-locked #party-chat-dock {
     border-bottom: 1px dashed var(--border-warm);
     background-color: var(--bg-cream);
     flex-shrink: 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
 }
 
 #party-chat-messages {
@@ -36395,12 +36407,8 @@ if (typeof window.onCustomRegistryEntrySaved === "function") {
     if (typeof window.populateWornEnchantmentDropdowns === "function") window.populateWornEnchantmentDropdowns();
     if (typeof calculateSheet === "function") calculateSheet();
 
-    window.renderCustomItemCreatorForm(regType, null, "None");
-    const fb = document.getElementById("custom-creator-feedback");
-    if (fb) {
-        fb.textContent = `Saved "${name}"!`;
-        setTimeout(() => { if (document.body.contains(fb)) fb.textContent = ""; }, 2500);
-    }
+    window.clearCustomItemCreator();
+    window.toggleCustomItemCreator(false);
 };
 
 window.deleteCustomRegistryEntry = function(regType, entryKey) {
@@ -37618,12 +37626,8 @@ window.saveCustomSkillTree = function() {
         window.onCustomSkillTreeSaved(savedId);
     }
 
-    window.renderCustomSkillTreeCreatorForm(savedKind, null, "None");
-    const fb = document.getElementById("cst-feedback");
-    if (fb) {
-        fb.textContent = `Saved "${savedName}"!`;
-        setTimeout(() => { if (document.body.contains(fb)) fb.textContent = ""; }, 2500);
-    }
+    window.clearCustomSkillTreeCreator();
+    window.toggleCustomSkillTreeCreator(false);
 };
 
 window.deleteCustomSkillTree = function(treeId) {
@@ -37719,7 +37723,10 @@ window.CSCSBridge = {
                 <strong style="font-size: 0.9rem; color: var(--primary-red);">Party Chat</strong>
                 <div id="party-chat-party-name" style="font-size: 0.72rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">No Party Selected</div>
             </div>
-            <button type="button" id="party-chat-close-btn" class="btn-sm" onclick="window.togglePartyChat?.(false)" title="Collapse Chat" aria-label="Collapse Party Chat" style="padding: 3px 8px; font-weight: bold;">&#9666;</button>
+            <div style="display: flex; align-items: center; gap: 4px;">
+                <button type="button" id="party-chat-expand-btn" class="btn-sm" onclick="window.togglePartyChatExpand?.()" title="Expand Chat" aria-label="Expand Chat" style="padding: 3px 7px; font-weight: bold;">&#10530;</button>
+                <button type="button" id="party-chat-close-btn" class="btn-sm" onclick="window.togglePartyChat?.(false)" title="Collapse Chat" aria-label="Collapse Party Chat" style="padding: 3px 8px; font-weight: bold;">&#9666;</button>
+            </div>
         </div>
 
         <div id="party-chat-no-party" style="display: none; flex: 1; padding: 24px 16px; text-align: center; color: var(--text-muted); font-size: 0.85rem; align-items: center; justify-content: center; flex-direction: column; gap: 10px;">
@@ -37731,7 +37738,13 @@ window.CSCSBridge = {
             <div id="party-chat-threads" class="party-chat-threads"></div>
 
             <div class="party-chat-main">
-                <div id="party-chat-subheader" class="party-chat-subheader">Whole Party</div>
+                <div id="party-chat-subheader" class="party-chat-subheader">
+                    <span id="party-chat-subheader-title" style="min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Whole Party</span>
+                    <div style="display: flex; align-items: center; gap: 4px; flex-shrink: 0;">
+                        <button type="button" id="party-chat-download-btn" class="btn-sm" onclick="window.downloadPartyChatThread?.()" title="Download Thread" style="padding: 2px 7px; font-size: 0.72rem;">Download</button>
+                        <button type="button" id="party-chat-clear-btn" class="btn-sm btn-danger" onclick="window.clearPartyChatThread?.()" title="Clear Thread" style="padding: 2px 7px; font-size: 0.72rem;">Clear</button>
+                    </div>
+                </div>
                 <div id="party-chat-messages"></div>
                 <div class="party-chat-composer">
                     <textarea id="party-chat-input" rows="1" placeholder="Message party... (Enter to send)" onkeydown="window.handlePartyChatKeydown(event)"></textarea>
