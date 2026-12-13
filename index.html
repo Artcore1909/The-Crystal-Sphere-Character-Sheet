@@ -537,9 +537,9 @@ body.theme-lost-kingdom {
     --theme-shadow-btn: 0 1px 3px rgba(4, 5, 8, 0.7);
 }
 
-/* --- Magmatic Theme --- */
-body.theme-magmatic {
-    --theme-bg-image: url("images/Magmaticbg.png");
+/* --- Magmatic Sea Theme --- */
+body.theme-magmatic-sea {
+    --theme-bg-image: url("images/MagmaticSeabg.png");
     --theme-bg-deep: #140908;
     --theme-bg-base: #1c0d0c;
     --theme-bg-card: #261210;
@@ -920,7 +920,7 @@ body.theme-verdant-strait {
 /* =========================================================================
    2. SHARED DEFAULTS (Zero specificity so palettes always win)
    ========================================================================= */
-body:where(.theme-aizenfestung, .theme-barrowlands, .theme-crystalline, .theme-daar-gate, .theme-frosinlands, .theme-gloaming, .theme-great-slough, .theme-great-forest, .theme-hidden-vale, .theme-kassan, .theme-lost-kingdom, .theme-magmatic, .theme-orkipelago, .theme-river-gate, .theme-sculpted-darkness, .theme-umbral-sea) {
+body:where(.theme-aizenfestung, .theme-barrowlands, .theme-crystalline, .theme-daar-gate, .theme-frosinlands, .theme-gloaming, .theme-great-slough, .theme-great-forest, .theme-hidden-vale, .theme-kassan, .theme-lost-kingdom, .theme-magmatic-sea, .theme-orkipelago, .theme-river-gate, .theme-sculpted-darkness, .theme-umbral-sea) {
     color-scheme: dark;
     --theme-bg-elevated: var(--theme-bg-card);
     --theme-bg-image: none;
@@ -947,7 +947,7 @@ body:where(.theme-aizenfestung, .theme-barrowlands, .theme-crystalline, .theme-d
 /* =========================================================================
    3. SHARED THEME ENGINE
    ========================================================================= */
-body:is(.theme-aizenfestung, .theme-barrowlands, .theme-bel-agor, .theme-bel-inaba, .theme-cordillera, .theme-crystalline, .theme-fey-hegemony, .theme-daar-gate, .theme-desolation, .theme-frosinlands, .theme-gloaming, .theme-great-slough, .theme-great-forest, .theme-hidden-vale, .theme-imperial-road, .theme-kassan, .theme-lost-kingdom, .theme-magmatic, .theme-medina, .theme-oobar, .theme-orkipelago, .theme-overworld, .theme-paladinic, .theme-river-gate, .theme-rose-gold, .theme-sculpted-darkness, .theme-thallokarros, .theme-umbral-sea, .theme-verdant-strait) {
+body:is(.theme-aizenfestung, .theme-barrowlands, .theme-bel-agor, .theme-bel-inaba, .theme-cordillera, .theme-crystalline, .theme-fey-hegemony, .theme-daar-gate, .theme-desolation, .theme-frosinlands, .theme-gloaming, .theme-great-slough, .theme-great-forest, .theme-hidden-vale, .theme-imperial-road, .theme-kassan, .theme-lost-kingdom, .theme-magmatic-sea, .theme-medina, .theme-oobar, .theme-orkipelago, .theme-overworld, .theme-paladinic, .theme-river-gate, .theme-rose-gold, .theme-sculpted-darkness, .theme-thallokarros, .theme-umbral-sea, .theme-verdant-strait) {
     --primary-red: var(--theme-border);
     --border-light: var(--theme-border);
     --border-warm: var(--theme-border);
@@ -4596,7 +4596,7 @@ body.auth-locked #party-chat-dock {
                 <option value="imperial-road">Imperial Road</option>
                 <option value="kassan">Kassan</option>
                 <option value="lost-kingdom">Lost Kingdom</option>
-                <option value="magmatic">Magmatic</option>
+                <option value="magmatic-sea">Magmatic Sea</option>
                 <option value="medina">Medina</option>
                 <option value="oobar">Oobar</option>
                 <option value="orkipelago">Orkipelago</option>
@@ -35603,7 +35603,7 @@ document.addEventListener("click", (e) => {
 
 function switchTheme(themeName) {
     // 1. Remove all possible theme classes
-    document.body.classList.remove('theme-aizenfestung', 'theme-barrowlands', 'theme-bel-agor', 'theme-bel-inaba', 'theme-cordillera', 'theme-crystalline', 'theme-fey-hegemony', 'theme-daar-gate', 'theme-desolation', 'theme-frosinlands', 'theme-gloaming', 'theme-great-slough', 'theme-great-forest', 'theme-lost-kingdom', 'theme-magmatic', 'theme-medina', 'theme-hidden-vale', 'theme-imperial-road', 'theme-kassan', 'theme-oobar', 'theme-orkipelago', 'theme-overworld', 'theme-paladinic', 'theme-river-gate', 'theme-rose-gold', 'theme-sculpted-darkness', 'theme-thallokarros', 'theme-umbral-sea', 'theme-verdant-strait');
+    document.body.classList.remove('theme-aizenfestung', 'theme-barrowlands', 'theme-bel-agor', 'theme-bel-inaba', 'theme-cordillera', 'theme-crystalline', 'theme-fey-hegemony', 'theme-daar-gate', 'theme-desolation', 'theme-frosinlands', 'theme-gloaming', 'theme-great-slough', 'theme-great-forest', 'theme-lost-kingdom', 'theme-magmatic-sea', 'theme-medina', 'theme-hidden-vale', 'theme-imperial-road', 'theme-kassan', 'theme-oobar', 'theme-orkipelago', 'theme-overworld', 'theme-paladinic', 'theme-river-gate', 'theme-rose-gold', 'theme-sculpted-darkness', 'theme-thallokarros', 'theme-umbral-sea', 'theme-verdant-strait');
     
     // 2. Add the selected theme class if it's not the default
     if (themeName && themeName !== 'default') {
