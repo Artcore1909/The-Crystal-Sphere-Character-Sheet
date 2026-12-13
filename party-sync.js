@@ -1553,7 +1553,6 @@ function renderBazaarLMStatusBanner() {
         banner.className = "is-lm";
         banner.innerHTML = `
             <span>Items you create push automatically to all party members.</span>
-            <button type="button" class="btn-sm" onclick="window.pushAllLocalCustomItemsToParty()">Push Existing Local Items</button>
         `;
     } else {
         banner.className = "";
