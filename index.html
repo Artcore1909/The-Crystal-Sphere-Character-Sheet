@@ -15151,6 +15151,22 @@ const masterTreeAutoCheckMap = {
  * Checks if a skill is granted proficiency from dropdown choices (Sages, Background,
  * Interlocution) or another active tree in masterTreeAutoCheckMap.
  */
+function expandSkillChoiceToKeys(rawVal) {
+  if (!rawVal || typeof rawVal !== 'string') return [];
+  const trimmed = rawVal.trim();
+  if (!trimmed || trimmed === 'None' || trimmed === 'Choose Skill' || trimmed.includes('Choose') ||
+      trimmed === 'New Language' || trimmed === 'Scholar' || trimmed === 'Professor' || trimmed === 'Vim, Vigor, & Vitality') {
+    return [];
+  }
+  if (trimmed === 'Use & Make Rope') return ['use_rope', 'make_rope'];
+  if (trimmed === 'Butcher & Grow Crops') return ['butcher', 'grow_crops'];
+  if (trimmed === 'Hunt & Forage') return ['hunt', 'forage'];
+  if (trimmed === 'Coerce & Intimidate') return ['coerce', 'intimidate'];
+  if (trimmed === 'Interrogate & Torture') return ['interrogate', 'torture'];
+
+  return trimmed.split(' & ').map(p => p.trim().toLowerCase().replace(/[^a-z0-9]/g, '_')).filter(Boolean);
+}
+
 function isSkillProficientFromOtherSources(subSkillKey, currentTreeKey) {
   // 1. Check choice memory in characterChoicesState
   if (typeof characterChoicesState !== 'undefined') {
@@ -15159,13 +15175,8 @@ function isSkillProficientFromOtherSources(subSkillKey, currentTreeKey) {
       const selections = characterChoicesState[cat];
       if (selections && typeof selections === 'object') {
         for (const rawVal of Object.values(selections)) {
-          if (typeof rawVal === 'string' && rawVal && rawVal !== 'None' && !rawVal.includes('Choose')) {
-            const parts = rawVal.split(' & ');
-            for (const part of parts) {
-              if (part.toLowerCase().replace(/[^a-z0-9]/g, '_') === subSkillKey) {
-                return true;
-              }
-            }
+          if (expandSkillChoiceToKeys(rawVal).includes(subSkillKey)) {
+            return true;
           }
         }
       }
@@ -15175,14 +15186,12 @@ function isSkillProficientFromOtherSources(subSkillKey, currentTreeKey) {
   // 2. Check live dropdown selections in the DOM
   const dropdownSelects = document.querySelectorAll('#left-skill-column-wrapper select');
   for (const select of dropdownSelects) {
-    const val = select.value;
-    if (val && val !== 'None' && val !== 'Choose Skill' && !val.includes('Choose')) {
-      const parts = val.split(' & ');
-      for (const part of parts) {
-        if (part.toLowerCase().replace(/[^a-z0-9]/g, '_') === subSkillKey) {
-          return true;
-        }
-      }
+    const handler = select.getAttribute('onchange') || '';
+    if (!handler.includes('backgroundSelections') && !handler.includes('interlocutionSelections') && !handler.includes('sagesSelections')) {
+      continue;
+    }
+    if (expandSkillChoiceToKeys(select.value).includes(subSkillKey)) {
+      return true;
     }
   }
 
@@ -16683,14 +16692,7 @@ function syncAllDropdownCheckboxes() {
             handler.includes('sagesSelections');
         if (!isProfGrantingDropdown) return;
 
-        const val = select.value;
-        if (val && val !== "None" && val !== "Choose Skill" && !val.includes("Choose") &&
-            val !== "New Language" && val !== "Scholar" && val !== "Professor" && val !== "Vim, Vigor, & Vitality") {
-            const parts = val.split(" & ");
-            parts.forEach(skill => {
-                activeSelectedSkills.add(skill.toLowerCase().replace(/[^a-z0-9]/g, '_'));
-            });
-        }
+        expandSkillChoiceToKeys(select.value).forEach(k => activeSelectedSkills.add(k));
     });
 
     // Sync the checkboxes and memory with the active selections
@@ -16727,15 +16729,8 @@ function syncAllDropdownCheckboxes() {
                 box.checked = false;
                 box.disabled = false;
 
-                const etBox = document.querySelector(`input[data-skill="${skillKey}"][data-type="et"]`);
-                if (etBox) { etBox.checked = false; etBox.disabled = false; }
-                const mBox = document.querySelector(`input[data-skill="${skillKey}"][data-type="m"]`);
-                if (mBox) { mBox.checked = false; mBox.disabled = false; }
-
                 if (typeof characterChoicesState !== 'undefined' && characterChoicesState.extraTrainingSelections?.[skillKey]) {
                     characterChoicesState.extraTrainingSelections[skillKey].p = false;
-                    characterChoicesState.extraTrainingSelections[skillKey].et = false;
-                    characterChoicesState.extraTrainingSelections[skillKey].m = false;
                 }
             }
         }
