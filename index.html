@@ -219,9 +219,9 @@ body.theme-cordillera {
     --theme-icon-filter: none;
 }
 
-/* --- Cosmic Theme --- */
-body.theme-cosmic {
-    --theme-bg-image: url("images/Cosmicbg.png");
+/* --- Umbral Sea Theme --- */
+body.theme-umbral-sea {
+    --theme-bg-image: url("images/UmbralSeabg.png");
     --theme-bg-deep: #11102b;
     --theme-bg-base: #1a1840;
     --theme-bg-card: #242258;
@@ -919,7 +919,7 @@ body.theme-verdant-strait {
 /* =========================================================================
    2. SHARED DEFAULTS (Zero specificity so palettes always win)
    ========================================================================= */
-body:where(.theme-aizenfestung, .theme-barrowlands, .theme-cosmic, .theme-crystalline, .theme-daar-gate, .theme-forest, .theme-frosinlands, .theme-gloaming, .theme-great-slough, .theme-hidden-vale, .theme-kassan, .theme-lost-kingdom, .theme-magmatic, .theme-orkipelago, .theme-river-gate, .theme-sculpted-darkness) {
+body:where(.theme-aizenfestung, .theme-barrowlands, .theme-crystalline, .theme-daar-gate, .theme-forest, .theme-frosinlands, .theme-gloaming, .theme-great-slough, .theme-hidden-vale, .theme-kassan, .theme-lost-kingdom, .theme-magmatic, .theme-orkipelago, .theme-river-gate, .theme-sculpted-darkness, .theme-umbral-sea) {
     color-scheme: dark;
     --theme-bg-elevated: var(--theme-bg-card);
     --theme-bg-image: none;
@@ -946,7 +946,7 @@ body:where(.theme-aizenfestung, .theme-barrowlands, .theme-cosmic, .theme-crysta
 /* =========================================================================
    3. SHARED THEME ENGINE
    ========================================================================= */
-body:is(.theme-aizenfestung, .theme-barrowlands, .theme-bel-agor, .theme-bel-inaba, .theme-cordillera, .theme-cosmic, .theme-crystalline, .theme-fey-hegemony, .theme-daar-gate, .theme-desolation, .theme-forest, .theme-frosinlands, .theme-gloaming, .theme-great-slough, .theme-hidden-vale, .theme-imperial-road, .theme-kassan, .theme-lost-kingdom, .theme-magmatic, .theme-medina, .theme-oobar, .theme-orkipelago, .theme-overworld, .theme-paladinic, .theme-river-gate, .theme-rose-gold, .theme-sculpted-darkness, .theme-thallokarros, .theme-verdant-strait) {
+body:is(.theme-aizenfestung, .theme-barrowlands, .theme-bel-agor, .theme-bel-inaba, .theme-cordillera, .theme-crystalline, .theme-fey-hegemony, .theme-daar-gate, .theme-desolation, .theme-forest, .theme-frosinlands, .theme-gloaming, .theme-great-slough, .theme-hidden-vale, .theme-imperial-road, .theme-kassan, .theme-lost-kingdom, .theme-magmatic, .theme-medina, .theme-oobar, .theme-orkipelago, .theme-overworld, .theme-paladinic, .theme-river-gate, .theme-rose-gold, .theme-sculpted-darkness, .theme-thallokarros, .theme-umbral-sea, .theme-verdant-strait) {
     --primary-red: var(--theme-border);
     --border-light: var(--theme-border);
     --border-warm: var(--theme-border);
@@ -1495,141 +1495,6 @@ body:is(.theme-aizenfestung, .theme-barrowlands, .theme-bel-agor, .theme-bel-ina
         transform: rotate(45deg);
     }
 
-/* Party Chat Drawer (Themed) */
-    & #party-chat-toggle,
-    & #party-chat-panel {
-        background-color: var(--theme-bg-base) !important;
-        border-color: var(--theme-border) !important;
-        color: var(--theme-text) !important;
-        box-shadow: var(--theme-shadow-card), 0 8px 28px rgba(0, 0, 0, 0.45) !important;
-    }
-
-    & #party-chat-toggle:hover {
-        background-color: var(--theme-bg-hover) !important;
-        color: var(--theme-accent) !important;
-    }
-
-    & .party-chat-header,
-    & .party-chat-subheader,
-    & .party-chat-composer {
-        background-color: var(--theme-bg-card) !important;
-        border-color: var(--theme-border) !important;
-    }
-
-    & .party-chat-header strong,
-    & .party-chat-msg-sender {
-        color: var(--theme-accent) !important;
-    }
-
-    & .party-chat-threads {
-        background-color: var(--theme-bg-elevated) !important;
-        border-color: var(--theme-border) !important;
-    }
-
-    & .party-chat-thread-btn {
-        background-color: transparent !important;
-        border-color: transparent !important;
-        color: var(--theme-text) !important;
-    }
-
-    & .party-chat-thread-btn:hover {
-        background-color: var(--theme-bg-hover) !important;
-    }
-
-    & .party-chat-thread-btn.active {
-        background-color: var(--theme-bg-hover) !important;
-        border-left-color: var(--theme-accent) !important;
-        color: var(--theme-accent) !important;
-    }
-
-    & .party-chat-msg {
-        background-color: var(--theme-bg-card) !important;
-        border-color: var(--theme-border) !important;
-        color: var(--theme-text) !important;
-    }
-
-    & .party-chat-msg.own {
-        background-color: var(--theme-bg-hover) !important;
-        border-color: var(--theme-accent) !important;
-    }
-
-    & #party-chat-input {
-        background-color: var(--theme-bg-input) !important;
-        border-color: var(--theme-border) !important;
-        color: var(--theme-text) !important;
-    }
-
-    & .party-chat-unread-badge {
-        background-color: var(--theme-accent) !important;
-        color: var(--theme-bg-deep) !important;
-    }
-
-/* Custom Skill Tree Creator (Themed) */
-    & #custom-skill-tree-creator-panel {
-        background-color: var(--t-bg-card) !important;
-        border-color: var(--theme-border) !important;
-        color: var(--theme-text) !important;
-    }
-
-    & #custom-skill-tree-creator-form {
-        background-color: var(--t-bg-card) !important;
-        border-color: var(--theme-border) !important;
-        color: var(--theme-text) !important;
-    }
-
-    & .builder-panel details[style*="background"],
-    & #custom-skill-tree-creator-form details,
-    & #custom-skill-tree-creator-form > div[style*="border"] {
-        background-color: var(--t-bg-panel-nested) !important;
-        border-color: var(--theme-border) !important;
-        color: var(--theme-text) !important;
-    }
-
-    & #custom-skill-tree-creator-form details summary {
-        color: var(--theme-accent) !important;
-    }
-
-    & #custom-skill-tree-creator-form .cst-skill-card {
-        background-color: var(--t-bg-elevated) !important;
-        border-color: var(--theme-border) !important;
-        color: var(--theme-text) !important;
-    }
-
-    & #custom-skill-tree-creator-form .cst-mod-row {
-        background-color: var(--t-bg-panel-nested) !important;
-        border-color: var(--theme-border) !important;
-        color: var(--theme-text) !important;
-    }
-
-    & #custom-skill-tree-creator-form .cst-skill-card strong,
-    & #custom-skill-tree-creator-form strong {
-        color: var(--theme-accent) !important;
-    }
-
-    & #custom-skill-tree-creator-form button[onclick*="addCstSkill"],
-    & #custom-skill-tree-creator-panel button[onclick*="pushAllLocalCustomSkillTreesToParty"] {
-        background-color: var(--t-bg-elevated) !important;
-        border: 1px solid var(--theme-border) !important;
-        color: var(--theme-accent) !important;
-    }
-
-    & #custom-skill-tree-creator-form button[onclick*="addCstSkill"]:hover,
-    & #custom-skill-tree-creator-panel button[onclick*="pushAllLocalCustomSkillTreesToParty"]:hover {
-        background-color: var(--t-bg-hover) !important;
-    }
-
-    & #skill-tree-party-status-banner {
-        background-color: var(--t-bg-elevated) !important;
-        border-color: var(--theme-border) !important;
-        color: var(--theme-text) !important;
-    }
-
-    & #skill-tree-party-status-banner[style*="#fdf3e1"] {
-        background-color: var(--t-bg-hover) !important;
-        border-color: var(--theme-accent) !important;
-        color: var(--theme-text) !important;
-    }
-
     & img[src$="Hitenc.png"],
     & img[src$="HitencWhite.png"]   { content: var(--theme-icon-hit);   filter: var(--theme-icon-filter) !important; }
     & img[src$="Critenc.png"],
@@ -1782,15 +1647,15 @@ body:is(.theme-aizenfestung, .theme-barrowlands, .theme-bel-agor, .theme-bel-ina
     }
 
     & .party-badge {
-        background-color: var(--t-bg-elevated) !important;
-        border-color: var(--t-border) !important;
-        color: var(--t-text) !important;
+        background-color: var(--theme-bg-elevated) !important;
+        border-color: var(--theme-border) !important;
+        color: var(--theme-text) !important;
     }
 
     & .party-badge.lm {
-        background-color: var(--t-bg-hover) !important;
-        border-color: var(--t-accent) !important;
-        color: var(--t-accent) !important;
+        background-color: var(--theme-bg-hover) !important;
+        border-color: var(--theme-accent) !important;
+        color: var(--theme-accent) !important;
     }
 
     & .btn-sm:hover {
@@ -4230,286 +4095,6 @@ body.lm-inspecting-mode .tab-content .bazaar-add-hint {
     transition: opacity 0.25s ease;
 }
 
-/* =========================================================================
-   PARTY CHAT LEFT DRAWER
-   ========================================================================= */
-body.auth-locked #party-chat-dock {
-    display: none !important;
-}
-
-#party-chat-toggle {
-    position: fixed;
-    left: 0;
-    top: 50%;
-    transform: translateY(-50%);
-    z-index: 95000;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 4px;
-    min-width: 20px;
-    padding: 12px 6px 12px 4px;
-    background-color: var(--bg-card);
-    color: var(--primary-red);
-    border: 1.5px solid var(--border-warm);
-    border-left: none !important;
-    border-radius: 0 6px 6px 0;
-    box-shadow: 2px 4px 12px rgba(0, 0, 0, 0.18);
-    font-weight: bold;
-    font-size: 0.9rem;
-    line-height: 1;
-    opacity: 0.55;
-    cursor: pointer;
-    transition: opacity 0.15s ease, padding 0.15s ease, background-color 0.15s ease;
-}
-
-#party-chat-toggle:hover,
-#party-chat-toggle:has(.party-chat-unread-badge[style*="inline-block"]) {
-    opacity: 1;
-    padding: 12px 8px 12px 6px;
-    background-color: var(--bg-cream-dark);
-}
-
-#party-chat-panel {
-    position: fixed;
-    left: 0;
-    top: 60px;
-    z-index: 95001;
-    width: 410px;
-    min-width: 320px;
-    max-width: 96vw;
-    height: min(560px, calc(100vh - 80px));
-    min-height: 300px;
-    max-height: calc(100vh - 70px);
-    resize: both;
-    display: none;
-    flex-direction: column;
-    background-color: var(--bg-card);
-    color: var(--text-dark);
-    border: 1.5px solid var(--border-warm);
-    border-left: none !important;
-    border-radius: 0 8px 8px 0;
-    box-shadow: 4px 8px 28px rgba(0, 0, 0, 0.28);
-    overflow: hidden;
-    box-sizing: border-box;
-}
-
-#party-chat-panel.is-expanded {
-    width: min(780px, 95vw);
-    height: calc(100vh - 80px);
-}
-
-#party-chat-dock.is-open #party-chat-toggle {
-    display: none !important;
-}
-
-#party-chat-dock.is-open #party-chat-panel {
-    display: flex !important;
-}
-
-.party-chat-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 10px 12px;
-    background-color: var(--bg-cream-dark);
-    border-bottom: 1.5px solid var(--border-warm);
-    flex-shrink: 0;
-}
-
-.party-chat-body {
-    display: flex;
-    flex: 1;
-    min-height: 0;
-}
-
-.party-chat-threads {
-    width: 138px;
-    flex-shrink: 0;
-    border-right: 1px solid var(--border-warm);
-    background-color: var(--bg-cream);
-    overflow-y: auto;
-    display: flex;
-    flex-direction: column;
-    padding: 6px 0;
-}
-
-.party-chat-threads-label {
-    font-size: 0.68rem;
-    font-weight: bold;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    color: var(--text-muted);
-    padding: 6px 10px 4px 10px;
-}
-
-.party-chat-thread-btn {
-    width: 100%;
-    text-align: left;
-    background: transparent;
-    border: none;
-    border-left: 3px solid transparent;
-    padding: 7px 10px;
-    cursor: pointer;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 4px;
-    font-size: 0.8rem;
-    color: var(--text-dark);
-    box-sizing: border-box;
-}
-
-.party-chat-thread-btn:hover {
-    background-color: var(--bg-cream-dark);
-}
-
-.party-chat-thread-btn.active {
-    background-color: var(--bg-cream-dark);
-    border-left-color: var(--primary-red);
-    font-weight: bold;
-    color: var(--primary-red);
-}
-
-.party-chat-thread-meta {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-    flex: 1;
-}
-
-.party-chat-thread-name {
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.party-chat-thread-sub {
-    font-size: 0.68rem;
-    color: var(--text-muted);
-    font-weight: normal;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.party-chat-unread-badge {
-    background-color: var(--primary-red);
-    color: #fff;
-    border-radius: 999px;
-    padding: 1px 6px;
-    font-size: 0.68rem;
-    font-weight: bold;
-    line-height: 1.3;
-    flex-shrink: 0;
-}
-
-.party-chat-main {
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-}
-
-.party-chat-subheader {
-    padding: 7px 10px;
-    font-size: 0.78rem;
-    font-weight: bold;
-    color: var(--accent-gold);
-    border-bottom: 1px dashed var(--border-warm);
-    background-color: var(--bg-cream);
-    flex-shrink: 0;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 8px;
-}
-
-#party-chat-messages {
-    flex: 1;
-    overflow-y: auto;
-    padding: 10px;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-}
-
-.party-chat-msg {
-    max-width: 88%;
-    align-self: flex-start;
-    background-color: var(--bg-cream);
-    border: 1px solid var(--border-warm);
-    border-radius: 6px;
-    padding: 6px 9px;
-    font-size: 0.82rem;
-    line-height: 1.35;
-    word-break: break-word;
-}
-
-.party-chat-msg.own {
-    align-self: flex-end;
-    background-color: var(--success-bg);
-    border-color: var(--success-border);
-}
-
-.party-chat-msg-head {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: 8px;
-    font-size: 0.7rem;
-    margin-bottom: 2px;
-}
-
-.party-chat-msg-sender {
-    font-weight: bold;
-    color: var(--primary-red);
-}
-
-.party-chat-msg-time {
-    color: var(--text-muted);
-    font-size: 0.65rem;
-}
-
-.party-chat-msg-text {
-    white-space: pre-wrap;
-}
-
-.party-chat-composer {
-    display: flex;
-    gap: 6px;
-    padding: 8px;
-    border-top: 1px solid var(--border-warm);
-    background-color: var(--bg-cream);
-    flex-shrink: 0;
-}
-
-#party-chat-input {
-    flex: 1;
-    min-height: 34px;
-    max-height: 88px;
-    resize: none;
-    padding: 6px 8px;
-    font-size: 0.82rem;
-    font-family: inherit;
-    border-radius: 4px;
-    border: 1px solid var(--border-dark);
-    box-sizing: border-box;
-}
-
-@media (max-width: 520px) {
-    .party-chat-body {
-        flex-direction: column;
-    }
-    .party-chat-threads {
-        width: 100%;
-        max-height: 115px;
-        border-right: none;
-        border-bottom: 1px solid var(--border-warm);
-    }
-}
-
 </style>
 
 </head>
@@ -4566,6 +4151,7 @@ body.auth-locked #party-chat-dock {
 </div>
 
 <div class="container">
+<div style="position: relative;">
     <!-- Top-Right Settings Gear Icon & Dropdown Menu -->
     <div style="position: relative;">
     <!-- Top-Right Settings Gear Icon & Dropdown Menu -->
@@ -4583,7 +4169,6 @@ body.auth-locked #party-chat-dock {
                 <option value="bel-agor">Bel Agor</option>
                 <option value="bel-inaba">Bel Inaba</option>
                 <option value="cordillera">Cordillera</option>
-                <option value="cosmic">Cosmic</option>
                 <option value="crystalline">Crystalline</option>
                 <option value="fey-hegemony">Fey Hegemony</option>
                 <option value="daar-gate">Daar Gate</option>
@@ -4606,6 +4191,7 @@ body.auth-locked #party-chat-dock {
                 <option value="rose-gold">Rose Gold</option>
                 <option value="sculpted-darkness">Sculpted Darkness</option>
                 <option value="thallokarros">Thallokarros</option>
+                <option value="umbral-sea">Umbral Sea</option>
                 <option value="verdant-strait">Verdant Strait</option>
             </select>
 
@@ -5603,40 +5189,7 @@ body.auth-locked #party-chat-dock {
 
 <!-- TAB 4: EXPANDABLE SKILLS INDEX -->
 <div id="tab-skills" class="tab-content">
-    <div style="display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1px solid var(--border-light); margin-top: 25px; margin-bottom: 10px; padding-bottom: 5px;">
-        <h2 style="margin: 0; border-bottom: none; padding-bottom: 0;">Skill Codex</h2>
-        <button type="button" id="toggle-custom-skill-tree-creator-btn" class="pnp-edit-btn" onclick="window.toggleCustomSkillTreeCreator()" style="font-size: 0.75rem; font-weight: normal; text-transform: none; opacity: 0.75;">+ Add Custom Skill Tree</button>
-    </div>
-
-    <!-- Create Custom Skill Tree (Hidden until "+ Add Custom Skill Tree" is clicked) -->
-    <div id="custom-skill-tree-creator-panel" class="aspect-card" style="display: none; margin-bottom: 15px; padding: 15px; background: #fffcf7; border: 1px solid #d97706; text-align: left;">
-        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-light); padding-bottom: 5px; margin-bottom: 10px;">
-            <h3 style="margin: 0; color: var(--primary-red);">Create Custom Skill Tree</h3>
-            <div style="display: flex; gap: 8px; align-items: center;">
-                <button type="button" class="pnp-edit-btn" onclick="window.clearCustomSkillTreeCreator()" style="background: none; border: 1px solid #7c6f64; color: #7c6f64; padding: 2px 8px; border-radius: 3px; cursor: pointer; font-size: 0.75rem;">Clear</button>
-                <button type="button" class="pnp-edit-btn" onclick="window.toggleCustomSkillTreeCreator(false)" style="background: none; border: 1px solid #7c6f64; color: #7c6f64; padding: 2px 8px; border-radius: 3px; cursor: pointer; font-size: 0.75rem;">Close</button>
-            </div>
-        </div>
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px;">
-            <div class="builder-group" style="margin-bottom: 0;">
-                <label>Tree Category</label>
-                <select id="cst-kind-select" onchange="window.renderCustomSkillTreeCreatorForm(this.value)">
-                    <option value="None">-- Select Tree Category --</option>
-                    <option value="common">Common Skill Tree</option>
-                    <option value="guild_cast">Guild &amp; Cast Skill Tree</option>
-                    <option value="rank3">Rank 3+ Skill Tree</option>
-                </select>
-            </div>
-            <div class="builder-group" id="cst-existing-group" style="margin-bottom: 0; display: none;">
-                <label>Edit Existing Custom Tree</label>
-                <select id="cst-existing-select" onchange="window.loadExistingCustomSkillTree(this.value)">
-                    <option value="None">-- Create New --</option>
-                </select>
-            </div>
-        </div>
-        <div id="custom-skill-tree-creator-form" class="builder-panel" style="display: none;"></div>
-    </div>
-
+    <h2>Skill Codex</h2>
     <p class="hint">Click any skill header below to expand it.</p>
     
     <div class="skill-accordion">
@@ -7504,7 +7057,6 @@ body.auth-locked #party-chat-dock {
     </div>
 <h2 style="margin-top: 25px; margin-bottom: 15px;">Journal</h2>
 <textarea class="inventory-textarea" placeholder="Take note of important details..."></textarea>
-</div>
 </div>
 
 <script>
@@ -15462,7 +15014,6 @@ function syncTreeAllocationToExtraTraining(sanitizedKey, currentLevel) {
 },
     "druidism": {
         description: "The school of magic concerned with manipulating nature. Produces forest green light when divined.",
-        requirements: "Milieu: Tribal; Setting: Tribal / Wild; or Upbringing: Wild",
         levels:    [
         "Whispering Leaves", "Summon Animal", "Speak with Animal", "Barkskin", "Enthrall Animal", "Animal Form", "Wall of Thorns", "Entangle"
     ]
@@ -16049,151 +15600,6 @@ function getSkillTreeLevel(treeId) {
     (window.getFreeLevelsCountForTree ? window.getFreeLevelsCountForTree(treeId) : 0);
 }
 
-window.getCustomTreeByLowerName = function(lowerName) {
-    if (!window.customSkillTreesRegistry) return null;
-    const norm = lowerName.toLowerCase().trim();
-    return Object.values(window.customSkillTreesRegistry).find(
-        t => t && t.name && t.name.toLowerCase().trim() === norm
-    ) || null;
-};
-
-window.checkCustomSkillTreeAccess = function(sanitizedKey, currentUpbringing) {
-    const tree = window.getCustomTreeByLowerName(sanitizedKey);
-    if (!tree) return { permitted: true };
-
-    if (typeof window.isPrerequisiteBypassActive === "function" && window.isPrerequisiteBypassActive()) {
-        const normalizedKey = sanitizedKey.toLowerCase().replace(/[^a-z0-9]/g, "-").replace(/-+/g, "-");
-        const inputEl = document.getElementById("sk-xp-" + normalizedKey);
-        if (inputEl) {
-            const cardContainer = inputEl.closest(".aspect-card") || inputEl.parentElement;
-            const warningEl = cardContainer?.querySelector(".intellect-cap-warning");
-            if (warningEl) warningEl.remove();
-        }
-        return { permitted: true };
-    }
-
-    const rankInput = document.getElementById("char-rank-input-xp") || document.getElementById("rank-xp-input");
-    const rankXp = rankInput ? parseInt(rankInput.value, 10) || 0 : 0;
-    let currentRank = 1;
-    if (rankXp >= 90) currentRank = 6;
-    else if (rankXp >= 60) currentRank = 5;
-    else if (rankXp >= 36) currentRank = 4;
-    else if (rankXp >= 18) currentRank = 3;
-    else if (rankXp >= 6) currentRank = 2;
-
-    if (tree.kind === "rank3" && currentRank < 3) {
-        return { permitted: false, reason: "Requires Character Rank 3+" };
-    }
-
-    // 1. Controls (Upbringing, Milieu, Setting, Ethnos, Patron Deity, Race)
-    const controls = tree.controls || {};
-    const failedControls = [];
-    const checkControl = (allowedList, currentVal, label) => {
-        if (Array.isArray(allowedList) && allowedList.length > 0) {
-            const cur = String(currentVal || "").trim().toLowerCase();
-            if (!allowedList.some(a => String(a).trim().toLowerCase() === cur)) {
-                failedControls.push(`${label}: ${allowedList.join(" / ")}`);
-            }
-        }
-    };
-
-    checkControl(controls.upbringing, currentUpbringing || document.getElementById("char-upbringing")?.value, "Upbringing");
-    checkControl(controls.milieu, document.getElementById("char-milieu")?.value, "Milieu");
-    checkControl(controls.setting, document.getElementById("char-setting")?.value, "Setting");
-    checkControl(controls.ethnos, document.getElementById("char-ethnos")?.value, "Ethnos");
-    checkControl(controls.patronDeity, (typeof characterChoicesState !== "undefined" && characterChoicesState.patronDeity !== "None" ? characterChoicesState.patronDeity : document.getElementById("char-deity")?.value), "Patron Deity");
-    checkControl(controls.race, document.getElementById("char-race")?.value, "Race");
-
-    if (failedControls.length > 0) {
-        return { permitted: false, reason: "LOCKED: Requires " + failedControls.join("; ") };
-    }
-
-    // 2. Minimum Rank & Skill Prerequisites
-    const prereqs = tree.prerequisites || {};
-    const failedPrereqs = [];
-    if (prereqs.minRank && currentRank < prereqs.minRank) {
-        failedPrereqs.push(`Rank ${prereqs.minRank}+`);
-    }
-    if (Array.isArray(prereqs.skills)) {
-        prereqs.skills.forEach(req => {
-            if (!req || !req.treeKey) return;
-            const reqLvl = parseInt(req.level, 10) || 1;
-            const curLvl = typeof getSkillTreeLevel === "function" ? getSkillTreeLevel(req.treeKey) : 0;
-            if (curLvl < reqLvl) {
-                failedPrereqs.push(`${req.treeName || req.treeKey} (${reqLvl})`);
-            }
-        });
-    }
-    if (failedPrereqs.length > 0) {
-        return { permitted: false, reason: "Requires " + failedPrereqs.join(" and ") };
-    }
-
-    // 3. Throttled By (Aspect or Rank)
-    const throttle = tree.throttledBy || "None";
-    const normalizedIncomingKey = sanitizedKey.toLowerCase().replace(/[^a-z0-9]/g, "-").replace(/-+/g, "-");
-    const inputEl = document.getElementById("sk-xp-" + normalizedIncomingKey);
-
-    if (throttle && throttle !== "None") {
-        let limitVal = 0;
-        let throttleLabel = throttle;
-        if (throttle === "rank") {
-            limitVal = currentRank;
-            throttleLabel = "Rank";
-        } else {
-            const labelMap = { dex: "Dexterity", hel: "Health", str: "Strength", act: "Acuity", int: "Intellect", ver: "Verve", hap: "Hap" };
-            throttleLabel = labelMap[throttle] || throttle.toUpperCase();
-            const el = document.getElementById("total-" + throttle);
-            limitVal = el ? (parseInt(el.value, 10) || 0) : 0;
-        }
-
-        const cost = parseInt(tree.costPerLevel, 10) || 6;
-        const maxLvl = Array.isArray(tree.skills) ? tree.skills.length : 0;
-        const maxAllowedXp = Math.min(maxLvl * cost, (limitVal * cost) + (cost - 1));
-        const targetLevel = typeof getSkillTreeLevel === "function" ? getSkillTreeLevel(sanitizedKey) : 0;
-        let isReverting = false;
-
-        if (targetLevel > limitVal) {
-            isReverting = true;
-            if (inputEl && (parseInt(inputEl.value, 10) || 0) !== maxAllowedXp) {
-                setTimeout(() => {
-                    if (parseInt(inputEl.value, 10) !== maxAllowedXp) {
-                        inputEl.value = maxAllowedXp;
-                        inputEl.dispatchEvent(new Event("input", { bubbles: true }));
-                        inputEl.dispatchEvent(new Event("change", { bubbles: true }));
-                    }
-                }, 10);
-            }
-        }
-
-        if (inputEl) {
-            setTimeout(() => {
-                const cardContainer = inputEl.closest(".aspect-card") || inputEl.parentElement;
-                if (!cardContainer) return;
-                let warningEl = cardContainer.querySelector(".intellect-cap-warning");
-                const currentXp = parseInt(inputEl.value, 10) || 0;
-                const curLvl = typeof getSkillTreeLevel === "function" ? getSkillTreeLevel(sanitizedKey) : 0;
-                if (currentXp === maxAllowedXp && curLvl < maxLvl) {
-                    if (!warningEl) {
-                        warningEl = document.createElement("div");
-                        warningEl.className = "intellect-cap-warning";
-                        warningEl.style.cssText = "color: #d97706; font-size: 0.85em; font-weight: bold; margin-top: 6px;";
-                        cardContainer.appendChild(warningEl);
-                    }
-                    warningEl.textContent = `Raise ${throttleLabel} to advance.`;
-                } else if (warningEl) {
-                    warningEl.remove();
-                }
-            }, 50);
-        }
-
-        if (isReverting) {
-            return { permitted: false, reason: `Throttled by ${throttleLabel} (${limitVal}).` };
-        }
-    }
-
-    return { permitted: true };
-};
-
 function checkPrerequisiteAccess(sanitizedKey, currentUpbringing) {
     if (typeof window.isPrerequisiteBypassActive === "function" && window.isPrerequisiteBypassActive()) {
         const normalizedKey = sanitizedKey.toLowerCase().replace(/[^a-z0-9]/g, "-").replace(/-+/g, "-");
@@ -16204,10 +15610,6 @@ function checkPrerequisiteAccess(sanitizedKey, currentUpbringing) {
             if (warningEl) warningEl.remove();
         }
         return { permitted: true };
-    }
-
-if (typeof window.getCustomTreeByLowerName === "function" && window.getCustomTreeByLowerName(sanitizedKey)) {
-        return window.checkCustomSkillTreeAccess(sanitizedKey, currentUpbringing);
     }
 
     // 1. Fetch live Rank Exp. spent to check character rank tier
@@ -17486,19 +16888,9 @@ window.updateSkillsOverviewBadges = function(wornItems) {
         if (activeEnchants["skill"] && effAspect === "DEX" && !attackSkills.includes(skillKey)) {
             activeBadges.push({ label: "Skill", tooltip: "enchant_skill" });
         }
-       if (activeEnchants["strength"] && effAspect === "STR" && !attackSkills.includes(skillKey)) {
+        if (activeEnchants["strength"] && effAspect === "STR" && !attackSkills.includes(skillKey)) {
             activeBadges.push({ label: "Strength", tooltip: "enchant_strength" });
         }
-
-        const extraBadges = window.skillBonusRegistry?.badges?.[skillKey] || [];
-        extraBadges.forEach(b => activeBadges.push(b));
-        const ccBonus = window.skillBonusRegistry?.cc?.[skillKey] || 0;
-        if (ccBonus) activeBadges.push({ label: `${ccBonus > 0 ? "+" : ""}${ccBonus} CC`, tooltip: extraBadges[0]?.tooltip || skillKey });
-        const drBonus = window.skillBonusRegistry?.dr?.[skillKey] || 0;
-        if (drBonus) activeBadges.push({ label: `${drBonus > 0 ? "+" : ""}${drBonus} DR`, tooltip: extraBadges[0]?.tooltip || skillKey });
-        const critEffs = window.skillBonusRegistry?.critEffect?.[skillKey] || [];
-        if (critEffs.length > 0) activeBadges.push({ label: `Crit: ${critEffs.join(", ")}`, tooltip: extraBadges[0]?.tooltip || skillKey });
-
         let nameCol = row.querySelector(".skill-name-col");
         const titleSpan = row.querySelector(".skill-title");
         if (!nameCol && titleSpan) {
@@ -17860,42 +17252,13 @@ function calculateSheet() {
             inputElement.disabled = false;
         }
 
-        let isCustomBlocked = false;
-        let customBlockReason = "";
-        if (typeof window.getCustomTreeByLowerName === "function" && window.getCustomTreeByLowerName(sanitizedKey)) {
-            const access = window.checkCustomSkillTreeAccess(sanitizedKey, uChoice);
-            if (!access.permitted) {
-                if (String(access.reason || "").startsWith("Throttled by")) {
-                    const treeObj = window.getCustomTreeByLowerName(sanitizedKey);
-                    const throttle = treeObj.throttledBy;
-                    let limitVal = 0;
-                    if (throttle === "rank") {
-                        const rXp = parseInt(document.getElementById("char-rank-input-xp")?.value, 10) || 0;
-                        limitVal = rXp >= 90 ? 6 : rXp >= 60 ? 5 : rXp >= 36 ? 4 : rXp >= 18 ? 3 : rXp >= 6 ? 2 : 1;
-                    } else {
-                        limitVal = parseInt(document.getElementById("total-" + throttle)?.value, 10) || 0;
-                    }
-                    const capXp = Math.min(maxPointsAllowed, (limitVal * costPerLevel) + (costPerLevel - 1));
-                    if (rawPoints > capXp) {
-                        rawPoints = capXp;
-                        if (inputElement) inputElement.value = capXp;
-                    }
-                } else {
-                    isCustomBlocked = true;
-                    customBlockReason = access.reason;
-                    rawPoints = 0;
-                    if (inputElement) inputElement.value = 0;
-                }
-            }
-        }
-
         skillXpSpent += rawPoints;
 
         // Calculate purchased levels from your clamped raw experience points spent
         let purchasedLevels = Math.floor(rawPoints / costPerLevel);
         
         // Final combined level adds the cumulative free levels to the purchased levels
-        let finalCalculatedLevel = isCustomBlocked ? 0 : (purchasedLevels + freeLevelsCount);
+        let finalCalculatedLevel = purchasedLevels + freeLevelsCount;
         
         // Force the display to respect the absolute rulebook max cap 
         if (maxLevel !== Infinity && finalCalculatedLevel > maxLevel) {
@@ -17908,14 +17271,8 @@ function calculateSheet() {
             syncTreeAllocationToExtraTraining(sanitizedKey, finalCalculatedLevel);
         }
 
-        const cardParent = inputElement ? inputElement.closest('.aspect-card') : null;
-        if (cardParent) cardParent.style.opacity = isCustomBlocked ? "0.5" : "1";
-
         const hintDisplay = document.getElementById(helperId);
-        if (hintDisplay && isCustomBlocked) {
-            hintDisplay.innerText = customBlockReason;
-            hintDisplay.style.color = "#b82c2c";
-        } else if (hintDisplay) {
+        if (hintDisplay) {
             if (maxLevel !== Infinity && finalCalculatedLevel >= maxLevel) {
                 // FIXED: Displays the explicit max level format layout even if hit via background modifiers
                 if (freeLevelsCount > 0) {
@@ -17937,6 +17294,8 @@ function calculateSheet() {
             }
         }
     });
+  
+  
   
     // Modular processor mapping function for Guild, Cast, and Rank 3+ tracks with strict Guild Controls
 const processSkillList = (skillArray, defaultCost, isGuildCastGroup) => {
@@ -17977,9 +17336,6 @@ const processSkillList = (skillArray, defaultCost, isGuildCastGroup) => {
             }
             if (sanitizedKey === "innate sorcery" && (currentUpbringing === "college initiate" || currentUpbringing === "temple acolyte")) {
                 isAccessPermitted = false; accessDenialReason = "LOCKED: Incompatible Background";
-            }
-            if (sanitizedKey === "druidism" && !window.hasDruidismAccess()) {
-                isAccessPermitted = false; accessDenialReason = "LOCKED: Requires Tribal Milieu, Tribal/Wild Setting, or Wild Upbringing";
             }
         }
 
@@ -18262,26 +17618,16 @@ document.getElementById("pnp-display-rank").innerText = `Rank ${currentCharacter
     let renderVer = finalVer + (maxMap["power"] || 0) * 2;
     let renderHap = hap + (maxMap["apotropaic"] || 0) * 2;
 
-    // ==========================================
+// ==========================================
     // RENDER P&P SEVEN ASPECT OCTAGONS (TAB 2)
     // ==========================================
-    const formatSaveOctagon = (baseVal, aspectCode) => {
-        const sMod = typeof window.getSaveCustomSkillMods === "function"
-            ? window.getSaveCustomSkillMods(aspectCode)
-            : { dice: 0, diceLimit: 0, damage: 0 };
-        const cap = 6 + (sMod.diceLimit || 0);
-        const totalDice = Math.max(0, baseVal + (sMod.dice || 0));
-        const dice = Math.min(cap, totalDice);
-        const bonus = Math.max(0, totalDice - cap) + (sMod.damage || 0);
-        return bonus > 0 ? `${dice}d+${bonus}` : `${dice}d`;
-    };
-    document.getElementById("pnp-oct-dex").innerText = formatSaveOctagon(renderDex, "dex");
-    document.getElementById("pnp-oct-hel").innerText = formatSaveOctagon(renderHel, "hel");
-    document.getElementById("pnp-oct-str").innerText = formatSaveOctagon(renderStr, "str");
-    document.getElementById("pnp-oct-act").innerText = formatSaveOctagon(renderAct, "act");
-    document.getElementById("pnp-oct-int").innerText = formatSaveOctagon(renderInt, "int");
-    document.getElementById("pnp-oct-ver").innerText = formatSaveOctagon(renderVer, "ver");
-    document.getElementById("pnp-oct-hap").innerText = formatSaveOctagon(renderHap, "hap");
+    document.getElementById("pnp-oct-dex").innerText = formatCappedDicePool(renderDex);
+    document.getElementById("pnp-oct-hel").innerText = formatCappedDicePool(renderHel);
+    document.getElementById("pnp-oct-str").innerText = formatCappedDicePool(renderStr);
+    document.getElementById("pnp-oct-act").innerText = formatCappedDicePool(renderAct);
+    document.getElementById("pnp-oct-int").innerText = formatCappedDicePool(renderInt);
+    document.getElementById("pnp-oct-ver").innerText = formatCappedDicePool(renderVer);
+    document.getElementById("pnp-oct-hap").innerText = formatCappedDicePool(renderHap);
     // ==========================================
     // AUTOMATE QUICKNESS CHECKBOXES (TAB 2)
     // ==========================================
@@ -18492,19 +17838,8 @@ const passiveMods = window.getPassiveCustomMods();
             }
         });
 
-        const cstAtkMods = (typeof window.getAttackCustomSkillMods === "function")
-            ? window.getAttackCustomSkillMods({
-                tags: weaponItem.modTags || [],
-                damageType: weaponItem.damageType || "Thrust",
-                governingSkill: weaponItem.governingSkill || "",
-                governingAspect: weaponItem.governingAspect || "DEX",
-                isCastingProfile: isCastingProfile
-            })
-            : { dice: 0, diceLimit: 0, cc: 0, damage: 0, critEffects: [] };
-        weaponDice += cstAtkMods.dice;
-
         // Dice limits
-        let maxWeaponLimit = 6 + weaponSlotMods.diceLimit + ammoSlotMods.diceLimit + cstAtkMods.diceLimit;
+        let maxWeaponLimit = 6 + weaponSlotMods.diceLimit + ammoSlotMods.diceLimit;
         if (!isCastingProfile && weaponData.qualityId === "grandmaster") maxWeaponLimit += 1;
         activeEnchants.forEach(enc => {
             if (enc === "surestrike") maxWeaponLimit += 1;
@@ -18512,7 +17847,8 @@ const passiveMods = window.getPassiveCustomMods();
 
         // Flat damage calculations
         let baseDamage = parseBaseWeaponBonus(weaponItem.bonusDamageText);
-        let flatBonus = baseDamage + weaponSlotMods.damage + ammoSlotMods.damage + passiveMods.damage + cstAtkMods.damage;
+        let flatBonus = baseDamage + weaponSlotMods.damage + ammoSlotMods.damage + passiveMods.damage;
+
         if (!isCastingProfile) {
             // Bow maker damage
             if (weaponData.makerId === "dwarven" && weaponItem.modTags.includes("crossbow")) flatBonus += 1;
@@ -18577,9 +17913,7 @@ const passiveMods = window.getPassiveCustomMods();
             bonus: flatBonus,
             damageType: displayDamageType,
             range: finalRange,
-            ammoKey: ammoData.itemId,
-            cstCc: cstAtkMods.cc,
-            cstCritEffects: cstAtkMods.critEffects
+            ammoKey: ammoData.itemId
         };
     };
 
@@ -18829,9 +18163,8 @@ if (targetAmmoTag && foundAmmoProfiles.length > 0) {
                     const activeMat = gearSlot.materialId !== "None" ? gearSlot.materialId : (weaponData.materialId || "None");
                     const wpnSlotMods = window.getSlotCustomMods(weaponData);
                     const ammoSlotMods = window.getSlotCustomMods(gearSlot);
-                    const baseExtraCrit = profItem.additionalCritEffects || weaponItem.additionalCritEffects || "";
-                    const extraCrit = [baseExtraCrit, ...(comp.cstCritEffects || [])].filter(Boolean).join("; ");
-                    const extraCc = wpnSlotMods.cc + ammoSlotMods.cc + (parseInt(profItem.mods?.cc, 10) || 0) + (comp.cstCc || 0);
+                    const extraCrit = profItem.additionalCritEffects || weaponItem.additionalCritEffects || "";
+                    const extraCc = wpnSlotMods.cc + ammoSlotMods.cc + (parseInt(profItem.mods?.cc, 10) || 0);
                     const ccDisplayString = getWeaponCcDisplay(rawDamageType, weaponData.makerId, activeMat, activeTags, isRangedCastingProfile, extraCrit, extraCc);
                     const ccHtml = ccDisplayString ? `<div style="font-weight: bold; font-size: 0.75rem; color: #5c1d1d; margin-top: 1px;">${ccDisplayString}</div>` : '';
 
@@ -18901,25 +18234,15 @@ if (targetAmmoTag && foundAmmoProfiles.length > 0) {
                 // Safely collect all enchantments on the weapon to allow multiple stacks
                 const activeWeaponEnchants = [weaponData.enchantmentId, weaponData.enchantment2Id, weaponData.enchantment3Id].filter(e => e && e !== "None");
 
-                const cstAtkMods = (typeof window.getAttackCustomSkillMods === "function")
-                    ? window.getAttackCustomSkillMods({
-                        tags: activeTags,
-                        damageType: profItem.damageType || weaponItem.damageType || "",
-                        governingSkill: profItem.governingSkill || weaponItem.governingSkill || "",
-                        governingAspect: profItem.governingAspect || weaponItem.governingAspect || "DEX",
-                        isCastingProfile: isCastingProfile
-                    })
-                    : { dice: 0, diceLimit: 0, cc: 0, damage: 0, critEffects: [] };
-                weaponDice += cstAtkMods.dice;
-
-                let maxWeaponLimit = 6 + weaponSlotMods.diceLimit + cstAtkMods.diceLimit;
+                let maxWeaponLimit = 6 + weaponSlotMods.diceLimit;
                 if (!isCastingProfile && weaponData.qualityId === "grandmaster") maxWeaponLimit += 1;
                 activeWeaponEnchants.forEach(enc => {
                     if (enc === "surestrike") maxWeaponLimit += 1;
                 });
 
                 let baseDamageBonus = parseBaseWeaponBonus(profItem.bonusDamageText || weaponItem.bonusDamageText);
-                let weaponFlatBonus = baseDamageBonus + weaponSlotMods.damage + passiveMods.damage + cstAtkMods.damage;
+                let weaponFlatBonus = baseDamageBonus + weaponSlotMods.damage + passiveMods.damage;
+
                 if (typeof window.skillBonusRegistry === "object" && window.skillBonusRegistry.damage) {
                     const tagSkillMap = { "arc_bow": "arc_bows", "shrewd": "shrewd_weapons", "brutal": "brutal_weapons", "pugil": "pugil_weapons", "common": "common_weapons" };
                     activeTags.forEach(tag => {
@@ -18958,9 +18281,8 @@ if (targetAmmoTag && foundAmmoProfiles.length > 0) {
 let cleanDmgType = (profItem.damageType || weaponItem.damageType || "—").toUpperCase();
 
                 const rawDamageType = profItem.damageType || weaponItem.damageType || "—";
-                const baseExtraCrit = profItem.additionalCritEffects || weaponItem.additionalCritEffects || "";
-                const extraCrit = [baseExtraCrit, ...(cstAtkMods.critEffects || [])].filter(Boolean).join("; ");
-                const extraCc = weaponSlotMods.cc + (parseInt(profItem.mods?.cc, 10) || 0) + (cstAtkMods.cc || 0);
+                const extraCrit = profItem.additionalCritEffects || weaponItem.additionalCritEffects || "";
+                const extraCc = weaponSlotMods.cc + (parseInt(profItem.mods?.cc, 10) || 0);
                 const ccDisplayString = getWeaponCcDisplay(rawDamageType, weaponData.makerId, activeProfileMaterial, activeTags, isCastingProfile, extraCrit, extraCc);
                 const ccHtml = ccDisplayString ? `<div style="font-weight: bold; font-size: 0.75rem; color: #5c1d1d; margin-top: 1px;">${ccDisplayString}</div>` : '';
                 
@@ -19134,19 +18456,7 @@ if (isSbM) {
                         if (activeProfileMaterial === "orichalcum") shieldFlatBonus += 6;
                     }
 
-                    const cstShieldAtk = (typeof window.getAttackCustomSkillMods === "function")
-                        ? window.getAttackCustomSkillMods({
-                            tags: activeProfileTags,
-                            damageType: profileItem.damageType || "BASH",
-                            governingSkill: profileItem.governingSkill || "Shield Bash",
-                            governingAspect: profileItem.governingAspect || "STR",
-                            isShield: true
-                        })
-                        : { dice: 0, diceLimit: 0, cc: 0, damage: 0, critEffects: [] };
-                    shieldDice += cstShieldAtk.dice;
-                    shieldFlatBonus += cstShieldAtk.damage;
-
-                    let maxShieldLimit = 6 + shieldSlotMods.diceLimit + cstShieldAtk.diceLimit;
+                    let maxShieldLimit = 6 + shieldSlotMods.diceLimit;
                     if (shieldData.qualityId === "grandmaster") maxShieldLimit += 1;
 
                     const activeShieldEnchants = [shieldData.enchantmentId, shieldData.enchantment2Id, shieldData.enchantment3Id];
@@ -19164,9 +18474,8 @@ if (isSbM) {
 
                     const cleanDmgType = (profileItem.damageType || "BASH").toUpperCase();
                     const cleanRange = profileItem.range || "Engaged";
-                    const baseExtraCrit = profileItem.additionalCritEffects || shieldItem.additionalCritEffects || "";
-                    const extraCrit = [baseExtraCrit, ...(cstShieldAtk.critEffects || [])].filter(Boolean).join("; ");
-                    const extraCc = shieldSlotMods.cc + (parseInt(profileItem.mods?.cc, 10) || 0) + (cstShieldAtk.cc || 0);
+                    const extraCrit = profileItem.additionalCritEffects || shieldItem.additionalCritEffects || "";
+                    const extraCc = shieldSlotMods.cc + (parseInt(profileItem.mods?.cc, 10) || 0);
                     const ccDisplayString = getWeaponCcDisplay((profileItem.damageType || "BASH"), shieldData.makerId, activeProfileMaterial, activeProfileTags, false, extraCrit, extraCc);
                     const ccHtml = ccDisplayString ? `<div style="font-weight: bold; font-size: 0.75rem; color: #5c1d1d; margin-top: 1px;">${ccDisplayString}</div>` : '';
 
@@ -19245,19 +18554,7 @@ if (isSbM) {
                             if (activeMaterialId === "orichalcum") shieldFlatBonus += 6;
                         }
 
-                        const cstShieldAtk = (typeof window.getAttackCustomSkillMods === "function")
-                            ? window.getAttackCustomSkillMods({
-                                tags: activeProfileTags,
-                                damageType: profileItem.damageType || "BASH",
-                                governingSkill: profileItem.governingSkill || "Shield Bash",
-                                governingAspect: profileItem.governingAspect || "STR",
-                                isShield: true
-                            })
-                            : { dice: 0, diceLimit: 0, cc: 0, damage: 0, critEffects: [] };
-                        shieldDice += cstShieldAtk.dice;
-                        shieldFlatBonus += cstShieldAtk.damage;
-
-                        let maxShieldLimit = 6 + shieldSlotMods.diceLimit + cstShieldAtk.diceLimit;
+                        let maxShieldLimit = 6 + shieldSlotMods.diceLimit;
                         const activeShieldEnchants = [shieldData.enchantmentId, shieldData.enchantment2Id, shieldData.enchantment3Id];
 
                         activeShieldEnchants.forEach(enchant => {
@@ -19274,9 +18571,8 @@ if (isSbM) {
 
                         const cleanDmgType = (profileItem.damageType || "BASH").toUpperCase();
                         const cleanRange = profileItem.range || "Engaged";
-                        const baseExtraCrit = profileItem.additionalCritEffects || shieldItem.additionalCritEffects || "";
-                        const extraCrit = [baseExtraCrit, ...(cstShieldAtk.critEffects || [])].filter(Boolean).join("; ");
-                        const extraCc = shieldSlotMods.cc + (parseInt(profileItem.mods?.cc, 10) || 0) + (cstShieldAtk.cc || 0);
+                        const extraCrit = profileItem.additionalCritEffects || shieldItem.additionalCritEffects || "";
+                        const extraCc = shieldSlotMods.cc + (parseInt(profileItem.mods?.cc, 10) || 0);
                         const ccDisplayString = getWeaponCcDisplay((profileItem.damageType || "BASH"), shieldData.makerId, activeMaterialId, activeProfileTags, false, extraCrit, extraCc);
                         const ccHtml = ccDisplayString ? `<div style="font-weight: bold; font-size: 0.75rem; color: #5c1d1d; margin-top: 1px;">${ccDisplayString}</div>` : '';
 
@@ -19666,20 +18962,13 @@ if (equip.shield && equip.shield.itemId !== "None") {
 
 const enshadowedBonus = (race === "Hanyo (Shadow)") ? 1 : 0;
 
-const defUnarmoredMod = typeof window.getDefenseCustomSkillMods === "function" ? window.getDefenseCustomSkillMods({ hasArmor: false, hasShield: false }) : { dice: 0, diceLimit: 0, dr: 0 };
-const defArmorOnlyMod = typeof window.getDefenseCustomSkillMods === "function" ? window.getDefenseCustomSkillMods({ hasArmor: true, hasShield: false }) : { dice: 0, diceLimit: 0, dr: 0 };
-const defShieldOnlyMod = typeof window.getDefenseCustomSkillMods === "function" ? window.getDefenseCustomSkillMods({ hasArmor: false, hasShield: true }) : { dice: 0, diceLimit: 0, dr: 0 };
-const hasEquippedArmor = !!(equip.armor && equip.armor.itemId !== "None");
-const hasEquippedShield = !!(equip.shield && equip.shield.itemId !== "None");
-const defUnifiedMod = typeof window.getDefenseCustomSkillMods === "function" ? window.getDefenseCustomSkillMods({ hasArmor: hasEquippedArmor, hasShield: hasEquippedShield }) : { dice: 0, diceLimit: 0, dr: 0 };
-
 // ------------------------------------------ 
 // State 1: Unarmored (No Armor, No Shield) 
 // ------------------------------------------ 
-let unarmoredAvoid = baseAvoidDice + defUnarmoredMod.dice; 
-let unarmoredDr = baseDr + defUnarmoredMod.dr + getMaxEnchant("protection", false, false) * 3; 
+let unarmoredAvoid = baseAvoidDice; 
+let unarmoredDr = baseDr + getMaxEnchant("protection", false, false) * 3; 
 // Dynamically scales the base ceiling from 6 to 7 if Enshadowed
-let maxUnarmoredLimit = 6 + enshadowedBonus + getMaxEnchant("defending", false, false) + passiveMods.diceLimit + defUnarmoredMod.diceLimit;
+let maxUnarmoredLimit = 6 + enshadowedBonus + getMaxEnchant("defending", false, false) + passiveMods.diceLimit;
 
 if (unarmoredAvoid > maxUnarmoredLimit) { 
   unarmoredDr += (unarmoredAvoid - maxUnarmoredLimit); 
@@ -19691,8 +18980,8 @@ document.getElementById("sub-def-unarmored").innerText = `${unarmoredAvoid}d+${u
 // State 1.5: Unaware (Equipped Armor, No Shield, No Dexterity) 
 // ------------------------------------------ 
 let unawareAvoid = hasIceArmorActive ? finalVer : 0; 
-let unawareDr = baseDr + armorDrMod + defArmorOnlyMod.dr + getMaxEnchant("protection", true, false) * 3; 
-let maxUnawareLimit = 6 + enshadowedBonus + getMaxEnchant("defending", true, false) + armorSlotMods.diceLimit + passiveMods.diceLimit + defArmorOnlyMod.diceLimit;
+let unawareDr = baseDr + armorDrMod + getMaxEnchant("protection", true, false) * 3; 
+let maxUnawareLimit = 6 + enshadowedBonus + getMaxEnchant("defending", true, false) + armorSlotMods.diceLimit + passiveMods.diceLimit;
 
 if (unawareAvoid > maxUnawareLimit) { 
   unawareDr += (unawareAvoid - maxUnawareLimit); 
@@ -19703,9 +18992,9 @@ document.getElementById("sub-def-unaware").innerText = `${unawareAvoid}d+${unawa
 // ------------------------------------------ 
 // State 2: Armor Only (Equipped Armor, No Shield) 
 // ------------------------------------------ 
-let armorOnlyAvoid = baseAvoidDice + armorSlotMods.dice + defArmorOnlyMod.dice;
-let armorOnlyDr = baseDr + armorDrMod + defArmorOnlyMod.dr + getMaxEnchant("protection", true, false) * 3;
-let maxArmorOnlyLimit = 6 + enshadowedBonus + getMaxEnchant("defending", true, false) + armorSlotMods.diceLimit + passiveMods.diceLimit + defArmorOnlyMod.diceLimit;
+let armorOnlyAvoid = baseAvoidDice + armorSlotMods.dice;
+let armorOnlyDr = baseDr + armorDrMod + getMaxEnchant("protection", true, false) * 3;
+let maxArmorOnlyLimit = 6 + enshadowedBonus + getMaxEnchant("defending", true, false) + armorSlotMods.diceLimit + passiveMods.diceLimit;
 
 if (armorOnlyAvoid > maxArmorOnlyLimit) { 
   armorOnlyDr += (armorOnlyAvoid - maxArmorOnlyLimit); 
@@ -19716,10 +19005,10 @@ document.getElementById("sub-def-armor").innerText = `${armorOnlyAvoid}d+${armor
 // ------------------------------------------ 
 // State 3: Shield Only (No Armor, Equipped Shield) 
 // ------------------------------------------ 
-let shieldOnlyAvoid = baseAvoidDice + shieldAvoidDiceMod + defShieldOnlyMod.dice; 
-let shieldOnlyDr = baseDr + shieldDrMod + defShieldOnlyMod.dr + getMaxEnchant("protection", false, true) * 3; 
+let shieldOnlyAvoid = baseAvoidDice + shieldAvoidDiceMod; 
+let shieldOnlyDr = baseDr + shieldDrMod + getMaxEnchant("protection", false, true) * 3; 
 // Dynamically expands cap via stacked defending enchantments AND native Enshadowed trait
-let maxShieldOnlyLimit = 6 + shieldLimitDiceBonus + enshadowedBonus + passiveMods.diceLimit + defShieldOnlyMod.diceLimit;
+let maxShieldOnlyLimit = 6 + shieldLimitDiceBonus + enshadowedBonus + passiveMods.diceLimit;
 
 if (shieldOnlyAvoid > maxShieldOnlyLimit) { 
   shieldOnlyDr += (shieldOnlyAvoid - maxShieldOnlyLimit); 
@@ -19730,8 +19019,8 @@ document.getElementById("sub-def-shield").innerText = `${shieldOnlyAvoid}d+${shi
 // ------------------------------------------ 
 // State 4: Standard/Equipped Unified Defenses (The Two Big Octagons) 
 // ------------------------------------------ 
-let finalAvoidDice = baseAvoidDice + armorSlotMods.dice + shieldAvoidDiceMod + defUnifiedMod.dice;
-let finalArmorDR = baseDr + armorDrMod + shieldDrMod + defUnifiedMod.dr + getMaxEnchant("protection", true, true) * 3;
+let finalAvoidDice = baseAvoidDice + armorSlotMods.dice + shieldAvoidDiceMod;
+let finalArmorDR = baseDr + armorDrMod + shieldDrMod + getMaxEnchant("protection", true, true) * 3;
 const hasArcaneArmor = document.getElementById("chk-arcane-armor")?.checked || false;
 const hasBarkskin = document.getElementById("chk-barkskin")?.checked || false;
 const hasSpatialAwareness = document.getElementById("chk-spatial-awareness")?.checked || false;
@@ -19745,7 +19034,7 @@ if (hasSpatialAwareness) {
     finalAvoidDice += finalAct;
 }
 
-let maxUnifiedLimit = 6 + armorSlotMods.diceLimit + shieldLimitDiceBonus + enshadowedBonus + passiveMods.diceLimit + defUnifiedMod.diceLimit;
+let maxUnifiedLimit = 6 + armorSlotMods.diceLimit + shieldLimitDiceBonus + enshadowedBonus + passiveMods.diceLimit;
 
 // Process uniform Unified dice overflow to DR conversion 
 if (finalAvoidDice > maxUnifiedLimit) { 
@@ -20142,23 +19431,11 @@ const vitRegenList = [];
 
     const wornItems = window.getWornLociItemSet();
 
-const appendSaveSkillBadges = (list, code) => {
-        if (typeof window.getSaveCustomSkillMods === "function") {
-            const sMod = window.getSaveCustomSkillMods(code);
-            sMod.badges.forEach(b => {
-                if (!list.some(x => x.tooltip === b.tooltip)) list.push(b);
-            });
-            if (sMod.cc) list.push({ label: `${sMod.cc > 0 ? "+" : ""}${sMod.cc} CC`, tooltip: sMod.badges[0]?.tooltip || "" });
-            if (sMod.critEffects.length) list.push({ label: `Crit: ${sMod.critEffects.join(", ")}`, tooltip: sMod.badges[0]?.tooltip || "" });
-        }
-    };
-
     // Dexterity Save Modifiers
     const dexList = [];
     if (activeEnchants["skill"]) {
         dexList.push({ label: "Skill", tooltip: "enchant_skill" });
     }
-    appendSaveSkillBadges(dexList, "dex");
     window.renderOctagonBadges("pnp-oct-dex", "save_dex", "Dexterity Save Modifiers", dexList);
 
     // Health Save Modifiers
@@ -20178,7 +19455,6 @@ const appendSaveSkillBadges = (list, code) => {
     if (wornItems.has("mask_of_fresh_air")) {
         helList.push({ label: "Mask of Fresh Air", tooltip: "mask_of_fresh_air" });
     }
-    appendSaveSkillBadges(helList, "hel");
     window.renderOctagonBadges("pnp-oct-hel", "save_hel", "Health Save Modifiers", helList);
 
 // Strength Save Modifiers
@@ -20186,7 +19462,6 @@ const appendSaveSkillBadges = (list, code) => {
     if (activeEnchants["strength"]) {
         strList.push({ label: "Strength", tooltip: "enchant_strength" });
     }
-    appendSaveSkillBadges(strList, "str");
     window.renderOctagonBadges("pnp-oct-str", "save_str", "Strength Save Modifiers", strList);
 
     // Acuity Save Modifiers
@@ -20197,7 +19472,6 @@ const appendSaveSkillBadges = (list, code) => {
     if (wornItems.has("helm_of_iron_will")) {
         actList.push({ label: "Helm of Iron Will", tooltip: "helm_of_iron_will" });
     }
-    appendSaveSkillBadges(actList, "act");
     window.renderOctagonBadges("pnp-oct-act", "save_act", "Acuity Save Modifiers", actList);
 
     // Intellect Save Modifiers
@@ -20205,7 +19479,6 @@ const appendSaveSkillBadges = (list, code) => {
     if (activeEnchants["intellect"]) {
         intList.push({ label: "Intellect", tooltip: "enchant_intellect" });
     }
-    appendSaveSkillBadges(intList, "int");
     window.renderOctagonBadges("pnp-oct-int", "save_int", "Intellect Save Modifiers", intList);
 
     // Verve Save Modifiers
@@ -20216,7 +19489,6 @@ const appendSaveSkillBadges = (list, code) => {
     if (wornItems.has("helm_of_iron_will")) {
         verList.push({ label: "Helm of Iron Will", tooltip: "helm_of_iron_will" });
     }
-    appendSaveSkillBadges(verList, "ver");
     window.renderOctagonBadges("pnp-oct-ver", "save_ver", "Verve Save Modifiers", verList);
 
     // Hap Save Modifiers
@@ -20227,7 +19499,6 @@ const appendSaveSkillBadges = (list, code) => {
     if (wornItems.has("boots_of_good_fortune")) {
         hapList.push({ label: "Boots of Good Fortune", tooltip: "boots_of_good_fortune" });
     }
-    appendSaveSkillBadges(hapList, "hap");
     window.renderOctagonBadges("pnp-oct-hap", "save_hap", "Hap Save Modifiers", hapList);
 
     // DR Modifiers (Protection)
@@ -20386,9 +19657,7 @@ if (Array.isArray(treeData)) {
             if (baseKey === "paragon_ki_master") possibleKeys.push("ki_strike");
 
             let resolvedTooltipKey = "";
-            if (treeData && !Array.isArray(treeData) && Array.isArray(treeData.skillTooltipKeys) && treeData.skillTooltipKeys[index]) {
-                resolvedTooltipKey = treeData.skillTooltipKeys[index];
-            } else if (typeof tooltipRegistry !== "undefined") {
+            if (typeof tooltipRegistry !== "undefined") {
                 for (const k of possibleKeys) {
                     if (k && tooltipRegistry[k]) {
                         resolvedTooltipKey = k;
@@ -20549,8 +19818,6 @@ magicHtml += `
         `;
     });
     magicGrid.innerHTML = magicHtml;
-    const restrictedGrid = document.getElementById("grid-restricted-paragon-paths");
-    if (restrictedGrid) restrictedGrid.removeAttribute("data-unlocked-state");
     renderRank3Cards(false);
 
     updateCreationCardTooltips();
@@ -20685,11 +19952,6 @@ window.isGuildAccessBlockedForLevel = function(treeKey, targetLevel) {
         return false;
     }
 
-    if (typeof window.getCustomTreeByLowerName === "function" && window.getCustomTreeByLowerName(treeKey)) {
-        const check = window.checkCustomSkillTreeAccess(treeKey, document.getElementById("char-upbringing")?.value);
-        return !check.permitted && !String(check.reason || "").startsWith("Throttled by");
-    }
-
     // Dragons bypass all guild/upbringing skill blockade levels entirely
     const raceSelect = document.getElementById("char-race");
     const currentRace = raceSelect ? raceSelect.value.toLowerCase() : "";
@@ -20712,17 +19974,8 @@ window.isGuildAccessBlockedForLevel = function(treeKey, targetLevel) {
     if (treeKey === "guild: troupe" && currentAffiliation !== "troupe neophyte") return true;
     // 5. Gated Innate Sorcery Tracks
     if (treeKey === "innate sorcery" && (currentAffiliation === "college initiate" || currentAffiliation === "temple acolyte")) return true;
-    // 6. Gated Druidism Track
-    if (treeKey === "druidism" && !window.hasDruidismAccess()) return true;
 
     return false; // Access permitted smoothly
-};
-
-window.hasDruidismAccess = function() {
-    const milieu = (document.getElementById("char-milieu")?.value || "").toLowerCase();
-    const setting = (document.getElementById("char-setting")?.value || "").toLowerCase();
-    const upbringing = (document.getElementById("char-upbringing")?.value || "").toLowerCase();
-    return milieu === "tribal" || setting === "tribal" || setting === "wild" || upbringing === "wild";
 };
   
   // Master engine checking if a character meets the strict rulebook prerequisites for Rank 3+ tracks
@@ -20874,11 +20127,6 @@ window.skillBonusRegistry = window.skillBonusRegistry || { dice: {}, damage: {} 
 window.resetSkillBonusRegistry = function () {
     window.skillBonusRegistry.dice = {};
     window.skillBonusRegistry.damage = {};
-    window.skillBonusRegistry.diceLimit = {};
-    window.skillBonusRegistry.cc = {};
-    window.skillBonusRegistry.critEffect = {};
-    window.skillBonusRegistry.dr = {};
-    window.skillBonusRegistry.badges = {};
 };
 
 // Helper — read current character Rank from the rank-XP input, using the
@@ -21003,17 +20251,16 @@ function updateExtraTrainingDicePools(specificSkillKey = null) {
         outputTarget.classList.remove('centered-dash');
 
         // 7. Combine all modifiers and execute the configurable dice-cap system
-        const reg = window.skillBonusRegistry || { dice: {}, damage: {}, diceLimit: {} };
-        const skillBonusDice   = parseInt(reg.dice[skillKey])      || 0;
-        const skillBonusDamage = parseInt(reg.damage[skillKey])    || 0;
-        const skillDiceCap     = CAP + (parseInt(reg.diceLimit?.[skillKey]) || 0);
+        const reg = window.skillBonusRegistry || { dice: {}, damage: {} };
+        const skillBonusDice   = parseInt(reg.dice[skillKey])   || 0;
+        const skillBonusDamage = parseInt(reg.damage[skillKey]) || 0;
 
         let totalDiceCount = aspectValue + (hasAimActive ? 1 : 0) + skillBonusDice;
         let totalPlus      = extraDamageBonus + skillBonusDamage;
 
-        if (totalDiceCount > skillDiceCap) {
-            totalPlus     += (totalDiceCount - skillDiceCap);   // overflow dice → plus
-            totalDiceCount = skillDiceCap;
+        if (totalDiceCount > CAP) {
+            totalPlus     += (totalDiceCount - CAP);   // overflow dice → plus
+            totalDiceCount = CAP;
         }
 
         if (totalPlus > 0) {
@@ -21372,42 +20619,6 @@ window.applySkillGrantedBonuses = function () {
                 const k = lore.toLowerCase().replace(/[^a-z0-9]/g, '_');
                 bonusReg.dice[k] = (bonusReg.dice[k] || 0) + 2;
             }
-        });
-    }
-
-    // ── Custom Skill Tree Modifiers (Skills)
-    const activeCustomSkills = (typeof window.getActiveCustomTreeSkills === "function") ? window.getActiveCustomTreeSkills() : [];
-    if (activeCustomSkills.length > 0 && typeof window.getSkillOverviewTargetOptions === "function") {
-        bonusReg.diceLimit = bonusReg.diceLimit || {};
-        bonusReg.cc = bonusReg.cc || {};
-        bonusReg.critEffect = bonusReg.critEffect || {};
-        bonusReg.dr = bonusReg.dr || {};
-        bonusReg.badges = bonusReg.badges || {};
-
-        const allOverviewSkills = window.getSkillOverviewTargetOptions();
-        allOverviewSkills.forEach(skInfo => {
-            const effAspect = getEffectiveAspect(skInfo.key) || (skInfo.isCast ? "VER" : "DEX");
-            const fullInfo = { ...skInfo, aspect: effAspect };
-
-            activeCustomSkills.forEach(({ skill, tooltipKey }) => {
-                (skill.modifiers || []).forEach(mod => {
-                    if (!window.evaluateSkillModifierTarget(mod, fullInfo)) return;
-                    if (mod.stat === "dice") bonusReg.dice[skInfo.key] = (bonusReg.dice[skInfo.key] || 0) + (parseInt(mod.value, 10) || 0);
-                    else if (mod.stat === "diceLimit") bonusReg.diceLimit[skInfo.key] = (bonusReg.diceLimit[skInfo.key] || 0) + (parseInt(mod.value, 10) || 0);
-                    else if (mod.stat === "damage") bonusReg.damage[skInfo.key] = (bonusReg.damage[skInfo.key] || 0) + (parseInt(mod.value, 10) || 0);
-                    else if (mod.stat === "cc") bonusReg.cc[skInfo.key] = (bonusReg.cc[skInfo.key] || 0) + (parseInt(mod.value, 10) || 0);
-                    else if (mod.stat === "dr") bonusReg.dr[skInfo.key] = (bonusReg.dr[skInfo.key] || 0) + (parseInt(mod.value, 10) || 0);
-                    else if (mod.stat === "critEffect" && String(mod.value || "").trim()) {
-                        if (!bonusReg.critEffect[skInfo.key]) bonusReg.critEffect[skInfo.key] = [];
-                        bonusReg.critEffect[skInfo.key].push(String(mod.value).trim());
-                    }
-
-                    if (!bonusReg.badges[skInfo.key]) bonusReg.badges[skInfo.key] = [];
-                    if (!bonusReg.badges[skInfo.key].some(b => b.tooltip === tooltipKey)) {
-                        bonusReg.badges[skInfo.key].push({ label: skill.name, tooltip: tooltipKey });
-                    }
-                });
-            });
         });
     }
 };
@@ -22669,19 +21880,15 @@ else if (tree.key === "guild: sages") {
      const isFree = i < freeLevelsCount;
      
      if (unlockedPoolNames[i]) {
-       const customTipKey = (treeEntry && !Array.isArray(treeEntry) && Array.isArray(treeEntry.skillTooltipKeys))
-           ? treeEntry.skillTooltipKeys[i]
-           : "";
-       const customTipAttr = customTipKey ? `data-tooltip="${customTipKey}"` : "";
        if (isFree) {
          itemsListHtml += `
-         <li ${customTipAttr} style="margin-bottom: 8px; list-style-type: none; display: flex; align-items: center; gap: 8px;">
+         <li style="margin-bottom: 8px; list-style-type: none; display: flex; align-items: center; gap: 8px;">
              <span style="color: #2e7d32; font-weight: bold; font-size: 0.75rem; white-space: nowrap;">[Free Unlock]</span>
              <span style="font-size: 0.9rem; color: #2e7d32; font-weight: bold; padding: 2px 0;">${unlockedPoolNames[i]}</span>
          </li>`;
        } else {
          itemsListHtml += `
-           <li ${customTipAttr} style="margin-bottom: 4px; font-size: 0.88rem; color: #4e3e33; font-weight: 500; list-style-type: square;">
+           <li style="margin-bottom: 4px; font-size: 0.88rem; color: #4e3e33; font-weight: 500; list-style-type: square;">
              <span style="color: #7d3c1b; font-weight: bold; font-size: 0.75rem; margin-right: 4px;">[Lvl ${currentRankIndex}]</span> ${unlockedPoolNames[i]}
            </li>
          `;
@@ -24282,14 +23489,10 @@ if (Array.isArray(treeReqs)) {
                 if (baseKey === "paragon_ki_master") possibleKeys.push("ki_strike");
 
                 let resolvedTooltipKey = "";
-                if (treeData && !Array.isArray(treeData) && Array.isArray(treeData.skillTooltipKeys) && treeData.skillTooltipKeys[index]) {
-                    resolvedTooltipKey = treeData.skillTooltipKeys[index];
-                } else {
-                    for (const k of possibleKeys) {
-                        if (k && tooltipRegistry[k]) {
-                            resolvedTooltipKey = k;
-                            break;
-                        }
+                for (const k of possibleKeys) {
+                    if (k && tooltipRegistry[k]) {
+                        resolvedTooltipKey = k;
+                        break;
                     }
                 }
 
@@ -24741,17 +23944,6 @@ const offenseLabelsMap = {
         }
     });
 
-    if (typeof window.getActiveCustomTreeSkills === "function") {
-        window.getActiveCustomTreeSkills().forEach(({ tree, skill, tooltipKey }) => {
-            if (skill.combatWriteIn === "Offensive" || skill.combatWriteIn === "Both") {
-                attacks.push({ name: skill.name, tag: tree.name, tooltip: tooltipKey });
-            }
-            if (skill.combatWriteIn === "Defensive" || skill.combatWriteIn === "Both") {
-                defenses.push({ name: skill.name, tag: tree.name, tooltip: tooltipKey });
-            }
-        });
-    }
-
     const activeEnchants = characterChoicesState.activeWornEnchantments || {};
 
     // --- Dynamic Defensive Resistances (Category C) ---
@@ -24895,19 +24087,7 @@ const finalDexVal = parseInt(document.getElementById("total-dex")?.value) || 3;
             baseDice += 1;
         }
 
-        const cstNatMods = (typeof window.getAttackCustomSkillMods === "function")
-            ? window.getAttackCustomSkillMods({
-                tags: item.modTags || ["natural", "pugil"],
-                damageType: item.damageType || "",
-                governingSkill: item.governingSkill || "Pugil Strike",
-                governingAspect: item.governingAspect || "½ (Dexterity + Strength)",
-                isNatural: true
-            })
-            : { dice: 0, diceLimit: 0, cc: 0, damage: 0, critEffects: [] };
-        baseDice += cstNatMods.dice;
-        flatBonus += cstNatMods.damage;
-
-        let maxLimit = 6 + surestrikeBonus + cstNatMods.diceLimit;
+        let maxLimit = 6 + surestrikeBonus;
 
         // Caps the pool and converts overflow dice to flat damage
         if (baseDice > maxLimit) {
@@ -24920,12 +24100,7 @@ const finalDexVal = parseInt(document.getElementById("total-dex")?.value) || 3;
         if (deadlyActive) {
             label += " [DEADLY]";
         }
-        if (cstNatMods.cc) {
-            label += ` [${cstNatMods.cc > 0 ? "+" : ""}${cstNatMods.cc} CC]`;
-        }
-        if (cstNatMods.critEffects.length > 0) {
-            label += ` [Crit: ${cstNatMods.critEffects.join(", ")}]`;
-        }
+        
         activeNaturalVirtues.forEach(virtue => {
             label += ` [${virtue.toUpperCase()}]`;
         });
@@ -27158,10 +26333,7 @@ window.updateEquipmentCardViews = function() {
             }
             const passiveModsForCc = typeof window.getPassiveCustomMods === "function" ? window.getPassiveCustomMods() : { cc: 0 };
             const armorModsForCc = typeof window.getSlotCustomMods === "function" ? window.getSlotCustomMods(slotData) : { cc: 0 };
-            const defCcMod = typeof window.getDefenseCustomSkillMods === "function"
-                ? window.getDefenseCustomSkillMods({ hasArmor: true, hasShield: !!(equip.shield && equip.shield.itemId !== "None") }).cc
-                : 0;
-            activeCc += armorModsForCc.cc + passiveModsForCc.cc + defCcMod;
+            activeCc += armorModsForCc.cc + passiveModsForCc.cc;
 
         const raceSelect = document.getElementById("char-race");
         const currentRace = raceSelect ? raceSelect.value.toLowerCase() : "";
@@ -27219,10 +26391,7 @@ const armorHtml = renderCardText(equip.armor);
         const isDragon = currentRace.includes("dragon");
 
 const passiveModsForCc = typeof window.getPassiveCustomMods === "function" ? window.getPassiveCustomMods() : { cc: 0 };
-            const defCcMod = typeof window.getDefenseCustomSkillMods === "function"
-                ? window.getDefenseCustomSkillMods({ hasArmor: false, hasShield: !!(equip.shield && equip.shield.itemId !== "None") }).cc
-                : 0;
-            let activeCc = 1 + barkskinSurgeCc + passiveModsForCc.cc + defCcMod;
+            let activeCc = 1 + barkskinSurgeCc + passiveModsForCc.cc;
 
             if (hasArcaneArmor) {
                 const rankInput = document.getElementById("char-rank-input-xp");
@@ -28267,15 +27436,6 @@ inputIds.forEach(id => {
     collectCustomReg(enchantmentRegistry, data.customRegistries.enchantments);
     collectCustomReg(specialQualitiesRegistry, data.customRegistries.specialQualities);
 
-    data.customSkillTrees = {};
-    if (window.customSkillTreesRegistry) {
-        Object.entries(window.customSkillTreesRegistry).forEach(([k, v]) => {
-            if (v && (includePartyCustom || !v.isPartyCustom)) {
-                data.customSkillTrees[k] = v;
-            }
-        });
-    }
-
     return data;
 }
 
@@ -28326,24 +27486,8 @@ if (typeof toggleBarkskinSurge === "function") toggleBarkskinSurge();
     restoreCustomReg(qualityRegistry, data.customRegistries?.qualities);
     restoreCustomReg(enchantmentRegistry, data.customRegistries?.enchantments);
     restoreCustomReg(specialQualitiesRegistry, data.customRegistries?.specialQualities);
-
-    if (window.customSkillTreesRegistry) {
-        Object.keys(window.customSkillTreesRegistry).forEach(k => {
-            if (!window.customSkillTreesRegistry[k]?.isPartyCustom) {
-                delete window.customSkillTreesRegistry[k];
-            }
-        });
-        if (data.customSkillTrees) {
-            Object.entries(data.customSkillTrees).forEach(([k, v]) => {
-                window.customSkillTreesRegistry[k] = JSON.parse(JSON.stringify(v));
-            });
-        }
-    }
-
 if (typeof window.applyPartyCustomItemsToRegistries === "function") {
         window.applyPartyCustomItemsToRegistries();
-    } else if (typeof window.rebuildCustomSkillTreesInRegistries === "function") {
-        window.rebuildCustomSkillTreesInRegistries({ skipSheetRecalc: true });
     }
 
     // 2. Restore State
@@ -29392,10 +28536,6 @@ window.refreshCustomSkillRows = function() {
 
         container.appendChild(row);
     });
-
-    if (typeof window.refreshCustomTreeOverviewRows === "function") {
-        window.refreshCustomTreeOverviewRows();
-    }
 
     // Re-run dice pool calculations for the new rows
     if (typeof updateExtraTrainingDicePools === "function") {
@@ -35602,7 +34742,7 @@ document.addEventListener("click", (e) => {
 
 function switchTheme(themeName) {
     // 1. Remove all possible theme classes
-    document.body.classList.remove('theme-aizenfestung', 'theme-barrowlands', 'theme-bel-agor', 'theme-bel-inaba', 'theme-cordillera', 'theme-cosmic', 'theme-crystalline', 'theme-fey-hegemony', 'theme-daar-gate', 'theme-desolation', 'theme-forest', 'theme-frosinlands', 'theme-gloaming', 'theme-great-slough', 'theme-lost-kingdom', 'theme-magmatic', 'theme-medina', 'theme-hidden-vale', 'theme-imperial-road', 'theme-kassan', 'theme-oobar', 'theme-orkipelago', 'theme-overworld', 'theme-paladinic', 'theme-river-gate', 'theme-rose-gold', 'theme-sculpted-darkness', 'theme-thallokarros', 'theme-verdant-strait');
+    document.body.classList.remove('theme-aizenfestung', 'theme-barrowlands', 'theme-bel-agor', 'theme-bel-inaba', 'theme-cordillera', 'theme-crystalline', 'theme-fey-hegemony', 'theme-daar-gate', 'theme-desolation', 'theme-forest', 'theme-frosinlands', 'theme-gloaming', 'theme-great-slough', 'theme-lost-kingdom', 'theme-magmatic', 'theme-medina', 'theme-hidden-vale', 'theme-imperial-road', 'theme-kassan', 'theme-oobar', 'theme-orkipelago', 'theme-overworld', 'theme-paladinic', 'theme-river-gate', 'theme-rose-gold', 'theme-sculpted-darkness', 'theme-thallokarros', 'theme-umbral-sea', 'theme-verdant-strait');
     
     // 2. Add the selected theme class if it's not the default
     if (themeName && themeName !== 'default') {
@@ -36420,8 +35560,12 @@ if (typeof window.onCustomRegistryEntrySaved === "function") {
     if (typeof window.populateWornEnchantmentDropdowns === "function") window.populateWornEnchantmentDropdowns();
     if (typeof calculateSheet === "function") calculateSheet();
 
-    window.clearCustomItemCreator();
-    window.toggleCustomItemCreator(false);
+    window.renderCustomItemCreatorForm(regType, null, "None");
+    const fb = document.getElementById("custom-creator-feedback");
+    if (fb) {
+        fb.textContent = `Saved "${name}"!`;
+        setTimeout(() => { if (document.body.contains(fb)) fb.textContent = ""; }, 2500);
+    }
 };
 
 window.deleteCustomRegistryEntry = function(regType, entryKey) {
@@ -36455,1208 +35599,6 @@ if (typeof window.onCustomRegistryEntryDeleted === "function") {
     if (typeof window.populateWornEnchantmentDropdowns === "function") window.populateWornEnchantmentDropdowns();
     if (typeof calculateSheet === "function") calculateSheet();
     window.renderCustomItemCreatorForm(regType, null, "None");
-};
-
-// =========================================================================
-// 🌳 CUSTOM SKILL TREES & SKILLS CREATOR ENGINE
-// =========================================================================
-window.customSkillTreesRegistry = window.customSkillTreesRegistry || {};
-
-window.getSkillOverviewTargetOptions = function() {
-    const list = [];
-    if (typeof nonCastSkillsData !== "undefined") {
-        nonCastSkillsData.forEach(s => {
-            list.push({
-                key: s.name.toLowerCase().replace(/[^a-z0-9]/g, "_"),
-                name: s.name,
-                isCast: false
-            });
-        });
-    }
-    if (typeof castSkillsData !== "undefined") {
-        castSkillsData.forEach(s => {
-            list.push({
-                key: s.name.toLowerCase().replace(/[^a-z0-9]/g, "_"),
-                name: s.name,
-                isCast: true
-            });
-        });
-    }
-    if (typeof window.getCustomSkills === "function") {
-        window.getCustomSkills().forEach(cs => {
-            if (["Check", "Attack", "Lore", "Cast"].includes(cs.actionType)) {
-                list.push({
-                    key: cs.name.toLowerCase().replace(/[^a-z0-9]+/g, "_"),
-                    name: cs.name,
-                    isCast: cs.actionType === "Cast"
-                });
-            }
-        });
-    }
-    return list.sort((a, b) => a.name.localeCompare(b.name));
-};
-
-window.getAllExistingSkillTreesList = function(excludeKey = null) {
-    const trees = [];
-    const addTrees = (arr, kindLabel) => {
-        if (!Array.isArray(arr)) return;
-        arr.forEach(name => {
-            if (name === "Custom Skills") return;
-            const custom = window.getCustomTreeByLowerName(name);
-            if (custom && custom.id === excludeKey) return;
-            trees.push({
-                key: name.toLowerCase(),
-                name: name,
-                group: kindLabel
-            });
-        });
-    };
-    addTrees(creationSkillTrees, "Common");
-    addTrees(specializedMagicGuildTrees, "Guild & Cast");
-    addTrees(restrictedPostCreationTrees, "Rank 3+");
-    return trees;
-};
-
-window.getActiveCustomTreeSkills = function() {
-    const active = [];
-    if (!window.customSkillTreesRegistry) return active;
-
-    Object.values(window.customSkillTreesRegistry).forEach(tree => {
-        if (!tree || !tree.name || !Array.isArray(tree.skills)) return;
-        const lowerName = tree.name.toLowerCase();
-        const level = typeof getTreeCurrentLevelByName === "function" ? getTreeCurrentLevelByName(tree.name) : 0;
-        if (level <= 0) return;
-
-        const isBlocked = typeof window.isGuildAccessBlockedForLevel === "function"
-            ? window.isGuildAccessBlockedForLevel(lowerName, level)
-            : false;
-        if (isBlocked) return;
-
-        const count = Math.min(level, tree.skills.length);
-        for (let i = 0; i < count; i++) {
-            const sk = tree.skills[i];
-            if (sk) {
-                active.push({
-                    tree,
-                    skill: sk,
-                    levelNum: i + 1,
-                    tooltipKey: `cst_${tree.id}_s_${i}`
-                });
-            }
-        }
-    });
-    return active;
-};
-
-window.evaluateSkillModifierTarget = function(mod, skillInfo) {
-    if (!mod || mod.targetCategory !== "skills") return false;
-    const targets = Array.isArray(mod.skillTargets) ? mod.skillTargets : [];
-    if (targets.length === 0) return false;
-
-    if (mod.skillMatchType === "specific") {
-        return targets.includes(skillInfo.key) || targets.includes(skillInfo.name);
-    }
-    if (mod.skillMatchType === "aspect") {
-        return Boolean(skillInfo.aspect && targets.includes(skillInfo.aspect));
-    }
-    if (mod.skillMatchType === "group") {
-        if (targets.includes("all_skills")) return true;
-        if (targets.includes("all_non_cast") && !skillInfo.isCast) return true;
-        if (targets.includes("all_cast") && skillInfo.isCast) return true;
-
-        const groupMap = {
-            lore: ["arcana", "architecture", "biology", "botany", "cosmology", "chthnology", "engineering", "ethnology", "geography", "history", "mathematics", "medicine", "physics", "pneumonology", "theology", "research", "bardic_knowledge"],
-            athleticism: ["run", "charge", "balance", "climb", "jump", "swim"],
-            observation: ["listen", "feel", "search", "spot", "smell", "taste", "empathy", "discern_lie", "direction_sense", "disbelieve_illusion"],
-            stealth: ["hide", "sneak", "escape", "sleight_of_hand", "disguise", "pick_locks", "set_traps", "disarm_traps", "smuggling", "forgery"],
-            interlocution: ["coerce", "intimidate", "etiquette", "goad", "haggle", "improvise", "interrogate", "torture", "intimate", "lie", "orate", "persuade"],
-            weapon_skills: ["arc_bows", "brutal_weapons", "common_weapons", "pugil_weapons", "shrewd_weapons", "shield_bash"]
-        };
-        return targets.some(g => Array.isArray(groupMap[g]) && groupMap[g].includes(skillInfo.key));
-    }
-    return false;
-};
-
-window.getAttackCustomSkillMods = function(ctx) {
-    const totals = { dice: 0, diceLimit: 0, cc: 0, damage: 0, dr: 0, critEffects: [] };
-    const activeSkills = window.getActiveCustomTreeSkills();
-    if (activeSkills.length === 0) return totals;
-
-    const tags = Array.isArray(ctx.tags) ? ctx.tags.map(t => String(t).toLowerCase()) : [];
-    const dmgStr = String(ctx.damageType || "").toLowerCase();
-    const skillStr = String(ctx.governingSkill || "").toLowerCase();
-    const aspectStr = String(ctx.governingAspect || "").toUpperCase().trim();
-
-    const isRanged = tags.some(t => ["ranged", "arc_bow", "crossbow", "sling", "handgonne", "atlatl"].includes(t));
-    const isTwoHanded = tags.includes("weapon_2h") || tags.includes("ranged_2h");
-    const isOneHanded = (tags.includes("weapon") || ctx.isShield) && !isTwoHanded && !ctx.isNatural;
-    const isMelee = !isRanged && !ctx.isCastingProfile;
-
-    activeSkills.forEach(({ skill }) => {
-        (skill.modifiers || []).forEach(mod => {
-            if (!mod || mod.targetCategory !== "attacks") return;
-            const targets = Array.isArray(mod.attackTargets) ? mod.attackTargets : [];
-            let matched = false;
-
-            if (mod.attackMatchType === "all") {
-                matched = targets.includes("include_casting") ? true : !ctx.isCastingProfile;
-            } else if (mod.attackMatchType === "damage_type") {
-                matched = targets.some(dt => dmgStr.includes(dt.toLowerCase()));
-            } else if (mod.attackMatchType === "governing_skill") {
-                matched = targets.some(gs => skillStr.includes(gs.toLowerCase()));
-            } else if (mod.attackMatchType === "governing_aspect") {
-                matched = targets.some(ga => {
-                    const normTarget = ga.toUpperCase().trim();
-                    if (normTarget === "HALF_DEX_STR") return aspectStr.includes("½") || aspectStr.includes("1/2");
-                    return aspectStr === normTarget;
-                });
-            } else if (mod.attackMatchType === "tags") {
-                matched = targets.some(tg => {
-                    if (tg === "melee") return isMelee;
-                    if (tg === "ranged") return isRanged;
-                    if (tg === "one_handed") return isOneHanded;
-                    if (tg === "weapon_2h") return isTwoHanded;
-                    if (tg === "natural") return Boolean(ctx.isNatural || tags.includes("natural"));
-                    if (tg === "shield") return Boolean(ctx.isShield || tags.includes("shield"));
-                    return tags.includes(tg.toLowerCase());
-                });
-            }
-
-            if (!matched) return;
-
-            if (mod.stat === "critEffect") {
-                if (String(mod.value || "").trim()) totals.critEffects.push(String(mod.value).trim());
-            } else {
-                const n = parseInt(mod.value, 10) || 0;
-                if (totals[mod.stat] !== undefined) totals[mod.stat] += n;
-            }
-        });
-    });
-
-    return totals;
-};
-
-window.getDefenseCustomSkillMods = function(stateFlags = {}) {
-    const totals = { dice: 0, diceLimit: 0, cc: 0, damage: 0, dr: 0, critEffects: [] };
-    const activeSkills = window.getActiveCustomTreeSkills();
-    activeSkills.forEach(({ skill }) => {
-        (skill.modifiers || []).forEach(mod => {
-            if (!mod || mod.targetCategory !== "defense") return;
-            const scope = mod.defenseTarget || "all";
-            let ok = scope === "all";
-            if (scope === "unarmored") ok = !stateFlags.hasArmor;
-            if (scope === "armored") ok = !!stateFlags.hasArmor;
-            if (scope === "shield") ok = !!stateFlags.hasShield;
-            if (!ok) return;
-
-            if (mod.stat === "critEffect") {
-                if (String(mod.value || "").trim()) totals.critEffects.push(String(mod.value).trim());
-            } else {
-                const n = parseInt(mod.value, 10) || 0;
-                if (totals[mod.stat] !== undefined) totals[mod.stat] += n;
-            }
-        });
-    });
-    return totals;
-};
-
-window.getSaveCustomSkillMods = function(aspectCode) {
-    const totals = { dice: 0, diceLimit: 0, cc: 0, dr: 0, damage: 0, critEffects: [], badges: [] };
-    const activeSkills = window.getActiveCustomTreeSkills();
-    activeSkills.forEach(({ skill, tooltipKey }) => {
-        (skill.modifiers || []).forEach(mod => {
-            if (!mod || mod.targetCategory !== "skills") return;
-            const targets = Array.isArray(mod.skillTargets) ? mod.skillTargets : [];
-            const matchSave = mod.skillMatchType === "group" && (targets.includes("all_saves") || targets.includes(`save_${aspectCode}`));
-            if (!matchSave) return;
-
-            if (mod.stat === "critEffect") {
-                if (String(mod.value || "").trim()) totals.critEffects.push(String(mod.value).trim());
-            } else {
-                const n = parseInt(mod.value, 10) || 0;
-                if (totals[mod.stat] !== undefined) totals[mod.stat] += n;
-            }
-            totals.badges.push({ label: skill.name, tooltip: tooltipKey });
-        });
-    });
-    return totals;
-};
-
-window.formatCustomTreeRequirements = function(tree) {
-    if (!tree) return "";
-    const parts = [];
-    const prereqs = tree.prerequisites || {};
-    if (tree.kind === "rank3" && (!prereqs.minRank || prereqs.minRank < 3)) {
-        parts.push("Rank 3+");
-    } else if (prereqs.minRank && prereqs.minRank >= 2) {
-        parts.push(`Rank ${prereqs.minRank}+`);
-    }
-    if (Array.isArray(prereqs.skills) && prereqs.skills.length > 0) {
-        prereqs.skills.forEach(s => {
-            if (s && s.treeKey) parts.push(`${s.treeName || s.treeKey} (${s.level || 1})`);
-        });
-    }
-    const ctrl = tree.controls || {};
-    const ctrlMap = [
-        ["Upbringing", ctrl.upbringing],
-        ["Milieu", ctrl.milieu],
-        ["Setting", ctrl.setting],
-        ["Ethnos", ctrl.ethnos],
-        ["Patron Deity", ctrl.patronDeity],
-        ["Race", ctrl.race]
-    ];
-    ctrlMap.forEach(([label, arr]) => {
-        if (Array.isArray(arr) && arr.length > 0) parts.push(`${label}: ${arr.join(" / ")}`);
-    });
-    if (tree.throttledBy && tree.throttledBy !== "None") {
-        const labelMap = { dex: "Dexterity", hel: "Health", str: "Strength", act: "Acuity", int: "Intellect", ver: "Verve", hap: "Hap", rank: "Rank" };
-        parts.push(`Throttled by ${labelMap[tree.throttledBy] || tree.throttledBy}`);
-    }
-    if (prereqs.customText && prereqs.customText.trim()) {
-        parts.push(prereqs.customText.trim());
-    }
-    return parts.join("; ");
-};
-
-window.rebuildCustomSkillTreesInRegistries = function(opts = {}) {
-    // 1. Snapshot current XP values across all creation trees
-    const xpSnapshot = {};
-    document.querySelectorAll("input[id^='sk-xp-']").forEach(el => {
-        xpSnapshot[el.id] = el.value;
-    });
-
-    // 2. Purge previous custom skill tree registrations
-    const purgeArray = (arr) => {
-        for (let i = arr.length - 1; i >= 0; i--) {
-            const key = arr[i].toLowerCase();
-            if (skillAbilitiesRegistry[key]?.isCustomTree) {
-                arr.splice(i, 1);
-            }
-        }
-    };
-    purgeArray(creationSkillTrees);
-    purgeArray(specializedMagicGuildTrees);
-    purgeArray(restrictedPostCreationTrees);
-
-    Object.keys(commonSkillLevelCaps).forEach(k => {
-        if (commonSkillLevelCaps[k]?.isCustomTree) delete commonSkillLevelCaps[k];
-    });
-    Object.keys(guildCastSkillLevelCaps).forEach(k => {
-        if (guildCastSkillLevelCaps[k]?.isCustomTree) delete guildCastSkillLevelCaps[k];
-    });
-    Object.keys(skillAbilitiesRegistry).forEach(k => {
-        if (skillAbilitiesRegistry[k]?.isCustomTree) delete skillAbilitiesRegistry[k];
-    });
-    Object.keys(tooltipRegistry).forEach(k => {
-        if (tooltipRegistry[k]?.isCustomTreeSkill) delete tooltipRegistry[k];
-    });
-    Object.keys(masterTreeAutoCheckMap).forEach(k => {
-        if (masterTreeAutoCheckMap[k]?.isCustomTree) delete masterTreeAutoCheckMap[k];
-    });
-
-    // 3. Re-register all custom skill trees
-    const customTrees = Object.values(window.customSkillTreesRegistry || {});
-    customTrees.forEach(tree => {
-        if (!tree || !tree.name) return;
-        const lowerName = tree.name.toLowerCase();
-        const cost = Math.max(1, parseInt(tree.costPerLevel, 10) || 6);
-        const skills = Array.isArray(tree.skills) ? tree.skills : [];
-        const maxLevel = Math.max(1, skills.length);
-
-        if (tree.kind === "common") {
-            const customSkillsIdx = creationSkillTrees.indexOf("Custom Skills");
-            if (customSkillsIdx !== -1) creationSkillTrees.splice(customSkillsIdx, 0, tree.name);
-            else creationSkillTrees.push(tree.name);
-            commonSkillLevelCaps[lowerName] = { maxLevel, costPerLevel: cost, isCustomTree: true };
-        } else if (tree.kind === "guild_cast") {
-            specializedMagicGuildTrees.push(tree.name);
-            guildCastSkillLevelCaps[lowerName] = { maxLevel, isPackage: false, costPerLevel: cost, isCustomTree: true };
-        } else {
-            restrictedPostCreationTrees.push(tree.name);
-            commonSkillLevelCaps[lowerName] = { maxLevel, costPerLevel: cost, isCustomTree: true };
-        }
-
-        const skillTooltipKeys = [];
-        skills.forEach((sk, idx) => {
-            const tKey = `cst_${tree.id}_s_${idx}`;
-            skillTooltipKeys.push(tKey);
-            tooltipRegistry[tKey] = {
-                title: sk.name || `Level ${idx + 1}`,
-                actionType: (sk.actionType && sk.actionType !== "None") ? sk.actionType : null,
-                description: sk.description || "",
-                extras: Array.isArray(sk.extras) ? sk.extras.filter(ex => ex && (ex.label || ex.text)) : [],
-                isCustomTreeSkill: true
-            };
-        });
-
-        skillAbilitiesRegistry[lowerName] = {
-            description: tree.description || "",
-            requirements: window.formatCustomTreeRequirements(tree),
-            levels: skills.map(sk => sk.name || "Unnamed Skill"),
-            skillTooltipKeys,
-            isCustomTree: true
-        };
-    });
-
-    // 4. Rebuild creation grid & restore XP values
-    if (typeof generateOfficialSkillGridCards === "function") {
-        generateOfficialSkillGridCards();
-    }
-    Object.entries(xpSnapshot).forEach(([id, val]) => {
-        const el = document.getElementById(id);
-        if (el) el.value = val;
-    });
-
-    if (typeof generateSkillCodex === "function") generateSkillCodex();
-    if (typeof window.refreshCustomTreeOverviewRows === "function") window.refreshCustomTreeOverviewRows();
-    if (!opts.skipSheetRecalc && typeof calculateSheet === "function") calculateSheet();
-};
-
-// Render Custom Tree skills marked for Skills Overview (Non-Cast / Cast)
-window.refreshCustomTreeOverviewRows = function() {
-    document.querySelectorAll(".skill-row.custom-tree-skill-row").forEach(el => el.remove());
-
-    const customTrees = Object.values(window.customSkillTreesRegistry || {});
-    customTrees.forEach(tree => {
-        if (!tree || !Array.isArray(tree.skills)) return;
-        const treeLevel = typeof getTreeCurrentLevelByName === "function" ? getTreeCurrentLevelByName(tree.name) : 0;
-        const isBlocked = typeof window.isGuildAccessBlockedForLevel === "function"
-            ? window.isGuildAccessBlockedForLevel(tree.name.toLowerCase(), treeLevel)
-            : false;
-
-        tree.skills.forEach((sk, idx) => {
-            if (!sk || !sk.overviewType || sk.overviewType === "none") return;
-            const targetContainerId = sk.overviewType === "cast" ? "castSkillsContainer" : "nonCastSkillsContainer";
-            const container = document.getElementById(targetContainerId);
-            if (!container) return;
-
-            const stateKey = `cst_${tree.id}_s_${idx}`;
-            const isUnlocked = !isBlocked && treeLevel >= (idx + 1);
-
-            if (!characterChoicesState.extraTrainingSelections) characterChoicesState.extraTrainingSelections = {};
-            if (!characterChoicesState.extraTrainingSelections[stateKey]) {
-                characterChoicesState.extraTrainingSelections[stateKey] = { p: false, et: false, m: false, aspect: "" };
-            }
-            characterChoicesState.extraTrainingSelections[stateKey].p = isUnlocked;
-            if (!isUnlocked) {
-                characterChoicesState.extraTrainingSelections[stateKey].et = false;
-                characterChoicesState.extraTrainingSelections[stateKey].m = false;
-            }
-
-            const row = document.createElement("div");
-            row.className = "skill-row custom-tree-skill-row";
-
-            const titleSpan = document.createElement("span");
-            titleSpan.className = "skill-title";
-            titleSpan.textContent = sk.name || `Level ${idx + 1}`;
-            titleSpan.setAttribute("data-tooltip", stateKey);
-            row.appendChild(titleSpan);
-
-            const checkboxWrapper = document.createElement("div");
-            checkboxWrapper.className = "skill-checkboxes";
-
-            ["p", "et", "m"].forEach(typeToken => {
-                const cb = document.createElement("input");
-                cb.type = "checkbox";
-                cb.dataset.skill = stateKey;
-                cb.dataset.type = typeToken;
-                if (typeToken === "p") {
-                    cb.checked = isUnlocked;
-                    cb.disabled = isUnlocked;
-                } else {
-                    cb.checked = !!characterChoicesState.extraTrainingSelections[stateKey]?.[typeToken];
-                }
-                checkboxWrapper.appendChild(cb);
-            });
-            row.appendChild(checkboxWrapper);
-
-            const aspectContainer = document.createElement("div");
-            aspectContainer.className = "aspect-container";
-            const staticAspect = document.createElement("span");
-            staticAspect.className = "aspect-static";
-            staticAspect.textContent = sk.overviewAspect || (sk.overviewType === "cast" ? "VER" : "DEX");
-            aspectContainer.appendChild(staticAspect);
-            row.appendChild(aspectContainer);
-
-            const diceCalcSpan = document.createElement("span");
-            diceCalcSpan.className = "dice-pool-output";
-            diceCalcSpan.id = `dice_output_${stateKey}`;
-            diceCalcSpan.textContent = "—";
-            row.appendChild(diceCalcSpan);
-
-            container.appendChild(row);
-        });
-    });
-
-    if (typeof updateExtraTrainingDicePools === "function") updateExtraTrainingDicePools();
-};
-
-// =========================================================================
-// 🛠️ CUSTOM SKILL TREE CREATOR MODAL/PANEL UI
-// =========================================================================
-let _cstDraft = null;
-
-function createEmptySkillDraft(idx = 0) {
-    return {
-        name: `Skill ${idx + 1}`,
-        actionType: "None",
-        description: "",
-        combatWriteIn: "None",
-        overviewType: "none",
-        overviewAspect: "DEX",
-        extras: [],
-        modifiers: []
-    };
-}
-
-function createEmptyTreeDraft(kind = "common") {
-    return {
-        id: `cst_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-        kind,
-        name: "",
-        costPerLevel: 6,
-        description: "",
-        throttledBy: "None",
-        controls: {
-            upbringing: [],
-            milieu: [],
-            setting: [],
-            ethnos: [],
-            patronDeity: [],
-            race: []
-        },
-        prerequisites: {
-            minRank: kind === "rank3" ? 3 : 0,
-            skills: [],
-            customText: ""
-        },
-        skills: [createEmptySkillDraft(0)]
-    };
-}
-
-window.toggleCustomSkillTreeCreator = function(forceOpen) {
-    const panel = document.getElementById("custom-skill-tree-creator-panel");
-    if (!panel) return;
-    const shouldOpen = typeof forceOpen === "boolean"
-        ? forceOpen
-        : (panel.style.display === "none" || panel.style.display === "");
-    panel.style.display = shouldOpen ? "block" : "none";
-};
-
-window.clearCustomSkillTreeCreator = function() {
-    const kindSel = document.getElementById("cst-kind-select");
-    if (kindSel) kindSel.value = "None";
-    const existGroup = document.getElementById("cst-existing-group");
-    if (existGroup) existGroup.style.display = "none";
-    const form = document.getElementById("custom-skill-tree-creator-form");
-    if (form) {
-        form.style.display = "none";
-        form.innerHTML = "";
-    }
-    _cstDraft = null;
-};
-
-window.refreshCustomSkillTreeExistingDropdown = function(kind, selectedId = "None") {
-    const group = document.getElementById("cst-existing-group");
-    const sel = document.getElementById("cst-existing-select");
-    if (!group || !sel) return;
-
-    const allowPartyCustom = typeof window.isUserPartyLoreMaster === "function" && window.isUserPartyLoreMaster();
-    const entries = Object.values(window.customSkillTreesRegistry || {}).filter(t =>
-        t && t.kind === kind && (!t.isPartyCustom || allowPartyCustom)
-    );
-
-    if (entries.length === 0) {
-        group.style.display = "none";
-        sel.innerHTML = '<option value="None">-- Create New --</option>';
-    } else {
-        group.style.display = "flex";
-        sel.innerHTML = '<option value="None">-- Create New --</option>' +
-            entries.map(t => `<option value="${t.id}" ${selectedId === t.id ? "selected" : ""}>${escapeHtml(t.name)}</option>`).join("");
-    }
-};
-
-window.loadExistingCustomSkillTree = function(treeId) {
-    const kind = document.getElementById("cst-kind-select")?.value || "None";
-    if (kind === "None") return;
-    if (!treeId || treeId === "None") {
-        window.renderCustomSkillTreeCreatorForm(kind, null, "None");
-        return;
-    }
-    const existing = window.customSkillTreesRegistry?.[treeId];
-    if (existing) {
-        window.renderCustomSkillTreeCreatorForm(kind, JSON.parse(JSON.stringify(existing)), treeId);
-    }
-};
-
-function getSelectOptionsValues(selectId) {
-    const sel = document.getElementById(selectId);
-    if (!sel) return [];
-    return Array.from(sel.options)
-        .filter(o => !o.disabled && o.value && o.value !== "None" && !o.value.includes("────"))
-        .map(o => o.value);
-}
-
-window.syncCustomTreeDraftFromDom = function() {
-    if (!_cstDraft) return;
-    _cstDraft.name = document.getElementById("cst-name")?.value.trim() || "";
-    _cstDraft.costPerLevel = Math.max(1, parseInt(document.getElementById("cst-cost")?.value, 10) || 6);
-    _cstDraft.throttledBy = document.getElementById("cst-throttle")?.value || "None";
-    _cstDraft.description = document.getElementById("cst-description")?.value || "";
-
-    ["upbringing", "milieu", "setting", "ethnos", "patronDeity", "race"].forEach(ctrlKey => {
-        const boxes = document.querySelectorAll(`.cst-ctrl-${ctrlKey}:checked`);
-        _cstDraft.controls[ctrlKey] = Array.from(boxes).map(b => b.value);
-    });
-
-    _cstDraft.prerequisites.minRank = parseInt(document.getElementById("cst-min-rank")?.value, 10) || 0;
-    _cstDraft.prerequisites.customText = document.getElementById("cst-custom-prereq")?.value || "";
-
-    const prereqRows = document.querySelectorAll("#cst-prereq-skills-container .cst-prereq-row");
-    const prereqSkills = [];
-    prereqRows.forEach(row => {
-        const sel = row.querySelector(".cst-prereq-tree");
-        const lvl = parseInt(row.querySelector(".cst-prereq-lvl")?.value, 10) || 1;
-        if (sel && sel.value !== "None") {
-            const selectedText = sel.options[sel.selectedIndex]?.textContent || sel.value;
-            prereqSkills.push({ treeKey: sel.value, treeName: selectedText, level: lvl });
-        }
-    });
-    _cstDraft.prerequisites.skills = prereqSkills;
-
-    const skillCards = document.querySelectorAll("#cst-skills-container .cst-skill-card");
-    const updatedSkills = [];
-    skillCards.forEach((card, sIdx) => {
-        const extras = [];
-        card.querySelectorAll(".cst-extra-row").forEach(exRow => {
-            extras.push({
-                label: exRow.querySelector(".cst-extra-label")?.value || "",
-                text: exRow.querySelector(".cst-extra-text")?.value || ""
-            });
-        });
-
-        const modifiers = [];
-        card.querySelectorAll(".cst-mod-row").forEach(modRow => {
-            const stat = modRow.querySelector(".cst-mod-stat")?.value || "dice";
-            const targetCategory = modRow.querySelector(".cst-mod-cat")?.value || "skills";
-            const valEl = modRow.querySelector(".cst-mod-val");
-            const value = stat === "critEffect" ? (valEl?.value || "") : (parseInt(valEl?.value, 10) || 0);
-
-            const modObj = { stat, value, targetCategory };
-            if (targetCategory === "skills") {
-                modObj.skillMatchType = modRow.querySelector(".cst-mod-skill-type")?.value || "specific";
-                modObj.skillTargets = Array.from(modRow.querySelectorAll(".cst-mod-target-cb:checked")).map(cb => cb.value);
-            } else if (targetCategory === "attacks") {
-                modObj.attackMatchType = modRow.querySelector(".cst-mod-atk-type")?.value || "all";
-                modObj.attackTargets = Array.from(modRow.querySelectorAll(".cst-mod-target-cb:checked")).map(cb => cb.value);
-            } else if (targetCategory === "defense") {
-                modObj.defenseTarget = modRow.querySelector(".cst-mod-def-scope")?.value || "all";
-            }
-            modifiers.push(modObj);
-        });
-
-        updatedSkills.push({
-            name: card.querySelector(".cst-skill-name")?.value.trim() || `Skill ${sIdx + 1}`,
-            actionType: card.querySelector(".cst-skill-action")?.value.trim() || "None",
-            description: card.querySelector(".cst-skill-desc")?.value || "",
-            combatWriteIn: card.querySelector(".cst-skill-combat")?.value || "None",
-            overviewType: card.querySelector(".cst-skill-overview")?.value || "none",
-            overviewAspect: card.querySelector(".cst-skill-aspect")?.value || "DEX",
-            extras,
-            modifiers
-        });
-    });
-    _cstDraft.skills = updatedSkills;
-};
-
-function renderModifierTargetsHtml(mod) {
-    if (mod.targetCategory === "defense") {
-        const scopes = [
-            { val: "all", label: "Always (All Defense States)" },
-            { val: "unarmored", label: "Unarmored Only" },
-            { val: "armored", label: "Wearing Armor" },
-            { val: "shield", label: "Wielding a Shield" }
-        ];
-        return `
-            <select class="cst-mod-def-scope" style="font-size: 0.78rem; padding: 3px;">
-                ${scopes.map(s => `<option value="${s.val}" ${(mod.defenseTarget || "all") === s.val ? "selected" : ""}>${s.label}</option>`).join("")}
-            </select>
-        `;
-    }
-
-    if (mod.targetCategory === "skills") {
-        const matchType = mod.skillMatchType || "specific";
-        const selected = Array.isArray(mod.skillTargets) ? mod.skillTargets : [];
-        let choices = [];
-        if (matchType === "specific") {
-            choices = window.getSkillOverviewTargetOptions().map(o => ({ val: o.key, label: o.name }));
-        } else if (matchType === "aspect") {
-            choices = [
-                { val: "DEX", label: "Dexterity" }, { val: "HEL", label: "Health" },
-                { val: "STR", label: "Strength" }, { val: "ACT", label: "Acuity" },
-                { val: "INT", label: "Intellect" }, { val: "VER", label: "Verve" },
-                { val: "VER + RANK", label: "Verve + Rank" }, { val: "HAP", label: "Hap" }
-            ];
-        } else {
-            choices = [
-                { val: "all_skills", label: "All Skills" },
-                { val: "all_non_cast", label: "All Non-Cast Skills" },
-                { val: "all_cast", label: "All Cast Skills" },
-                { val: "lore", label: "Lore Skills" },
-                { val: "athleticism", label: "Athleticism Skills" },
-                { val: "observation", label: "Observation Skills" },
-                { val: "stealth", label: "Stealth Skills" },
-                { val: "interlocution", label: "Interlocution Skills" },
-                { val: "weapon_skills", label: "Weapon Skills" },
-                { val: "all_saves", label: "All Saves" },
-                { val: "save_dex", label: "Dexterity Saves" },
-                { val: "save_hel", label: "Health Saves" },
-                { val: "save_str", label: "Strength Saves" },
-                { val: "save_act", label: "Acuity Saves" },
-                { val: "save_int", label: "Intellect Saves" },
-                { val: "save_ver", label: "Verve Saves" },
-                { val: "save_hap", label: "Hap Saves" }
-            ];
-        }
-        return `
-            <div class="qualities-checklist" style="max-height: 90px; grid-template-columns: repeat(2, 1fr);">
-                ${choices.map(c => `
-                    <label class="quality-check-item">
-                        <input type="checkbox" class="cst-mod-target-cb" value="${escapeHtml(c.val)}" ${selected.includes(c.val) ? "checked" : ""}>
-                        <span>${escapeHtml(c.label)}</span>
-                    </label>
-                `).join("")}
-            </div>
-        `;
-    }
-
-    // attacks
-    const atkType = mod.attackMatchType || "all";
-    const selected = Array.isArray(mod.attackTargets) ? mod.attackTargets : [];
-    let choices = [];
-    if (atkType === "all") {
-        choices = [{ val: "include_casting", label: "Also Include Casting Weapon Attacks (e.g. Staff/Wand)" }];
-    } else if (atkType === "damage_type") {
-        choices = [
-            { val: "bash", label: "Bash" }, { val: "slash", label: "Slash" },
-            { val: "thrust", label: "Thrust" }, { val: "crush", label: "Crush" },
-            { val: "entangle", label: "Entangle" }, { val: "grapple", label: "Grapple" },
-            { val: "fire", label: "Fire" }, { val: "frost", label: "Frost" },
-            { val: "light", label: "Light" }, { val: "lightning", label: "Lightning" },
-            { val: "thunder", label: "Thunder" }, { val: "magic", label: "Magic" },
-            { val: "holy", label: "Holy" }
-        ];
-    } else if (atkType === "governing_skill") {
-        choices = [
-            { val: "common weapons", label: "Common Weapons" },
-            { val: "brutal weapons", label: "Brutal Weapons" },
-            { val: "shrewd weapons", label: "Shrewd Weapons" },
-            { val: "pugil strike", label: "Pugil Strike" },
-            { val: "arc-bows", label: "Arc-bows" },
-            { val: "shield bash", label: "Shield Bash" }
-        ];
-    } else if (atkType === "governing_aspect") {
-        choices = [
-            { val: "DEX", label: "Dexterity" },
-            { val: "STR", label: "Strength" },
-            { val: "VER", label: "Verve" },
-            { val: "HALF_DEX_STR", label: "½ (Dexterity + Strength)" },
-            { val: "VER + RANK", label: "Verve + Rank" },
-            { val: "SIZE", label: "Size (Trample)" }
-        ];
-    } else if (atkType === "tags") {
-        choices = [
-            { val: "weapon_2h", label: "Two-Handed" },
-            { val: "one_handed", label: "One-Handed" },
-            { val: "melee", label: "Melee" },
-            { val: "ranged", label: "Ranged" },
-            { val: "natural", label: "Natural Attacks" },
-            { val: "shield", label: "Shields" },
-            { val: "brutal", label: "Brutal" },
-            { val: "shrewd", label: "Shrewd" },
-            { val: "pugil", label: "Pugil" },
-            { val: "common", label: "Common" },
-            { val: "arc_bow", label: "Arc-bow" },
-            { val: "crossbow", label: "Crossbow" },
-            { val: "sling", label: "Sling" },
-            { val: "handgonne", label: "Handgonne" },
-            { val: "small_blade", label: "Small Blade" },
-            { val: "metal_weapon", label: "Metal" },
-            { val: "wood_weapon", label: "Wood" },
-            { val: "hide_weapon", label: "Hide" },
-            { val: "bone_weapon", label: "Bone" },
-            { val: "mounted", label: "Mounted (Lance)" }
-        ];
-    }
-
-    return `
-        <div class="qualities-checklist" style="max-height: 90px; grid-template-columns: repeat(2, 1fr);">
-            ${choices.map(c => `
-                <label class="quality-check-item">
-                    <input type="checkbox" class="cst-mod-target-cb" value="${escapeHtml(c.val)}" ${selected.includes(c.val) ? "checked" : ""}>
-                    <span>${escapeHtml(c.label)}</span>
-                </label>
-            `).join("")}
-        </div>
-    `;
-}
-
-function renderSkillModifierRowHtml(sIdx, mIdx, mod) {
-    const statOpts = [
-        { val: "dice", label: "Number of Dice (+/-)" },
-        { val: "diceLimit", label: "Dice Limit (+/-)" },
-        { val: "cc", label: "Crit Count (+/-)" },
-        { val: "critEffect", label: "Critical Effect (Text)" },
-        { val: "damage", label: "Bonus Damage (+/-)" },
-        { val: "dr", label: "Damage Reduction (+/-)" }
-    ];
-    const isText = mod.stat === "critEffect";
-
-    let subTypeSelect = "";
-    if (mod.targetCategory === "skills") {
-        const types = [
-            { val: "specific", label: "Specific Skill(s)" },
-            { val: "aspect", label: "Set by Governing Aspect" },
-            { val: "group", label: "Set by Skill Group / Saves" }
-        ];
-        subTypeSelect = `
-            <select class="cst-mod-skill-type" onchange="window.onCstModifierChanged(${sIdx}, ${mIdx})" style="font-size: 0.78rem; padding: 3px;">
-                ${types.map(t => `<option value="${t.val}" ${(mod.skillMatchType || "specific") === t.val ? "selected" : ""}>${t.label}</option>`).join("")}
-            </select>
-        `;
-    } else if (mod.targetCategory === "attacks") {
-        const types = [
-            { val: "all", label: "All Attacks" },
-            { val: "damage_type", label: "By Damage Type" },
-            { val: "governing_skill", label: "By Governing Skill" },
-            { val: "governing_aspect", label: "By Governing Aspect" },
-            { val: "tags", label: "By Tag (e.g. Two-Handed)" }
-        ];
-        subTypeSelect = `
-            <select class="cst-mod-atk-type" onchange="window.onCstModifierChanged(${sIdx}, ${mIdx})" style="font-size: 0.78rem; padding: 3px;">
-                ${types.map(t => `<option value="${t.val}" ${(mod.attackMatchType || "all") === t.val ? "selected" : ""}>${t.label}</option>`).join("")}
-            </select>
-        `;
-    }
-
-    return `
-        <div class="cst-mod-row" data-mod-idx="${mIdx}" style="border: 1px dotted var(--border-dark); border-radius: 4px; padding: 8px; margin-bottom: 6px; background: var(--bg-cream);">
-            <div style="display: grid; grid-template-columns: 1.5fr 1fr 1.2fr auto; gap: 6px; align-items: end; margin-bottom: 6px;">
-                <div class="builder-group" style="margin-bottom: 0;">
-                    <label>Stat</label>
-                    <select class="cst-mod-stat" onchange="window.onCstModifierChanged(${sIdx}, ${mIdx})">
-                        ${statOpts.map(o => `<option value="${o.val}" ${mod.stat === o.val ? "selected" : ""}>${o.label}</option>`).join("")}
-                    </select>
-                </div>
-                <div class="builder-group" style="margin-bottom: 0;">
-                    <label>${isText ? "Effect Text" : "Modifier (+/-)"}</label>
-                    ${isText
-                        ? `<input type="text" class="cst-mod-val" value="${escapeHtml(mod.value || "")}" placeholder="e.g. Bleed">`
-                        : `<input type="number" class="cst-mod-val" value="${parseInt(mod.value, 10) || 0}" style="text-align: center;">`
-                    }
-                </div>
-                <div class="builder-group" style="margin-bottom: 0;">
-                    <label>Applies To</label>
-                    <select class="cst-mod-cat" onchange="window.onCstModifierChanged(${sIdx}, ${mIdx})">
-                        <option value="skills" ${mod.targetCategory === "skills" ? "selected" : ""}>Skill(s)</option>
-                        <option value="attacks" ${mod.targetCategory === "attacks" ? "selected" : ""}>Attack(s)</option>
-                        <option value="defense" ${mod.targetCategory === "defense" ? "selected" : ""}>Character Defense</option>
-                    </select>
-                </div>
-                <button type="button" class="pnp-edit-btn" onclick="window.removeCstSkillModifier(${sIdx}, ${mIdx})" style="color: #b82c2c; font-size: 1rem; font-weight: bold; padding: 4px;">&times;</button>
-            </div>
-            ${subTypeSelect ? `<div class="builder-group" style="margin-bottom: 6px;"><label>Target Filter</label>${subTypeSelect}</div>` : ""}
-            <div class="builder-group" style="margin-bottom: 0;">
-                <label>${mod.targetCategory === "defense" ? "Defense Scope" : "Target Selection"}</label>
-                ${renderModifierTargetsHtml(mod)}
-            </div>
-        </div>
-    `;
-}
-
-function renderSkillCardDraftHtml(sk, sIdx, totalSkills) {
-    const extrasHtml = (sk.extras || []).map((ex, eIdx) => `
-        <div class="cst-extra-row" style="display: grid; grid-template-columns: 1fr 2fr auto; gap: 6px; align-items: center; margin-bottom: 4px;">
-            <input type="text" class="cst-extra-label" value="${escapeHtml(ex.label || "")}" placeholder="Title (auto-bolded + ':')">
-            <input type="text" class="cst-extra-text" value="${escapeHtml(ex.text || "")}" placeholder="Extra line text...">
-            <button type="button" class="pnp-edit-btn" onclick="window.removeCstExtraLine(${sIdx}, ${eIdx})" style="color: #b82c2c; font-size: 1rem; font-weight: bold;">&times;</button>
-        </div>
-    `).join("");
-
-    const modsHtml = (sk.modifiers || []).map((m, mIdx) => renderSkillModifierRowHtml(sIdx, mIdx, m)).join("");
-    const aspects = ["DEX", "HEL", "STR", "ACT", "INT", "VER", "VER + RANK", "HAP"];
-
-    return `
-        <div class="cst-skill-card" data-skill-idx="${sIdx}" style="border: 1px dashed var(--border-dark); border-radius: 6px; padding: 10px; margin-bottom: 10px; background: #fffcf7;">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; border-bottom: 1px dotted var(--border-warm); padding-bottom: 4px;">
-                <strong style="color: var(--primary-red); font-size: 0.85rem;">Level ${sIdx + 1} Skill</strong>
-                <div style="display: flex; gap: 6px;">
-                    ${sIdx > 0 ? `<button type="button" class="btn-sm" onclick="window.moveCstSkill(${sIdx}, -1)">↑</button>` : ""}
-                    ${sIdx < totalSkills - 1 ? `<button type="button" class="btn-sm" onclick="window.moveCstSkill(${sIdx}, 1)">↓</button>` : ""}
-                    ${totalSkills > 1 ? `<button type="button" class="pnp-edit-btn" onclick="window.removeCstSkill(${sIdx})" style="color: #b82c2c;">Remove</button>` : ""}
-                </div>
-            </div>
-
-            <div style="display: grid; grid-template-columns: 1.5fr 1.5fr; gap: 8px; margin-bottom: 6px;">
-                <div class="builder-group" style="margin-bottom: 0;">
-                    <label>Skill Name <span style="color: var(--danger-red);">*</span></label>
-                    <input type="text" class="cst-skill-name" value="${escapeHtml(sk.name || "")}" placeholder="Enter skill name...">
-                </div>
-                <div class="builder-group" style="margin-bottom: 0;">
-                    <label>Action Type</label>
-                    <input type="text" class="cst-skill-action" list="cst-action-presets" value="${escapeHtml(sk.actionType || "None")}" placeholder="None, Attack, Cast, Skill Check [Dexterity]...">
-                </div>
-            </div>
-
-            <div class="builder-group" style="margin-bottom: 6px;">
-                <label>Description <span style="color: var(--danger-red);">*</span></label>
-                <textarea class="cst-skill-desc" rows="2" style="width: 100%; padding: 6px; font-size: 0.82rem; box-sizing: border-box; resize: vertical; font-family: inherit;" placeholder="Describe what this skill does...">${escapeHtml(sk.description || "")}</textarea>
-            </div>
-
-            <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 8px;">
-                <div class="builder-group" style="margin-bottom: 0;">
-                    <label>Combat Tab Write-In</label>
-                    <select class="cst-skill-combat">
-                        <option value="None" ${sk.combatWriteIn === "None" ? "selected" : ""}>None</option>
-                        <option value="Offensive" ${sk.combatWriteIn === "Offensive" ? "selected" : ""}>Offensive</option>
-                        <option value="Defensive" ${sk.combatWriteIn === "Defensive" ? "selected" : ""}>Defensive</option>
-                        <option value="Both" ${sk.combatWriteIn === "Both" ? "selected" : ""}>Both</option>
-                    </select>
-                </div>
-                <div class="builder-group" style="margin-bottom: 0;">
-                    <label>Skills Overview Row</label>
-                    <select class="cst-skill-overview">
-                        <option value="none" ${(sk.overviewType || "none") === "none" ? "selected" : ""}>None</option>
-                        <option value="non_cast" ${sk.overviewType === "non_cast" ? "selected" : ""}>Non-Cast Skill</option>
-                        <option value="cast" ${sk.overviewType === "cast" ? "selected" : ""}>Cast Skill</option>
-                    </select>
-                </div>
-                <div class="builder-group" style="margin-bottom: 0;">
-                    <label>Overview Aspect</label>
-                    <select class="cst-skill-aspect">
-                        ${aspects.map(a => `<option value="${a}" ${(sk.overviewAspect || "DEX") === a ? "selected" : ""}>${a}</option>`).join("")}
-                    </select>
-                </div>
-            </div>
-
-            <div style="margin-bottom: 8px;">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-                    <label style="font-size: 0.72rem; color: var(--accent-gold); font-weight: bold; text-transform: uppercase; margin: 0;">Extra Lines (Auto-bolds Title:)</label>
-                    <button type="button" class="pnp-edit-btn" onclick="window.addCstExtraLine(${sIdx})">+ Add Extra Line</button>
-                </div>
-                ${extrasHtml || '<div class="hint">No extra lines added.</div>'}
-            </div>
-
-            <div>
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-                    <label style="font-size: 0.72rem; color: var(--accent-gold); font-weight: bold; text-transform: uppercase; margin: 0;">Stat Modifiers</label>
-                    <button type="button" class="pnp-edit-btn" onclick="window.addCstSkillModifier(${sIdx})">+ Add Modifier</button>
-                </div>
-                ${modsHtml || '<div class="hint">No automated modifiers added.</div>'}
-            </div>
-        </div>
-    `;
-}
-
-window.renderCustomSkillTreeCreatorForm = function(kind, existingData = null, editingId = "None") {
-    const form = document.getElementById("custom-skill-tree-creator-form");
-    if (!form) return;
-    if (!kind || kind === "None") {
-        window.clearCustomSkillTreeCreator();
-        return;
-    }
-
-    window.refreshCustomSkillTreeExistingDropdown(kind, editingId);
-    _cstDraft = existingData ? existingData : createEmptyTreeDraft(kind);
-    _cstDraft.kind = kind;
-    window.renderCstDraftToForm(editingId);
-};
-
-window.renderCstDraftToForm = function(editingId = null) {
-    const form = document.getElementById("custom-skill-tree-creator-form");
-    if (!form || !_cstDraft) return;
-    const isEditing = editingId ? (editingId !== "None") : Boolean(window.customSkillTreesRegistry?.[_cstDraft.id]);
-    const effectiveEditingId = editingId || (isEditing ? _cstDraft.id : "None");
-
-    const upbringings = getSelectOptionsValues("char-upbringing");
-    const milieus = getSelectOptionsValues("char-milieu");
-    const settings = getSelectOptionsValues("char-setting");
-    const ethnoss = getSelectOptionsValues("char-ethnos");
-    const deities = getSelectOptionsValues("char-deity");
-    const races = getSelectOptionsValues("char-race");
-
-    const makeChecklist = (ctrlKey, items) => `
-        <div class="qualities-checklist" style="max-height: 95px;">
-            ${items.map(val => {
-                const checked = (_cstDraft.controls?.[ctrlKey] || []).includes(val);
-                return `
-                    <label class="quality-check-item">
-                        <input type="checkbox" class="cst-ctrl-${ctrlKey}" value="${escapeHtml(val)}" ${checked ? "checked" : ""}>
-                        <span>${escapeHtml(val)}</span>
-                    </label>
-                `;
-            }).join("")}
-        </div>
-    `;
-
-    const allTrees = window.getAllExistingSkillTreesList(_cstDraft.id);
-    const prereqSkillsHtml = (_cstDraft.prerequisites?.skills || []).map((req, pIdx) => `
-        <div class="cst-prereq-row" style="display: grid; grid-template-columns: 2fr 80px auto; gap: 6px; align-items: center; margin-bottom: 4px;">
-            <select class="cst-prereq-tree">
-                <option value="None">-- Select Skill Tree --</option>
-                ${allTrees.map(t => `<option value="${escapeHtml(t.key)}" ${req.treeKey === t.key ? "selected" : ""}>${escapeHtml(t.name)} [${t.group}]</option>`).join("")}
-            </select>
-            <input type="number" class="cst-prereq-lvl" min="1" value="${req.level || 1}" title="Required Level" style="text-align: center;">
-            <button type="button" class="pnp-edit-btn" onclick="window.removeCstPrereqSkill(${pIdx})" style="color: #b82c2c; font-size: 1rem; font-weight: bold;">&times;</button>
-        </div>
-    `).join("");
-
-    const throttleOpts = [
-        { val: "None", label: "None" },
-        { val: "dex", label: "Dexterity" },
-        { val: "hel", label: "Health" },
-        { val: "str", label: "Strength" },
-        { val: "act", label: "Acuity" },
-        { val: "int", label: "Intellect" },
-        { val: "ver", label: "Verve" },
-        { val: "hap", label: "Hap" },
-        { val: "rank", label: "Rank" }
-    ];
-
-    const skillsHtml = (_cstDraft.skills || []).map((sk, idx) =>
-        renderSkillCardDraftHtml(sk, idx, _cstDraft.skills.length)
-    ).join("");
-
-    form.innerHTML = `
-        <datalist id="cst-action-presets">
-            <option value="None">
-            <option value="Attack">
-            <option value="Cast">
-            <option value="Move">
-            <option value="Skill Check [Dexterity]">
-            <option value="Skill Check [Health]">
-            <option value="Skill Check [Strength]">
-            <option value="Skill Check [Acuity]">
-            <option value="Skill Check [Intellect]">
-            <option value="Skill Check [Verve]">
-            <option value="Cast; Attack">
-            <option value="Cast; Skill Check [Verve]">
-        </datalist>
-
-        <div style="display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 8px; margin-bottom: 8px;">
-            <div class="builder-group" style="margin-bottom: 0;">
-                <label>Tree Name <span style="color: var(--danger-red);">*</span></label>
-                <input type="text" id="cst-name" value="${escapeHtml(_cstDraft.name || "")}" placeholder="e.g. Chronomancy">
-            </div>
-            <div class="builder-group" style="margin-bottom: 0;">
-                <label>Exp. Cost / Level</label>
-                <input type="number" id="cst-cost" min="1" value="${_cstDraft.costPerLevel || 6}" style="text-align: center;">
-            </div>
-            <div class="builder-group" style="margin-bottom: 0;">
-                <label>Throttled By</label>
-                <select id="cst-throttle">
-                    ${throttleOpts.map(o => `<option value="${o.val}" ${(_cstDraft.throttledBy || "None") === o.val ? "selected" : ""}>${o.label}</option>`).join("")}
-                </select>
-            </div>
-        </div>
-
-        <div class="builder-group" style="margin-bottom: 10px;">
-            <label>Tree Description</label>
-            <textarea id="cst-description" rows="2" style="width: 100%; padding: 6px; font-size: 0.82rem; box-sizing: border-box; resize: vertical; font-family: inherit;" placeholder="Overview of this skill tree...">${escapeHtml(_cstDraft.description || "")}</textarea>
-        </div>
-
-        <details style="margin-bottom: 10px; border: 1px solid var(--border-warm); border-radius: 4px; padding: 8px; background: var(--bg-cream);">
-            <summary style="cursor: pointer; font-weight: bold; font-size: 0.8rem; color: var(--primary-red);">Controlled By (Upbringing, Milieu, Setting, Ethnos, Patron Deity, Race)</summary>
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px;">
-                <div class="builder-group" style="margin-bottom: 0;"><label>Upbringing</label>${makeChecklist("upbringing", upbringings)}</div>
-                <div class="builder-group" style="margin-bottom: 0;"><label>Milieu</label>${makeChecklist("milieu", milieus)}</div>
-                <div class="builder-group" style="margin-bottom: 0;"><label>Setting</label>${makeChecklist("setting", settings)}</div>
-                <div class="builder-group" style="margin-bottom: 0;"><label>Ethnos</label>${makeChecklist("ethnos", ethnoss)}</div>
-                <div class="builder-group" style="margin-bottom: 0;"><label>Patron Deity</label>${makeChecklist("patronDeity", deities)}</div>
-                <div class="builder-group" style="margin-bottom: 0;"><label>Race</label>${makeChecklist("race", races)}</div>
-            </div>
-        </details>
-
-        <div style="border: 1px solid var(--border-warm); border-radius: 4px; padding: 8px; margin-bottom: 12px; background: var(--bg-cream);">
-            <div style="font-weight: bold; font-size: 0.8rem; color: var(--primary-red); margin-bottom: 6px;">Prerequisites &amp; Restrictions</div>
-            <div style="display: grid; grid-template-columns: 1fr 2fr; gap: 8px; margin-bottom: 8px;">
-                <div class="builder-group" style="margin-bottom: 0;">
-                    <label>Minimum Rank</label>
-                    <select id="cst-min-rank">
-                        <option value="0" ${(_cstDraft.prerequisites?.minRank || 0) === 0 ? "selected" : ""}>None (Rank 1+)</option>
-                        ${[2, 3, 4, 5, 6].map(r => `<option value="${r}" ${_cstDraft.prerequisites?.minRank === r ? "selected" : ""}>Rank ${r}+</option>`).join("")}
-                    </select>
-                </div>
-                <div class="builder-group" style="margin-bottom: 0;">
-                    <label>Custom / Non-Coded Restriction Text</label>
-                    <input type="text" id="cst-custom-prereq" value="${escapeHtml(_cstDraft.prerequisites?.customText || "")}" placeholder="e.g. Must be inducted by the High Guildmaster">
-                </div>
-            </div>
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-                <label style="font-size: 0.72rem; color: var(--text-muted); text-transform: uppercase; margin: 0;">Prerequisite Skill Trees</label>
-                <button type="button" class="pnp-edit-btn" onclick="window.addCstPrereqSkill()">+ Add Prerequisite Skill</button>
-            </div>
-            <div id="cst-prereq-skills-container">
-                ${prereqSkillsHtml || '<div class="hint">No skill tree prerequisites.</div>'}
-            </div>
-        </div>
-
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-            <strong style="color: var(--primary-red); font-size: 0.9rem;">Skills in Tree (${_cstDraft.skills.length} Levels)</strong>
-            <button type="button" class="pnp-edit-btn" onclick="window.addCstSkill()" style="background:#7d3c1b; color:#fff; border-radius:3px; padding:3px 10px; font-size:0.78rem;">+ Add Skill Level</button>
-        </div>
-        <div id="cst-skills-container">${skillsHtml}</div>
-
-        <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 10px; border-top: 1px dashed var(--border-warm); padding-top: 10px;">
-            <span id="cst-feedback" style="font-size: 0.8rem; color: var(--success-green); font-weight: bold;"></span>
-            <div style="display: flex; gap: 8px;">
-                ${isEditing ? `<button type="button" class="builder-btn" onclick="window.deleteCustomSkillTree('${effectiveEditingId}')" style="background:#7a1f1f; color:#fff;">Delete</button>` : ""}
-                <button type="button" class="builder-btn builder-btn-cancel" onclick="window.clearCustomSkillTreeCreator()">Cancel</button>
-                <button type="button" class="builder-btn builder-btn-save" onclick="window.saveCustomSkillTree()">Save</button>
-            </div>
-        </div>
-    `;
-    form.style.display = "block";
-};
-
-window.addCstPrereqSkill = function() {
-    window.syncCustomTreeDraftFromDom();
-    _cstDraft.prerequisites.skills.push({ treeKey: "None", treeName: "", level: 1 });
-    window.renderCstDraftToForm();
-};
-
-window.removeCstPrereqSkill = function(idx) {
-    window.syncCustomTreeDraftFromDom();
-    _cstDraft.prerequisites.skills.splice(idx, 1);
-    window.renderCstDraftToForm();
-};
-
-window.addCstSkill = function() {
-    window.syncCustomTreeDraftFromDom();
-    _cstDraft.skills.push(createEmptySkillDraft(_cstDraft.skills.length));
-    window.renderCstDraftToForm();
-};
-
-window.removeCstSkill = function(sIdx) {
-    window.syncCustomTreeDraftFromDom();
-    if (_cstDraft.skills.length <= 1) return;
-    _cstDraft.skills.splice(sIdx, 1);
-    window.renderCstDraftToForm();
-};
-
-window.moveCstSkill = function(sIdx, dir) {
-    window.syncCustomTreeDraftFromDom();
-    const target = sIdx + dir;
-    if (target < 0 || target >= _cstDraft.skills.length) return;
-    const tmp = _cstDraft.skills[sIdx];
-    _cstDraft.skills[sIdx] = _cstDraft.skills[target];
-    _cstDraft.skills[target] = tmp;
-    window.renderCstDraftToForm();
-};
-
-window.addCstExtraLine = function(sIdx) {
-    window.syncCustomTreeDraftFromDom();
-    _cstDraft.skills[sIdx].extras.push({ label: "", text: "" });
-    window.renderCstDraftToForm();
-};
-
-window.removeCstExtraLine = function(sIdx, eIdx) {
-    window.syncCustomTreeDraftFromDom();
-    _cstDraft.skills[sIdx].extras.splice(eIdx, 1);
-    window.renderCstDraftToForm();
-};
-
-window.addCstSkillModifier = function(sIdx) {
-    window.syncCustomTreeDraftFromDom();
-    _cstDraft.skills[sIdx].modifiers.push({
-        stat: "dice",
-        value: 1,
-        targetCategory: "skills",
-        skillMatchType: "specific",
-        skillTargets: [],
-        attackMatchType: "all",
-        attackTargets: [],
-        defenseTarget: "all"
-    });
-    window.renderCstDraftToForm();
-};
-
-window.removeCstSkillModifier = function(sIdx, mIdx) {
-    window.syncCustomTreeDraftFromDom();
-    _cstDraft.skills[sIdx].modifiers.splice(mIdx, 1);
-    window.renderCstDraftToForm();
-};
-
-window.onCstModifierChanged = function(sIdx, mIdx) {
-    window.syncCustomTreeDraftFromDom();
-    window.renderCstDraftToForm();
-};
-
-window.saveCustomSkillTree = function() {
-    if (!_cstDraft) return;
-    window.syncCustomTreeDraftFromDom();
-
-    if (!_cstDraft.name) {
-        alert("Please enter a Tree Name.");
-        document.getElementById("cst-name")?.focus();
-        return;
-    }
-
-    const lowerName = _cstDraft.name.toLowerCase().trim();
-    const existingBuiltin = skillAbilitiesRegistry[lowerName];
-    if (existingBuiltin && !existingBuiltin.isCustomTree) {
-        alert(`A built-in skill tree named "${_cstDraft.name}" already exists. Please choose a different name.`);
-        return;
-    }
-
-    const missingDescIdx = _cstDraft.skills.findIndex(s => !s.description || !s.description.trim());
-    if (missingDescIdx !== -1) {
-        alert(`Please enter a description for Level ${missingDescIdx + 1} (${_cstDraft.skills[missingDescIdx].name}).`);
-        return;
-    }
-
-    // Preserve invested XP if the tree was renamed
-    const oldTree = window.customSkillTreesRegistry[_cstDraft.id];
-    if (oldTree && oldTree.name && oldTree.name !== _cstDraft.name) {
-        const oldInputId = "sk-xp-" + oldTree.name.toLowerCase().replace(/[^a-z0-9]/g, "-").replace(/-+/g, "-");
-        const oldVal = document.getElementById(oldInputId)?.value;
-        window.customSkillTreesRegistry[_cstDraft.id] = JSON.parse(JSON.stringify(_cstDraft));
-        window.rebuildCustomSkillTreesInRegistries({ skipSheetRecalc: true });
-        const newInputId = "sk-xp-" + _cstDraft.name.toLowerCase().replace(/[^a-z0-9]/g, "-").replace(/-+/g, "-");
-        const newEl = document.getElementById(newInputId);
-        if (newEl && oldVal !== undefined) newEl.value = oldVal;
-        if (typeof calculateSheet === "function") calculateSheet();
-    } else {
-        window.customSkillTreesRegistry[_cstDraft.id] = JSON.parse(JSON.stringify(_cstDraft));
-        window.rebuildCustomSkillTreesInRegistries();
-    }
-
-    const savedId = _cstDraft.id;
-    const savedName = _cstDraft.name;
-    const savedKind = _cstDraft.kind;
-
-    if (typeof window.onCustomSkillTreeSaved === "function") {
-        window.onCustomSkillTreeSaved(savedId);
-    }
-
-    window.clearCustomSkillTreeCreator();
-    window.toggleCustomSkillTreeCreator(false);
-};
-
-window.deleteCustomSkillTree = function(treeId) {
-    if (!treeId || treeId === "None" || !window.customSkillTreesRegistry[treeId]) return;
-    const treeName = window.customSkillTreesRegistry[treeId].name;
-    if (!confirm(`Delete custom skill tree "${treeName}"?`)) return;
-
-    const kind = window.customSkillTreesRegistry[treeId].kind;
-    delete window.customSkillTreesRegistry[treeId];
-    window.rebuildCustomSkillTreesInRegistries();
-
-    if (typeof window.onCustomSkillTreeDeleted === "function") {
-        window.onCustomSkillTreeDeleted(treeId);
-    }
-
-    window.renderCustomSkillTreeCreatorForm(kind, null, "None");
 };
 
 window.CSCSBridge = {
@@ -37723,51 +35665,6 @@ window.CSCSBridge = {
     </div>
 </div>
 
-<!-- Left-Side Expandable Party Chat -->
-<div id="party-chat-dock">
-    <button type="button" id="party-chat-toggle" onclick="window.togglePartyChat?.(true)" title="Open Party Chat" aria-label="Open Party Chat">
-        <span aria-hidden="true">&#9656;</span>
-        <span id="party-chat-total-badge" class="party-chat-unread-badge" style="display: none;">0</span>
-    </button>
-
-    <div id="party-chat-panel" role="region" aria-label="Party Chat">
-        <div class="party-chat-header">
-            <div style="min-width: 0;">
-                <strong style="font-size: 0.9rem; color: var(--primary-red);">Party Chat</strong>
-                <div id="party-chat-party-name" style="font-size: 0.72rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">No Party Selected</div>
-            </div>
-            <div style="display: flex; align-items: center; gap: 4px;">
-                <button type="button" id="party-chat-expand-btn" class="btn-sm" onclick="window.togglePartyChatExpand?.()" title="Expand Chat" aria-label="Expand Chat" style="padding: 3px 7px; font-weight: bold;">&#10530;</button>
-                <button type="button" id="party-chat-close-btn" class="btn-sm" onclick="window.togglePartyChat?.(false)" title="Collapse Chat" aria-label="Collapse Party Chat" style="padding: 3px 8px; font-weight: bold;">&#9666;</button>
-            </div>
-        </div>
-
-        <div id="party-chat-no-party" style="display: none; flex: 1; padding: 24px 16px; text-align: center; color: var(--text-muted); font-size: 0.85rem; align-items: center; justify-content: center; flex-direction: column; gap: 10px;">
-            <div>Join or create a party to chat with the whole group or message members individually.</div>
-            <button type="button" class="btn-sm btn-primary" onclick="window.openPartyManager()" style="padding: 6px 12px;">Open Parties</button>
-        </div>
-
-        <div id="party-chat-active-wrap" class="party-chat-body">
-            <div id="party-chat-threads" class="party-chat-threads"></div>
-
-            <div class="party-chat-main">
-                <div id="party-chat-subheader" class="party-chat-subheader">
-                    <span id="party-chat-subheader-title" style="min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Whole Party</span>
-                    <div style="display: flex; align-items: center; gap: 4px; flex-shrink: 0;">
-                        <button type="button" id="party-chat-download-btn" class="btn-sm" onclick="window.downloadPartyChatThread?.()" title="Download Thread" style="padding: 2px 7px; font-size: 0.72rem;">Download</button>
-                        <button type="button" id="party-chat-clear-btn" class="btn-sm btn-danger" onclick="window.clearPartyChatThread?.()" title="Clear Thread" style="padding: 2px 7px; font-size: 0.72rem;">Clear</button>
-                    </div>
-                </div>
-                <div id="party-chat-messages"></div>
-                <div class="party-chat-composer">
-                    <textarea id="party-chat-input" rows="1" placeholder="Message party... (Enter to send)" onkeydown="window.handlePartyChatKeydown(event)"></textarea>
-                    <button type="button" id="party-chat-send-btn" class="btn-sm btn-primary" onclick="window.sendPartyChatMessage()" style="padding: 6px 12px; font-weight: bold;">Send</button>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
-<script type="module" src="party-sync.js"></script>
 <script type="module" src="party-sync.js"></script>
 
 </body>
