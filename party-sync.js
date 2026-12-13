@@ -1594,6 +1594,29 @@ function markThreadRead(threadId) {
     } catch { /* ignore */ }
 }
 
+function getChatClearedStorageKey(partyId) {
+    return (currentUser && partyId) ? `cscs_chat_cleared_${currentUser.uid}_${partyId}` : "";
+}
+
+function getChatClearedMap(partyId) {
+    const key = getChatClearedStorageKey(partyId);
+    if (!key) return {};
+    try {
+        return JSON.parse(localStorage.getItem(key) || "{}") || {};
+    } catch {
+        return {};
+    }
+}
+
+function setThreadClearedBefore(threadId, ts) {
+    if (!activePartyId || !currentUser) return;
+    const map = getChatClearedMap(activePartyId);
+    map[threadId] = ts;
+    try {
+        localStorage.setItem(getChatClearedStorageKey(activePartyId), JSON.stringify(map));
+    } catch { /* ignore */ }
+}
+
 function getAllPartyChatMessages() {
     const byId = new Map();
     partyMessagesGeneral.forEach(m => byId.set(m.id, m));
@@ -1601,13 +1624,20 @@ function getAllPartyChatMessages() {
     return Array.from(byId.values()).sort((a, b) => (a.createdAtMs || 0) - (b.createdAtMs || 0));
 }
 
+function getVisibleThreadMessages(threadId) {
+    const clearedMap = activePartyId ? getChatClearedMap(activePartyId) : {};
+    const clearedBefore = clearedMap[threadId] || 0;
+    return getAllPartyChatMessages().filter(m =>
+        m.threadId === threadId && (m.createdAtMs || 0) > clearedBefore
+    );
+}
+
 function getUnreadCountForThread(threadId) {
     if (!currentUser || !activePartyId) return 0;
     if (partyChatOpen && activeChatThread === threadId) return 0;
     const readMap = getChatReadMap(activePartyId);
     const lastRead = readMap[threadId] || 0;
-    return getAllPartyChatMessages().filter(m =>
-        m.threadId === threadId &&
+    return getVisibleThreadMessages(threadId).filter(m =>
         m.senderUid !== currentUser.uid &&
         (m.createdAtMs || 0) > lastRead
     ).length;
@@ -1701,6 +1731,117 @@ window.togglePartyChat = function (forceOpen) {
         });
     }
 })();
+
+let partyChatExpanded = false;
+
+window.togglePartyChatExpand = function (forceExpand) {
+    const panel = document.getElementById("party-chat-panel");
+    const btn = document.getElementById("party-chat-expand-btn");
+    if (!panel) return;
+
+    partyChatExpanded = typeof forceExpand === "boolean" ? forceExpand : !partyChatExpanded;
+    panel.style.width = "";
+    panel.style.height = "";
+    panel.classList.toggle("is-expanded", partyChatExpanded);
+
+    if (btn) {
+        btn.innerHTML = partyChatExpanded ? "&#10529;" : "&#10530;";
+        btn.title = partyChatExpanded ? "Restore Chat Size" : "Expand Chat";
+        btn.setAttribute("aria-label", btn.title);
+    }
+};
+
+window.downloadPartyChatThread = function () {
+    const party = getActiveParty();
+    if (!currentUser || !party) return;
+
+    const msgs = getVisibleThreadMessages(activeChatThread);
+    if (msgs.length === 0) {
+        showToast("No messages in this thread to download.");
+        return;
+    }
+
+    let threadTitle = "Whole Party";
+    if (activeChatThread !== "party") {
+        const target = partyMembers.find(m => getDmThreadId(currentUser.uid, m.uid) === activeChatThread);
+        threadTitle = `DM_${target?.displayName || "Member"}`;
+    }
+
+    const lines = [
+        `Party: ${party.name || "Party"}`,
+        `Thread: ${threadTitle.replace(/^DM_/, "Direct Message - ")}`,
+        `Exported: ${new Date().toLocaleString()}`,
+        "----------------------------------------",
+        ""
+    ];
+
+    msgs.forEach(m => {
+        const stamp = m.createdAtMs
+            ? new Date(m.createdAtMs).toLocaleString([], {
+                year: "numeric", month: "2-digit", day: "2-digit",
+                hour: "2-digit", minute: "2-digit"
+            })
+            : "";
+        const sender = m.senderUid === currentUser.uid
+            ? (currentProfile?.displayName || currentUser.displayName || "You")
+            : (m.senderName || "Adventurer");
+        const lmSuffix = m.senderIsLM ? " (LM)" : "";
+        lines.push(`[${stamp}] ${sender}${lmSuffix}: ${m.text || ""}`);
+    });
+
+    const safeParty = (party.name || "party").replace(/[^a-z0-9_-]+/gi, "_");
+    const safeThread = threadTitle.replace(/[^a-z0-9_-]+/gi, "_");
+    const dateTag = new Date().toISOString().slice(0, 10);
+    const filename = `${safeParty}_${safeThread}_${dateTag}.txt`;
+
+    const blob = new Blob([lines.join("\n")], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    showToast(`Downloaded "${filename}"`);
+};
+
+window.clearPartyChatThread = async function () {
+    const party = getActiveParty();
+    if (!currentUser || !party) return;
+
+    const msgs = getVisibleThreadMessages(activeChatThread);
+    if (msgs.length === 0) {
+        showToast("This thread is already empty.");
+        return;
+    }
+
+    const isPartyThread = activeChatThread === "party";
+    const isLM = window.isUserPartyLoreMaster();
+
+    if (!isPartyThread || isLM) {
+        const targetLabel = isPartyThread ? "Whole Party" : "this direct message conversation";
+        if (!confirm(`Clear all messages in ${targetLabel}? This will delete them for everyone in the thread.`)) return;
+
+        try {
+            await Promise.all(
+                msgs.map(m => deleteDoc(doc(db, "parties", party.id, "messages", m.id)))
+            );
+            setThreadClearedBefore(activeChatThread, Date.now());
+            markThreadRead(activeChatThread);
+            renderPartyChatUI();
+            showToast("Thread cleared.");
+        } catch (err) {
+            alert("Failed to clear thread: " + err.message);
+        }
+    } else {
+        if (!confirm("Clear your view of Whole Party chat? (Messages remain visible to other party members.)")) return;
+        setThreadClearedBefore(activeChatThread, Date.now());
+        markThreadRead(activeChatThread);
+        renderPartyChatUI();
+        showToast("Cleared your local chat view.");
+    }
+};
 
 window.selectPartyChatThread = function (threadId) {
     activeChatThread = threadId || "party";
@@ -1844,25 +1985,25 @@ function renderPartyChatUI() {
     }
 
     // Update active conversation header + message feed
-    const subheaderEl = document.getElementById("party-chat-subheader");
+    const subheaderTitleEl = document.getElementById("party-chat-subheader-title") || document.getElementById("party-chat-subheader");
     const messagesEl = document.getElementById("party-chat-messages");
     const inputEl = document.getElementById("party-chat-input");
 
-    if (subheaderEl) {
+    if (subheaderTitleEl) {
         if (activeChatThread === "party") {
-            subheaderEl.textContent = "Whole Party";
+            subheaderTitleEl.textContent = "Whole Party";
             if (inputEl) inputEl.placeholder = "Message whole party... (Enter to send)";
         } else {
             const target = otherMembers.find(m => getDmThreadId(currentUser.uid, m.uid) === activeChatThread);
             const targetName = target ? (target.displayName || "Member") : "Member";
-            subheaderEl.textContent = `Direct Message: ${targetName}`;
+            subheaderTitleEl.textContent = `Direct Message: ${targetName}`;
             if (inputEl) inputEl.placeholder = `Message ${targetName}... (Enter to send)`;
         }
     }
 
     if (messagesEl) {
         const wasNearBottom = (messagesEl.scrollHeight - messagesEl.scrollTop - messagesEl.clientHeight) < 40;
-        const threadMsgs = getAllPartyChatMessages().filter(m => m.threadId === activeChatThread);
+        const threadMsgs = getVisibleThreadMessages(activeChatThread);
 
         if (threadMsgs.length === 0) {
             messagesEl.innerHTML = `<div style="margin: auto; text-align: center; color: var(--text-muted); font-size: 0.78rem; font-style: italic; padding: 15px;">No messages yet. Say hello!</div>`;
