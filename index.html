@@ -16673,11 +16673,19 @@ function syncAllDropdownCheckboxes() {
     const pBoxes = document.querySelectorAll('input[data-type="p"]');
     const activeSelectedSkills = new Set();
 
-    // Scan all select dropdowns currently existing on the page
+    // Only scan dropdowns that actually grant Proficiency (Background, Interlocution, Sages base lores)
     const allSelects = document.querySelectorAll('#left-skill-column-wrapper select');
     allSelects.forEach(select => {
+        const handler = select.getAttribute('onchange') || '';
+        const isProfGrantingDropdown =
+            handler.includes('backgroundSelections') ||
+            handler.includes('interlocutionSelections') ||
+            handler.includes('sagesSelections');
+        if (!isProfGrantingDropdown) return;
+
         const val = select.value;
-        if (val && val !== "None" && val !== "Choose Skill" && !val.includes("Choose")) {
+        if (val && val !== "None" && val !== "Choose Skill" && !val.includes("Choose") &&
+            val !== "New Language" && val !== "Scholar" && val !== "Professor" && val !== "Vim, Vigor, & Vitality") {
             const parts = val.split(" & ");
             parts.forEach(skill => {
                 activeSelectedSkills.add(skill.toLowerCase().replace(/[^a-z0-9]/g, '_'));
@@ -16687,6 +16695,12 @@ function syncAllDropdownCheckboxes() {
 
     // Sync the checkboxes and memory with the active selections
     pBoxes.forEach(box => {
+        const row = box.closest('.skill-row');
+        // Custom skills & custom skill tree rows manage their own Proficiency state
+        if (row && (row.classList.contains('custom-skill-row') || row.classList.contains('custom-tree-skill-row'))) {
+            return;
+        }
+
         const skillKey = box.getAttribute('data-skill');
         if (!skillKey) return;
 
@@ -16694,7 +16708,6 @@ function syncAllDropdownCheckboxes() {
             box.checked = true;
             box.disabled = true;
 
-            // Keep state memory in sync with dropdown selection
             if (typeof characterChoicesState !== 'undefined') {
                 if (!characterChoicesState.extraTrainingSelections) {
                     characterChoicesState.extraTrainingSelections = {};
@@ -16706,12 +16719,11 @@ function syncAllDropdownCheckboxes() {
                 }
             }
         } else {
-            // Guard: Only unlock and uncheck if this skill isn't granted by an active tree milestone
             const hasTreeSource = typeof isSkillProficientFromOtherSources === 'function'
                 ? isSkillProficientFromOtherSources(skillKey, null)
                 : false;
 
- if (!hasTreeSource && box.disabled) {
+            if (!hasTreeSource && box.disabled) {
                 box.checked = false;
                 box.disabled = false;
 
@@ -17578,7 +17590,6 @@ function calculateSheet() {
     
     if (typeof validateRankLock === "function") validateRankLock(rankXp);
     if (typeof renderRank3Cards === "function") renderRank3Cards(); // <-- Forces immediate DOM re-render
-    if (typeof validateTalentSelections === "function") validateTalentSelections();
     // ───────────────────────────────────────────────────
 
     // 2. Run state synchronization and update worn enchantments first
@@ -18220,22 +18231,27 @@ let rankXpSpent = 0;
 }
 
     // ==========================================
+    // REFRESH SKILL ROWS, THEN VALIDATE & APPLY P -> ET -> M
+    // ==========================================
+    if (typeof syncCustomSkillSlots === "function") syncCustomSkillSlots();
+    if (typeof refreshCustomSkillRows === "function") refreshCustomSkillRows();
+    if (typeof syncDynamicDropdownSelectionsToExtraTraining === "function") syncDynamicDropdownSelectionsToExtraTraining();
+
+    if (typeof validateExtraTrainingSelections === "function") validateExtraTrainingSelections();
+    if (typeof syncExtraTrainingTalentsToBoxes === "function") syncExtraTrainingTalentsToBoxes();
+
+    if (typeof validateMasterySelections === "function") validateMasterySelections();
+    if (typeof syncMasteryTalentsToBoxes === "function") syncMasteryTalentsToBoxes();
+
+    // ==========================================
     // RENDER ACTIVE CARDS & WRITE-INS (AFTER VALIDATION/CLAMPING)
     // ==========================================
+    if (typeof renderDynamicActiveTreesFeed?.flush === "function") {
+        renderDynamicActiveTreesFeed.flush();
+    } else {
+        renderDynamicActiveTreesFeed();
+    }
 
-// Sync custom skills & custom tree overview rows BEFORE validating Extra Training / Mastery
-if (typeof syncCustomSkillSlots === "function") syncCustomSkillSlots();
-if (typeof refreshCustomSkillRows === "function") refreshCustomSkillRows();
-if (typeof syncDynamicDropdownSelectionsToExtraTraining === "function") syncDynamicDropdownSelectionsToExtraTraining();
-if (typeof validateTalentSelections === "function") validateTalentSelections();
-if (typeof syncExtraTrainingTalentsToBoxes === "function") syncExtraTrainingTalentsToBoxes();
-if (typeof syncMasteryTalentsToBoxes === "function") syncMasteryTalentsToBoxes();
-
-if (typeof renderDynamicActiveTreesFeed?.flush === "function") {
-    renderDynamicActiveTreesFeed.flush();
-} else {
-    renderDynamicActiveTreesFeed();
-}
     if (typeof updatePnpWriteInCards === "function") {
         updatePnpWriteInCards();
     }
@@ -20304,7 +20320,6 @@ const appendSaveSkillBadges = (list, code) => {
 
     setTimeout(updateSkillsSummary, 150);
     updateCreationCardTooltips();
-
     if (typeof updateExtraTrainingDicePools === "function") updateExtraTrainingDicePools();
 
 // Skills Overview Badges
@@ -21483,13 +21498,15 @@ window.resolveSkillRowByNameOrKey = function(skillNameOrKey) {
 function syncMasteryTalentsToBoxes() {
   const mCheckboxes = document.querySelectorAll('.extra-training-box input[data-type="m"]');
   mCheckboxes.forEach(cb => {
+    const sk = cb.dataset.skill;
     if (cb.disabled) {
       cb.checked = false;
       cb.disabled = false;
-      const sk = cb.dataset.skill;
       if (sk && characterChoicesState.extraTrainingSelections?.[sk]) {
           characterChoicesState.extraTrainingSelections[sk].m = false;
       }
+    } else if (sk && characterChoicesState.extraTrainingSelections?.[sk]) {
+      cb.checked = !!characterChoicesState.extraTrainingSelections[sk].m;
     }
   });
 
@@ -21552,11 +21569,17 @@ function syncMasteryTalentsToBoxes() {
  * Re-evaluates open-choice dropdown lists to check the matching Extra Training "P" slots.
  */
 function syncDynamicDropdownSelectionsToExtraTraining() {
-  // 1. Clear out previous automated dropdown flags so unselected options clean up perfectly.
-  // We only target 'p' inputs that aren't disabled by primary tree path ranks.
+  // 1. Preserve manual 'p' checks on enabled rows while letting dropdowns re-apply locks below.
   const dynamicCheckboxes = document.querySelectorAll('.extra-training-box input[data-type="p"]');
   dynamicCheckboxes.forEach(cb => {
-    if (!cb.disabled) cb.checked = false;
+    const row = cb.closest('.skill-row');
+    if (row && (row.classList.contains('custom-skill-row') || row.classList.contains('custom-tree-skill-row'))) {
+      return;
+    }
+    const sk = cb.dataset.skill;
+    if (!cb.disabled && sk) {
+      cb.checked = !!characterChoicesState.extraTrainingSelections?.[sk]?.p;
+    }
   });
 
   // 2. PARSE INTERLOCUTION SLOTS
@@ -21672,13 +21695,15 @@ function populateFilteredExtraTrainingOptions(currentSelectedValue = "None") {
 function syncExtraTrainingTalentsToBoxes() {
   const etCheckboxes = document.querySelectorAll('.extra-training-box input[data-type="et"]');
   etCheckboxes.forEach(cb => {
+    const sk = cb.dataset.skill;
     if (cb.disabled) {
       cb.checked = false;
       cb.disabled = false;
-      const sk = cb.dataset.skill;
       if (sk && characterChoicesState.extraTrainingSelections?.[sk]) {
           characterChoicesState.extraTrainingSelections[sk].et = false;
       }
+    } else if (sk && characterChoicesState.extraTrainingSelections?.[sk]) {
+      cb.checked = !!characterChoicesState.extraTrainingSelections[sk].et;
     }
   });
 
@@ -28847,38 +28872,35 @@ function importJSONFile(event) {
     reader.readAsText(file);
 }
 
-function validateTalentSelections() {
-    if (typeof characterChoicesState === 'undefined') return;
+function getTalentTreeLevelAccurate(treeKey) {
+    const sanitizedKey = treeKey.toLowerCase().replace(/[^a-z0-9]/g, "-").replace(/-+/g, "-");
+    const el = document.getElementById("sk-xp-" + sanitizedKey);
+    const pts = el ? (parseInt(el.value) || 0) : 0;
 
-    const getTreeLvlAccurate = (treeKey) => {
-        const sanitizedKey = treeKey.toLowerCase().replace(/[^a-z0-9]/g, "-").replace(/-+/g, "-");
-        const el = document.getElementById("sk-xp-" + sanitizedKey);
-        const pts = el ? (parseInt(el.value) || 0) : 0;
-
-        let cost = 6;
-        const allCapsConfigs = {
-            ...(typeof commonSkillLevelCaps !== 'undefined' ? commonSkillLevelCaps : {}),
-            ...(typeof guildCastSkillLevelCaps !== 'undefined' ? guildCastSkillLevelCaps : {})
-        };
-
-        Object.keys(allCapsConfigs).forEach(key => {
-            const standardKey = key.toLowerCase().replace(/[^a-z0-9]/g, "-").replace(/-+/g, "-");
-            if (standardKey === sanitizedKey) {
-                cost = allCapsConfigs[key].costPerLevel || 6;
-            }
-        });
-
-        if (cost === 6 && (sanitizedKey.includes("mastery") || sanitizedKey.includes("paragon") || sanitizedKey.includes("occult") || sanitizedKey.includes("restricted"))) {
-            cost = 12;
-        }
-
-        return Math.floor(pts / cost);
+    let cost = 6;
+    const allCapsConfigs = {
+        ...(typeof commonSkillLevelCaps !== 'undefined' ? commonSkillLevelCaps : {}),
+        ...(typeof guildCastSkillLevelCaps !== 'undefined' ? guildCastSkillLevelCaps : {})
     };
 
-    const skillTrainingLvl = getTreeLvlAccurate("skill-training");
-    const masteryTrainingLvl = getTreeLvlAccurate("mastery-skill-training") || getTreeLvlAccurate("skill-mastery") || getTreeLvlAccurate("mastery-skill_training") || getTreeLvlAccurate("mastery: skill training");
+    Object.keys(allCapsConfigs).forEach(key => {
+        const standardKey = key.toLowerCase().replace(/[^a-z0-9]/g, "-").replace(/-+/g, "-");
+        if (standardKey === sanitizedKey) {
+            cost = allCapsConfigs[key].costPerLevel || 6;
+        }
+    });
 
-    // 1. Validate Extra Training Talent Selections
+    if (cost === 6 && (sanitizedKey.includes("mastery") || sanitizedKey.includes("paragon") || sanitizedKey.includes("occult") || sanitizedKey.includes("restricted"))) {
+        cost = 12;
+    }
+
+    return Math.floor(pts / cost);
+}
+
+function validateExtraTrainingSelections() {
+    if (typeof characterChoicesState === 'undefined') return;
+    const skillTrainingLvl = getTalentTreeLevelAccurate("skill-training");
+
     if (characterChoicesState.extraTrainingTalentSelections) {
         Object.keys(characterChoicesState.extraTrainingTalentSelections).forEach(slotStr => {
             const slotNum = parseInt(slotStr, 10);
@@ -28897,8 +28919,12 @@ function validateTalentSelections() {
             }
         });
     }
+}
 
-    // 2. Validate Mastery Talent Selections
+function validateMasterySelections() {
+    if (typeof characterChoicesState === 'undefined') return;
+    const masteryTrainingLvl = getTalentTreeLevelAccurate("mastery-skill-training") || getTalentTreeLevelAccurate("skill-mastery") || getTalentTreeLevelAccurate("mastery-skill_training") || getTalentTreeLevelAccurate("mastery: skill training");
+
     if (characterChoicesState.masteryTalentSelections) {
         Object.keys(characterChoicesState.masteryTalentSelections).forEach(slotStr => {
             const slotNum = parseInt(slotStr, 10);
@@ -28917,6 +28943,11 @@ function validateTalentSelections() {
             }
         });
     }
+}
+
+function validateTalentSelections() {
+    validateExtraTrainingSelections();
+    validateMasterySelections();
 }
 
 function validateRankLock(rankXp) {
