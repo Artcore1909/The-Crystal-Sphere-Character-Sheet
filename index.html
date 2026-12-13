@@ -9947,7 +9947,39 @@ const itemRegistry = {
         itemSlot: "Belt",
         cost: 288,
         rarity: 4,
-        description: "Stores twelve points of Mana. If Hap Save fails upon use, the Manastone explodes."
+        description: "Stores 12 points of Mana. If Hap Save fails upon use, the Manastone explodes."
+    },
+    "manastone_v": {
+        name: "Manastone V",
+        type: "arcana",
+        itemSlot: "Belt",
+        cost: 576,
+        rarity: 5,
+        description: "Stores 15 points of Mana. If Hap Save fails upon use, the Manastone explodes."
+    },
+    "manastone_vi": {
+        name: "Manastone VI",
+        type: "arcana",
+        itemSlot: "Belt",
+        cost: 1152,
+        rarity: 6,
+        description: "Stores 18 points of Mana. If Hap Save fails upon use, the Manastone explodes."
+    },
+    "manastone_vii": {
+        name: "Manastone VII",
+        type: "arcana",
+        itemSlot: "Belt",
+        cost: 2304,
+        rarity: 7,
+        description: "Stores 21 points of Mana. If Hap Save fails upon use, the Manastone explodes."
+    },
+    "manastone_viii": {
+        name: "Manastone VIII",
+        type: "arcana",
+        itemSlot: "Belt",
+        cost: 4608,
+        rarity: 8,
+        description: "Stores 24 points of Mana. If Hap Save fails upon use, the Manastone explodes."
     },
     "phoenix_plume": {
         name: "Phoenix Plume",
@@ -9980,6 +10012,15 @@ const itemRegistry = {
         cost: 36,
         rarity: 1,
         description: "Identical stones hewn from the same rock used for various encænia."
+    },
+"scroll": {
+        name: "Scroll",
+        type: "arcana",
+        itemSlot: "Scroll",
+        modTags: ["scroll"],
+        cost: 6,
+        rarity: 1,
+        description: "A special quality of stationary capable of bearing enchantment."
     },
     "soulstone": {
         name: "Soulstone",
@@ -10969,6 +11010,7 @@ const compendiumMountConfigs = {
     "Eagle, Giant": { cost: 8000 },
     "Quadricorn": { cost: 8000 },
     "Urox [Juggernaut]": {cost: 8000 }, 
+    "Gryphon": { cost: 12000 },
     "Manticore": { cost: 14000 },
     "Pegasus": { cost: 15000 },
     "Wyvern": { cost: 16000 },
@@ -17318,19 +17360,196 @@ function getModifiedSpecialQualities(itemId, materialId, makerId, profileMateria
     return list;
 }
 
-function modTip(id) {
+window.CASTING_VIRTUE_IDS = ["casting_consumable", "casting_chargeable", "casting_sapping"];
+
+window.isCastingVirtueId = function(id) {
+    return window.CASTING_VIRTUE_IDS.includes(id);
+};
+
+window.getCastingVirtueDefaultRank = function(id) {
+    if (id === "casting_consumable") return 1;
+    if (id === "casting_chargeable") return 3;
+    if (id === "casting_sapping") return 5;
+    return 1;
+};
+
+window.getAllCastSpellOptions = function() {
+    const byName = new Map();
+    const addSpell = (name, key) => {
+        const cleanName = String(name || "").replace(/\s*\[[^\]]+\]\s*/g, "").trim();
+        if (!cleanName) return;
+        if (!byName.has(cleanName.toLowerCase())) {
+            byName.set(cleanName.toLowerCase(), { name: cleanName, key: key || "" });
+        }
+    };
+
+    if (typeof tooltipRegistry !== "undefined") {
+        Object.entries(tooltipRegistry).forEach(([key, entry]) => {
+            if (!entry || !entry.title || key.startsWith("mod_summary_") || key.startsWith("casting_virtue_") || entry.isCustomTreeSkill) return;
+            const act = String(entry.actionType || entry.action_type || "");
+            if (/\bcast\b/i.test(act)) {
+                addSpell(entry.title, key);
+            }
+        });
+
+        // Include Ki Strike, Spell Fusion sub-spells, and Curse sub-spells
+        if (tooltipRegistry["ki_strike"]) addSpell("Ki Strike", "ki_strike");
+        (tooltipRegistry["spell_fusion"]?.includes || []).forEach(k => {
+            if (tooltipRegistry[k]) addSpell(tooltipRegistry[k].title, k);
+        });
+        (tooltipRegistry["curse"]?.includes || []).forEach(k => {
+            if (tooltipRegistry[k]) addSpell(tooltipRegistry[k].title, k);
+        });
+    }
+
+    // Include custom 6-XP Cast skills
+    if (typeof window.getCustomSkills === "function") {
+        window.getCustomSkills().forEach(cs => {
+            if (cs && cs.actionType === "Cast" && cs.name) {
+                addSpell(cs.name, cs.name.toLowerCase().replace(/[^a-z0-9]+/g, "_"));
+            }
+        });
+    }
+
+    // Include custom Skill Tree Cast skills
+    if (window.customSkillTreesRegistry) {
+        Object.values(window.customSkillTreesRegistry).forEach(tree => {
+            if (!tree || !Array.isArray(tree.skills)) return;
+            tree.skills.forEach((sk, idx) => {
+                if (!sk || !sk.name) return;
+                const act = String(sk.actionType || "");
+                if (sk.overviewType === "cast" || /\bcast\b/i.test(act)) {
+                    addSpell(sk.name, `cst_${tree.id}_s_${idx}`);
+                }
+            });
+        });
+    }
+
+    return Array.from(byName.values()).sort((a, b) =>
+        a.name.localeCompare(b.name, undefined, { sensitivity: "base" })
+    );
+};
+
+window.resolveCastingSpellName = function(detail) {
+    if (!detail) return "";
+    if (detail.spell === "__custom__") return (detail.customSpell || "").trim();
+    if (detail.spell && detail.spell !== "None") return detail.spell.trim();
+    return "";
+};
+
+window.getCastingVirtueDisplayLabel = function(enchId, detail) {
+    const baseName = (typeof enchantmentRegistry !== "undefined" && enchantmentRegistry[enchId])
+        ? enchantmentRegistry[enchId].name
+        : enchId;
+    const spellName = window.resolveCastingSpellName(detail);
+    if (!spellName) return baseName;
+    const rankNum = parseInt(detail?.rank, 10) || window.getCastingVirtueDefaultRank(enchId);
+    const kindWord = enchId.replace("casting_", "");
+    const capKind = kindWord.charAt(0).toUpperCase() + kindWord.slice(1);
+    return `Casting (${capKind}: ${spellName}, Rank ${toRoman(rankNum)})`;
+};
+
+window.getCastingVirtueTooltipKey = function(enchId, detail) {
+    const spellName = window.resolveCastingSpellName(detail);
+    if (!spellName) return `enchant_${enchId}`;
+    const rankNum = parseInt(detail?.rank, 10) || window.getCastingVirtueDefaultRank(enchId);
+    const safeSpell = spellName.toLowerCase().replace(/[^a-z0-9]+/g, "_");
+    const dynKey = `casting_virtue_${enchId}_${safeSpell}_${rankNum}`;
+
+    if (typeof tooltipRegistry !== "undefined") {
+        const match = window.getAllCastSpellOptions().find(o => o.name.toLowerCase() === spellName.toLowerCase());
+        const baseName = (typeof enchantmentRegistry !== "undefined" && enchantmentRegistry[enchId])
+            ? enchantmentRegistry[enchId].name
+            : enchId;
+        tooltipRegistry[dynKey] = {
+            title: `${baseName} — ${spellName} (Rank ${toRoman(rankNum)})`,
+            includes: match && match.key ? [match.key, `enchant_${enchId}`] : [`enchant_${enchId}`]
+        };
+    }
+    return dynKey;
+};
+
+window.buildCastingSlotRowHtml = function(prefix, slotNum, enchId, detail) {
+    const rankNum = parseInt(detail?.rank, 10) || window.getCastingVirtueDefaultRank(enchId);
+    const curSpell = detail?.spell || "None";
+    const curCustom = detail?.customSpell || "";
+    const allSpells = window.getAllCastSpellOptions();
+    const enchName = (typeof enchantmentRegistry !== "undefined" && enchantmentRegistry[enchId])
+        ? enchantmentRegistry[enchId].name
+        : enchId;
+
+    const spellOpts = [
+        `<option value="None">-- Select Spell --</option>`,
+        ...allSpells.map(s => `<option value="${escapeHtml(s.name)}" ${curSpell === s.name ? "selected" : ""}>${escapeHtml(s.name)}</option>`),
+        `<option value="__custom__" ${curSpell === "__custom__" ? "selected" : ""}>Other / Custom...</option>`
+    ].join("");
+
+    const rankOpts = [1, 2, 3, 4, 5, 6].map(r =>
+        `<option value="${r}" ${rankNum === r ? "selected" : ""}>Rank ${toRoman(r)}</option>`
+    ).join("");
+
+    return `
+        <div class="casting-virtue-detail-row" data-virtue-slot="${slotNum}" data-ench-id="${enchId}" style="border: 1px dashed var(--border-dark); border-radius: 4px; padding: 6px 8px; margin-bottom: 6px; background: var(--bg-cream);">
+            <div style="font-size: 0.7rem; font-weight: bold; color: var(--primary-red); text-transform: uppercase; margin-bottom: 4px;">
+                ${escapeHtml(enchName)} (Slot ${slotNum})
+            </div>
+            <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 6px;">
+                <select id="${prefix}-cast-spell-${slotNum}" onchange="window.onCastingSpellSelectChange('${prefix}', ${slotNum})" style="font-size: 0.78rem; height: 28px;">
+                    ${spellOpts}
+                </select>
+                <select id="${prefix}-cast-rank-${slotNum}" style="font-size: 0.78rem; height: 28px;">
+                    ${rankOpts}
+                </select>
+            </div>
+            <input type="text" id="${prefix}-cast-custom-${slotNum}" value="${escapeHtml(curCustom)}" placeholder="Enter custom spell name..." style="display: ${curSpell === "__custom__" ? "block" : "none"}; margin-top: 6px; width: 100%; height: 28px; font-size: 0.78rem; box-sizing: border-box;">
+        </div>
+    `;
+};
+
+window.onCastingSpellSelectChange = function(prefix, slotNum) {
+    const sel = document.getElementById(`${prefix}-cast-spell-${slotNum}`);
+    const customInput = document.getElementById(`${prefix}-cast-custom-${slotNum}`);
+    if (sel && customInput) {
+        customInput.style.display = (sel.value === "__custom__") ? "block" : "none";
+    }
+};
+
+window.readCastingDetailsFromDom = function(prefix, containerEl) {
+    const details = {};
+    if (!containerEl) return details;
+    containerEl.querySelectorAll(".casting-virtue-detail-row").forEach(row => {
+        const slotNum = row.getAttribute("data-virtue-slot");
+        const enchId = row.getAttribute("data-ench-id");
+        const spell = document.getElementById(`${prefix}-cast-spell-${slotNum}`)?.value || "None";
+        const customSpell = document.getElementById(`${prefix}-cast-custom-${slotNum}`)?.value.trim() || "";
+        const rank = parseInt(document.getElementById(`${prefix}-cast-rank-${slotNum}`)?.value, 10) || window.getCastingVirtueDefaultRank(enchId);
+        details[slotNum] = { spell, customSpell, rank };
+    });
+    return details;
+};
+
+function modTip(id, slotData = null, virtueSlotNum = null) {
     if (!id || id === "None") return "";
     let name = id, key = id;
     if (typeof materialRegistry !== "undefined" && materialRegistry[id]) { name = materialRegistry[id].name; }
     else if (typeof makerRegistry !== "undefined" && makerRegistry[id]) { name = makerRegistry[id].name; }
     else if (typeof qualityRegistry !== "undefined" && qualityRegistry[id]) { name = qualityRegistry[id].name; }
-    else if (typeof enchantmentRegistry !== "undefined" && enchantmentRegistry[id]) { name = enchantmentRegistry[id].name; key = "enchant_" + id; }
+    else if (typeof enchantmentRegistry !== "undefined" && enchantmentRegistry[id]) {
+        if (window.isCastingVirtueId(id) && slotData && virtueSlotNum && slotData.castingDetails?.[virtueSlotNum]) {
+            const detail = slotData.castingDetails[virtueSlotNum];
+            name = window.getCastingVirtueDisplayLabel(id, detail);
+            key = window.getCastingVirtueTooltipKey(id, detail);
+        } else {
+            name = enchantmentRegistry[id].name;
+            key = "enchant_" + id;
+        }
+    }
     else if (typeof specialQualitiesRegistry !== "undefined" && specialQualitiesRegistry[id]) { name = specialQualitiesRegistry[id].name; }
     else if (/^heavy_(\d+)$/i.test(id)) {
         const num = parseInt(id.match(/\d+/)[0], 10);
         name = `Heavy ${toRoman(num)}`;
     }
-    return `<span data-tooltip="${key}" style="cursor:help;">${name}</span>`;
+    return `<span data-tooltip="${key}" style="cursor:help;">${escapeHtml(name)}</span>`;
 }
 
 window.toggleBarkskinSurge = function() {
@@ -17355,21 +17574,25 @@ window.toggleModBadgeGroup = function(groupId) {
 
 window.getEquippedCastingEnchantments = function() {
     const results = [];
-    const loci = characterChoicesState.wornLoci || {};
+    const pushCastingResult = (itemName, ench, slotNum, castingDetails) => {
+        if (!window.isCastingVirtueId(ench)) return;
+        const detail = castingDetails?.[slotNum];
+        const spellName = window.resolveCastingSpellName(detail);
+        const kindLabel = ench === "casting_consumable" ? "Consumable" : (ench === "casting_chargeable" ? "Chargeable" : "Sapping");
+        const rankNum = parseInt(detail?.rank, 10) || window.getCastingVirtueDefaultRank(ench);
+        const displayName = spellName ? `${spellName} (${itemName})` : itemName;
+        const tag = spellName ? `${kindLabel} • Rank ${toRoman(rankNum)}` : kindLabel;
+        const tooltip = window.getCastingVirtueTooltipKey(ench, detail);
+        results.push({ name: displayName, tag, tooltip });
+    };
 
+    const loci = characterChoicesState.wornLoci || {};
     Object.entries(loci).forEach(([slotId, locus]) => {
         if (!locus) return;
         const fallbackName = `Magic ${slotId.charAt(0).toUpperCase() + slotId.slice(1).replace("-", " ")}`;
         const itemName = (locus.name && locus.name.trim() !== "") ? locus.name.trim() : fallbackName;
         const slots = [locus.enchant1, locus.enchant2, locus.isDraconic ? locus.enchant3 : null];
-
-        slots.forEach(ench => {
-            if (ench === "casting_chargeable") {
-                results.push({ name: itemName, tag: "Chargeable", tooltip: "enchant_casting_chargeable" });
-            } else if (ench === "casting_sapping") {
-                results.push({ name: itemName, tag: "Sapping", tooltip: "enchant_casting_sapping" });
-            }
-        });
+        slots.forEach((ench, idx) => pushCastingResult(itemName, ench, idx + 1, locus.castingDetails));
     });
 
     const equip = characterChoicesState.equipment || {};
@@ -17382,14 +17605,7 @@ window.getEquippedCastingEnchantments = function() {
         const baseItem = (typeof itemRegistry !== "undefined") ? itemRegistry[slot.itemId] : null;
         const itemName = baseItem ? baseItem.name : slot.itemId;
         const slots = [slot.enchantmentId, slot.enchantment2Id, slot.enchantment3Id];
-
-        slots.forEach(ench => {
-            if (ench === "casting_chargeable") {
-                results.push({ name: itemName, tag: "Chargeable", tooltip: "enchant_casting_chargeable" });
-            } else if (ench === "casting_sapping") {
-                results.push({ name: itemName, tag: "Sapping", tooltip: "enchant_casting_sapping" });
-            }
-        });
+        slots.forEach((ench, idx) => pushCastingResult(itemName, ench, idx + 1, slot.castingDetails));
     });
 
     return results;
@@ -18722,9 +18938,9 @@ const getWeaponCcDisplay = (damageTypeStr, makerId, materialId, itemTags, isCast
         if (weaponData.materialId !== "None") mods.push(modTip(weaponData.materialId)); 
         if (weaponData.makerId !== "None") mods.push(modTip(weaponData.makerId)); 
         if (weaponData.qualityId && weaponData.qualityId !== "None") mods.push(modTip(weaponData.qualityId));
-        if (weaponData.enchantmentId !== "None") mods.push(modTip(weaponData.enchantmentId)); 
-        if (weaponData.enchantment2Id && weaponData.enchantment2Id !== "None") mods.push(modTip(weaponData.enchantment2Id));    
-        if (weaponData.enchantment3Id && weaponData.enchantment3Id !== "None") mods.push(modTip(weaponData.enchantment3Id)); 
+       if (weaponData.enchantmentId !== "None") mods.push(modTip(weaponData.enchantmentId, weaponData, 1));
+       if (weaponData.enchantment2Id && weaponData.enchantment2Id !== "None") mods.push(modTip(weaponData.enchantment2Id, weaponData, 2));
+       if (weaponData.enchantment3Id && weaponData.enchantment3Id !== "None") mods.push(modTip(weaponData.enchantment3Id, weaponData, 3));
 
 const modifiedWeaponQualities = getModifiedSpecialQualities(weaponData.itemId, weaponData.materialId, weaponData.makerId, weaponData.profileMaterials, weaponData);
         modifiedWeaponQualities.forEach(qKey => mods.push(modTip(qKey)));
@@ -19093,9 +19309,9 @@ if (isSbM) {
 
                 if (shieldData.makerId !== "None") shieldMods.push(modTip(shieldData.makerId));
                 if (shieldData.qualityId && shieldData.qualityId !== "None") shieldMods.push(modTip(shieldData.qualityId));
-                if (shieldData.enchantmentId !== "None") shieldMods.push(modTip(shieldData.enchantmentId));
-                if (shieldData.enchantment2Id && shieldData.enchantment2Id !== "None") shieldMods.push(modTip(shieldData.enchantment2Id));
-                if (shieldData.enchantment3Id && shieldData.enchantment3Id !== "None") shieldMods.push(modTip(shieldData.enchantment3Id));
+                if (shieldData.enchantmentId !== "None") shieldMods.push(modTip(shieldData.enchantmentId, shieldData, 1));
+                if (shieldData.enchantment2Id && shieldData.enchantment2Id !== "None") shieldMods.push(modTip(shieldData.enchantment2Id, shieldData, 2));
+                if (shieldData.enchantment3Id && shieldData.enchantment3Id !== "None") shieldMods.push(modTip(shieldData.enchantment3Id, shieldData, 3));
 
                 if (shieldMods.length > 0) {
                     shieldHtml += `<div style="font-size: 0.7rem; color: #7c6f64; margin-bottom: 4px; font-style: italic;">${shieldMods.join(" | ")}</div>`;
@@ -24379,8 +24595,11 @@ const categories = {
         "Custom Items": [],
         "Bows & Other Ranged Weapons": [],
         "Brutal Weapons": [],
+        "Common Weapons": [],
+        "Mage Weapons": [],
         "Pugil Weapons": [],
         "Shrewd Weapons": [],
+        "Other Weapons": [],
         "Munitions": [],
         "Armor": [],
         "Shields": [],
@@ -24422,11 +24641,20 @@ const categories = {
                 if (item.modTags.includes("brutal")) {
                     matchedCats.push("Brutal Weapons");
                 }
+                if (item.modTags.includes("common")) {
+                    matchedCats.push("Common Weapons");
+                }
+                if (["holy_symbol", "wizards_staff", "wizards_wand"].includes(key) || item.modTags.includes("specialized")) {
+                    matchedCats.push("Mage Weapons");
+                }
                 if (item.modTags.includes("pugil")) {
                     matchedCats.push("Pugil Weapons");
                 }
                 if (item.modTags.includes("shrewd")) {
                     matchedCats.push("Shrewd Weapons");
+                }
+                if (matchedCats.length === 0) {
+                    matchedCats.push("Other Weapons");
                 }
             } else if (isArmor) {
                 matchedCats.push("Armor");
@@ -25670,6 +25898,22 @@ window.handleCalcOtherToggle = function(slotId) {
     container.style.display = (itemSel.value === "calc_other") ? "grid" : "none";
 };
 
+window.renderEquipmentCastingDetails = function(slotId, seedDetails = null) {
+    const container = document.getElementById(`casting-details-container-${slotId}`);
+    if (!container) return;
+
+    const existing = seedDetails || window.readCastingDetailsFromDom(`equip-${slotId}`, container);
+    let html = "";
+    [1, 2, 3].forEach(slotNum => {
+        const suffix = slotNum === 1 ? "" : String(slotNum);
+        const sel = document.getElementById(`build-select-enchantment${suffix}-${slotId}`);
+        if (sel && window.isCastingVirtueId(sel.value)) {
+            html += window.buildCastingSlotRowHtml(`equip-${slotId}`, slotNum, sel.value, existing[slotNum]);
+        }
+    });
+    container.innerHTML = html;
+};
+
 window.toggleBuilder = function(slotId) {
     const panel = document.getElementById("builder-" + slotId);
     if (!panel) return;
@@ -25952,7 +26196,7 @@ window.toggleBuilder = function(slotId) {
         : 'display: grid; grid-template-columns: 1fr 1fr; gap: 8px;';
 
     const thirdEnchantmentHTML = isDragonboneUnlocked
-        ? '<div class="builder-group" style="margin-bottom:0;"><label>Virtue</label><select id="build-select-enchantment3-' + slotId + '">' + enchantments3Options + '</select></div>'
+        ? `<div class="builder-group" style="margin-bottom:0;"><label>Virtue</label><select id="build-select-enchantment3-${slotId}" onchange="window.renderEquipmentCastingDetails('${slotId}')">${enchantments3Options}</select></div>`
         : '';
 
     const isCalcOther = slotId === "calc-other";
@@ -25999,14 +26243,15 @@ window.toggleBuilder = function(slotId) {
         <div class="builder-group col-3-grid" style="${enchantmentsGridStyle}">
             <div class="builder-group" style="margin-bottom:0;">
                 <label>Virtue</label>
-                <select id="build-select-enchantment-${slotId}">${enchantmentsOptions}</select>
+                <select id="build-select-enchantment-${slotId}" onchange="window.renderEquipmentCastingDetails('${slotId}')">${enchantmentsOptions}</select>
             </div>
             <div class="builder-group" style="margin-bottom:0;">
                 <label>Virtue</label>
-                <select id="build-select-enchantment2-${slotId}">${enchantments2Options}</select>
+                <select id="build-select-enchantment2-${slotId}" onchange="window.renderEquipmentCastingDetails('${slotId}')">${enchantments2Options}</select>
             </div>
             ${thirdEnchantmentHTML}
         </div>
+        <div id="casting-details-container-${slotId}" style="margin-top: 6px;"></div>
         
         <div id="calc-total-container-${slotId}" style="display: ${isCalc ? 'block' : 'none'}; margin-top: 15px; font-size: 1.2rem; font-weight: bold; color: var(--success-green); text-align: right; border-top: 2px solid var(--border-light); padding-top: 10px;">
             Total Cost: £0
@@ -26028,6 +26273,7 @@ window.toggleBuilder = function(slotId) {
 
     applyModTagFilter(slotId);
     window.rebuildMaterialDropdowns(slotId, type);
+    window.renderEquipmentCastingDetails(slotId, activeData.castingDetails || {});
 
     // Attach real-time calculation listener if this is a calculator panel
     if (isCalc) {
@@ -26203,6 +26449,9 @@ window.evaluateLiveDragonboneUnlock = function(slotId, type) {
         if (e1) e1.value = "None";
         if (e2) e2.value = "None";
         if (e3) e3.value = "None";
+        if (typeof window.renderEquipmentCastingDetails === "function") {
+            window.renderEquipmentCastingDetails(slotId, {});
+        }
         return;
     }
 
@@ -26248,11 +26497,12 @@ window.evaluateLiveDragonboneUnlock = function(slotId, type) {
             const tempDiv = document.createElement("div");
             tempDiv.className = "builder-group";
             tempDiv.style.marginBottom = "0";
-            tempDiv.innerHTML = `<label>Virtue</label><select id="build-select-enchantment3-${slotId}">${enchantments3Options}</select>`;
+            tempDiv.innerHTML = `<label>Virtue</label><select id="build-select-enchantment3-${slotId}" onchange="window.renderEquipmentCastingDetails('${slotId}')">${enchantments3Options}</select>`;
             gridContainer.appendChild(tempDiv);
             
             // Instantly sync tag parameters
             if (typeof applyModTagFilter === "function") applyModTagFilter(slotId);
+            if (typeof window.renderEquipmentCastingDetails === "function") window.renderEquipmentCastingDetails(slotId);
         }
     } else {
         // Only contract if the element isn't already in its 2-column fallback state
@@ -26264,6 +26514,7 @@ window.evaluateLiveDragonboneUnlock = function(slotId, type) {
             enchant3El.parentElement.remove();
             // Re-sync tag parameters
             if (typeof applyModTagFilter === "function") applyModTagFilter(slotId);
+            if (typeof window.renderEquipmentCastingDetails === "function") window.renderEquipmentCastingDetails(slotId);
         }
     }
 };
@@ -26411,7 +26662,8 @@ window.deleteEquipment = function(slotId) {
         qualityId: "None",
         enchantmentId: "None", 
         enchantment2Id: "None", 
-        enchantment3Id: "None" 
+        enchantment3Id: "None",
+        castingDetails: {}
     };
 
     const isWeapon = slotId.startsWith("weapon-");
@@ -26482,7 +26734,11 @@ window.saveEquipment = function(slotId) {
         enchantment3Id = "None";
     }
 
-    const updateObj = { itemId, materialId, profileMaterials, makerId, qualityId, enchantmentId, enchantment2Id, enchantment3Id };
+    const castingDetails = (isStarGlassSelected || isGoblinSelected)
+        ? {}
+        : window.readCastingDetailsFromDom(`equip-${slotId}`, document.getElementById(`casting-details-container-${slotId}`));
+
+    const updateObj = { itemId, materialId, profileMaterials, makerId, qualityId, enchantmentId, enchantment2Id, enchantment3Id, castingDetails };
 
     if (type === "armor") {
         characterChoicesState.equipment.armor = updateObj;
@@ -26530,9 +26786,9 @@ window.updateEquipmentCardViews = function() {
 
         if (slotData.makerId && slotData.makerId !== "None") parts.push(modTip(slotData.makerId));
         if (slotData.qualityId && slotData.qualityId !== "None") parts.push(modTip(slotData.qualityId));
-        if (slotData.enchantmentId && slotData.enchantmentId !== "None") parts.push(modTip(slotData.enchantmentId));
-        if (slotData.enchantment2Id && slotData.enchantment2Id !== "None") parts.push(modTip(slotData.enchantment2Id));
-        if (slotData.enchantment3Id && slotData.enchantment3Id !== "None") parts.push(modTip(slotData.enchantment3Id));
+        if (slotData.enchantmentId && slotData.enchantmentId !== "None") parts.push(modTip(slotData.enchantmentId, slotData, 1));
+        if (slotData.enchantment2Id && slotData.enchantment2Id !== "None") parts.push(modTip(slotData.enchantment2Id, slotData, 2));
+        if (slotData.enchantment3Id && slotData.enchantment3Id !== "None") parts.push(modTip(slotData.enchantment3Id, slotData, 3));
 
         const modifiedQualities = getModifiedSpecialQualities(slotData.itemId, slotData.materialId, slotData.makerId, slotData.profileMaterials, slotData);
         modifiedQualities.forEach(qKey => {
@@ -26760,9 +27016,9 @@ window.populateGearDropdowns = function() {
             if (slotData.materialId && slotData.materialId !== "None") parts.push(modTip(slotData.materialId));
             if (slotData.makerId && slotData.makerId !== "None") parts.push(modTip(slotData.makerId));
             if (slotData.qualityId && slotData.qualityId !== "None") parts.push(modTip(slotData.qualityId));
-            if (slotData.enchantmentId && slotData.enchantmentId !== "None") parts.push(modTip(slotData.enchantmentId));
-            if (slotData.enchantment2Id && slotData.enchantment2Id !== "None") parts.push(modTip(slotData.enchantment2Id));
-            if (slotData.enchantment3Id && slotData.enchantment3Id !== "None") parts.push(modTip(slotData.enchantment3Id));
+            if (slotData.enchantmentId && slotData.enchantmentId !== "None") parts.push(modTip(slotData.enchantmentId, slotData, 1));
+            if (slotData.enchantment2Id && slotData.enchantment2Id !== "None") parts.push(modTip(slotData.enchantment2Id, slotData, 2));
+            if (slotData.enchantment3Id && slotData.enchantment3Id !== "None") parts.push(modTip(slotData.enchantment3Id, slotData, 3));
             
             const modifiedQualities = getModifiedSpecialQualities(slotData.itemId, slotData.materialId, slotData.makerId, slotData.profileMaterials, slotData);
             modifiedQualities.forEach(qKey => parts.push(modTip(qKey)));
@@ -27239,25 +27495,35 @@ window.renderLocusCardView = function(slotId) {
     // Evaluate if the item has been configured with advanced customizations
     const hasCustomName = data.name.trim() !== "";
     const isDraconic = data.isDraconic;
+    const isVirtueInSlot1 = !!(data.enchant1 && data.enchant1 !== "None" && typeof enchantmentRegistry !== "undefined" && enchantmentRegistry[data.enchant1]);
     const hasMultipleEnchants = (data.enchant1 !== "None" && data.enchant2 !== "None") || 
                                 (data.isDraconic && data.enchant3 !== "None");
 
-    const isCustomConfigured = hasCustomName || isDraconic || hasMultipleEnchants;
+    const isCustomConfigured = hasCustomName || isDraconic || isVirtueInSlot1 || hasMultipleEnchants;
 
     if (isCustomConfigured) {
         // --- 1. OVERRIDE CUSTOM VIEW ---
         let tagsHtml = "";
-        const addTag = (key) => {
+        const addTag = (key, slotNum) => {
             if (!key || key === "None") return;
             let displayName = key;
-            if (typeof enchantmentRegistry !== "undefined" && enchantmentRegistry[key]) displayName = enchantmentRegistry[key].name;
-            else if (typeof itemRegistry !== "undefined" && itemRegistry[key]) displayName = itemRegistry[key].name;
-            tagsHtml += `<span class="locus-ench-tag" data-tooltip="${key}">${displayName}</span>`;
+            let tipKey = key;
+            if (typeof enchantmentRegistry !== "undefined" && enchantmentRegistry[key]) {
+                if (window.isCastingVirtueId(key) && data.castingDetails?.[slotNum]) {
+                    displayName = window.getCastingVirtueDisplayLabel(key, data.castingDetails[slotNum]);
+                    tipKey = window.getCastingVirtueTooltipKey(key, data.castingDetails[slotNum]);
+                } else {
+                    displayName = enchantmentRegistry[key].name;
+                }
+            } else if (typeof itemRegistry !== "undefined" && itemRegistry[key]) {
+                displayName = itemRegistry[key].name;
+            }
+            tagsHtml += `<span class="locus-ench-tag" data-tooltip="${tipKey}">${escapeHtml(displayName)}</span>`;
         };
 
-        addTag(data.enchant1);
-        addTag(data.enchant2);
-        if (data.isDraconic) addTag(data.enchant3);
+        addTag(data.enchant1, 1);
+        addTag(data.enchant2, 2);
+        if (data.isDraconic) addTag(data.enchant3, 3);
 
         const displayName = data.name.trim() !== "" ? data.name : `Magic ${slotId.charAt(0).toUpperCase() + slotId.slice(1).replace("-", " ")}`;
         let draconicPrefix = data.isDraconic ? `<span style="color:var(--accent-gold); font-size:0.75rem; font-weight:bold; margin-right:4px;">[Draconic]</span>` : '';
@@ -27313,6 +27579,22 @@ window.saveDirectLocusSelection = function(slotId, value) {
     if (typeof calculateSheet === "function") calculateSheet();
 };
 
+window.renderLocusCastingDetails = function(slotId, seedDetails = null) {
+    const container = document.getElementById(`locus-casting-details-${slotId}`);
+    if (!container) return;
+
+    const existing = seedDetails || window.readCastingDetailsFromDom(`locus-${slotId}`, container);
+    let html = "";
+    [1, 2, 3].forEach(slotNum => {
+        const sel = document.getElementById(`locus-select-enchant${slotNum}-${slotId}`);
+        if (slotNum === 3 && !document.getElementById(`locus-input-draconic-${slotId}`)?.checked) return;
+        if (sel && window.isCastingVirtueId(sel.value)) {
+            html += window.buildCastingSlotRowHtml(`locus-${slotId}`, slotNum, sel.value, existing[slotNum]);
+        }
+    });
+    container.innerHTML = html;
+};
+
 // Open Builder Panel (Virtues / Enchantments Only)
 window.openLocusBuilder = function(slotId) {
     const builder = document.getElementById(`builder-locus-${slotId}`);
@@ -27356,17 +27638,18 @@ window.openLocusBuilder = function(slotId) {
         <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;" id="locus-dropdown-grid-${slotId}">
             <div class="builder-group">
                 <label class="locus-builder-title">VIRTUE</label>
-                <select id="locus-select-enchant1-${slotId}" class="locus-builder-select">${optionsHtml}</select>
+                <select id="locus-select-enchant1-${slotId}" class="locus-builder-select" onchange="window.renderLocusCastingDetails('${slotId}')">${optionsHtml}</select>
             </div>
             <div class="builder-group">
                 <label class="locus-builder-title">VIRTUE</label>
-                <select id="locus-select-enchant2-${slotId}" class="locus-builder-select">${optionsHtml}</select>
+                <select id="locus-select-enchant2-${slotId}" class="locus-builder-select" onchange="window.renderLocusCastingDetails('${slotId}')">${optionsHtml}</select>
             </div>
             <div class="builder-group" id="locus-select-enchant3-wrapper-${slotId}" style="${data.isDraconic ? 'display:flex;' : 'display:none;'} grid-column: span 2;">
                 <label class="locus-builder-title">VIRTUE</label>
-                <select id="locus-select-enchant3-${slotId}" class="locus-builder-select">${optionsHtml}</select>
+                <select id="locus-select-enchant3-${slotId}" class="locus-builder-select" onchange="window.renderLocusCastingDetails('${slotId}')">${optionsHtml}</select>
             </div>
         </div>
+        <div id="locus-casting-details-${slotId}" style="margin-top: 6px;"></div>
 
         <div class="builder-actions" style="margin-top: 5px;">
             <button type="button" class="builder-btn builder-btn-cancel" onclick="document.getElementById('builder-locus-${slotId}').style.display='none';">Cancel</button>
@@ -27381,6 +27664,7 @@ window.openLocusBuilder = function(slotId) {
     const enchant3 = document.getElementById(`locus-select-enchant3-${slotId}`);
     if (enchant3) enchant3.value = data.enchant3;
 
+    window.renderLocusCastingDetails(slotId, data.castingDetails || {});
     builder.style.display = "block";
 };
 
@@ -27391,6 +27675,7 @@ window.toggleLocusDraconicDropdown = function(slotId) {
     if (wrapper) {
         wrapper.style.display = isChecked ? "flex" : "none";
     }
+    window.renderLocusCastingDetails(slotId);
 };
 
 // Save Locus Configuration
@@ -27400,13 +27685,15 @@ window.saveLocus = function(slotId) {
     const enchant1Val = document.getElementById(`locus-select-enchant1-${slotId}`).value;
     const enchant2Val = document.getElementById(`locus-select-enchant2-${slotId}`).value;
     const enchant3Val = document.getElementById(`locus-select-enchant3-${slotId}`) ? document.getElementById(`locus-select-enchant3-${slotId}`).value : "None";
+    const castingDetails = window.readCastingDetailsFromDom(`locus-${slotId}`, document.getElementById(`locus-casting-details-${slotId}`));
 
     characterChoicesState.wornLoci[slotId] = {
         name: nameVal,
         isDraconic: isDraconicVal,
         enchant1: enchant1Val,
         enchant2: enchant2Val,
-        enchant3: isDraconicVal ? enchant3Val : "None"
+        enchant3: isDraconicVal ? enchant3Val : "None",
+        castingDetails
     };
 
     // Close builder panel
@@ -27424,7 +27711,8 @@ window.deleteLocus = function(slotId) {
         isDraconic: false,
         enchant1: "None",
         enchant2: "None",
-        enchant3: "None"
+        enchant3: "None",
+        castingDetails: {}
     };
 
     // Close builder panel
@@ -33502,6 +33790,10 @@ function saveCalculatorStateToMemory() {
             if (profKey) profileMats[profKey] = sel.value;
         });
 
+        const castingDetails = typeof window.readCastingDetailsFromDom === "function"
+            ? window.readCastingDetailsFromDom(`equip-${slotId}`, document.getElementById(`casting-details-container-${slotId}`))
+            : {};
+
         characterChoicesState.calculator[calcType] = {
             itemId: itemEl.value,
             otherName: document.getElementById(`calc-other-name-${slotId}`)?.value || "",
@@ -33512,6 +33804,7 @@ function saveCalculatorStateToMemory() {
             enchantmentId: e1El ? e1El.value : "None",
             enchantment2Id: e2El ? e2El.value : "None",
             enchantment3Id: e3El ? e3El.value : "None",
+            castingDetails: castingDetails,
             profileMaterials: profileMats
         };
     });
@@ -33568,6 +33861,10 @@ function restoreCalculatorStateFromMemory() {
 
         const e3El = document.getElementById(`build-select-enchantment3-${slotId}`);
         if (e3El) e3El.value = calcData.enchantment3Id || "None";
+
+        if (typeof window.renderEquipmentCastingDetails === "function") {
+            window.renderEquipmentCastingDetails(slotId, calcData.castingDetails || {});
+        }
 
         if (calcData.profileMaterials) {
             Object.entries(calcData.profileMaterials).forEach(([profKey, matId]) => {
@@ -33718,26 +34015,34 @@ function formatDesignedItemName(slotId) {
     const isGoblin = makerId === "goblin";
 
     if (!isStarGlass && !isGoblin) {
-        const e1 = document.getElementById(`build-select-enchantment-${slotId}`)?.value;
-        const e2 = document.getElementById(`build-select-enchantment2-${slotId}`)?.value;
-        const e3 = document.getElementById(`build-select-enchantment3-${slotId}`)?.value;
-        const rawVirtues = [e1, e2, e3].filter(v => v && v !== "None");
+        const castingDetails = typeof window.readCastingDetailsFromDom === "function"
+            ? window.readCastingDetailsFromDom(`equip-${slotId}`, document.getElementById(`casting-details-container-${slotId}`))
+            : {};
+        const rawSlotEntries = [
+            { slotNum: 1, id: document.getElementById(`build-select-enchantment-${slotId}`)?.value },
+            { slotNum: 2, id: document.getElementById(`build-select-enchantment2-${slotId}`)?.value },
+            { slotNum: 3, id: document.getElementById(`build-select-enchantment3-${slotId}`)?.value }
+        ].filter(e => e.id && e.id !== "None");
 
-        if (rawVirtues.length > 0 && typeof enchantmentRegistry !== "undefined") {
+        if (rawSlotEntries.length > 0 && typeof enchantmentRegistry !== "undefined") {
             const orderedCounts = [];
             const countMap = {};
-            rawVirtues.forEach(vId => {
-                if (!countMap[vId]) {
-                    countMap[vId] = { id: vId, count: 0 };
-                    orderedCounts.push(countMap[vId]);
+            rawSlotEntries.forEach(entry => {
+                const isCastingWithSpell = window.isCastingVirtueId(entry.id) && window.resolveCastingSpellName(castingDetails[entry.slotNum]);
+                const label = isCastingWithSpell
+                    ? window.getCastingVirtueDisplayLabel(entry.id, castingDetails[entry.slotNum])
+                    : (enchantmentRegistry[entry.id]?.name || entry.id);
+
+                if (!countMap[label]) {
+                    countMap[label] = { label, count: 0 };
+                    orderedCounts.push(countMap[label]);
                 }
-                countMap[vId].count += 1;
+                countMap[label].count += 1;
             });
 
-            const virtueLabels = orderedCounts.map(entry => {
-                const vName = enchantmentRegistry[entry.id]?.name || entry.id;
-                return entry.count > 1 ? `${vName} x${entry.count}` : vName;
-            });
+            const virtueLabels = orderedCounts.map(entry =>
+                entry.count > 1 ? `${entry.label} x${entry.count}` : entry.label
+            );
 
             let virtueClause = "";
             if (virtueLabels.length === 1) {
