@@ -1512,7 +1512,6 @@ function renderSkillTreeLMStatusBanner() {
         banner.style.borderColor = "#d97706";
         banner.innerHTML = `
             <span>Skill trees you create push automatically to all party members.</span>
-            <button type="button" class="btn-sm" onclick="window.pushAllLocalCustomSkillTreesToParty()">Push Existing Local Trees</button>
         `;
     } else {
         banner.style.backgroundColor = "var(--bg-cream)";
