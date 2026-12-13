@@ -21498,42 +21498,6 @@ window.resolveSkillRowByNameOrKey = function(skillNameOrKey) {
 function syncMasteryTalentsToBoxes() {
   const mCheckboxes = document.querySelectorAll('.extra-training-box input[data-type="m"]');
   mCheckboxes.forEach(cb => {
-    const sk = cb.dataset.skill;
-    if (cb.disabled) {
-      cb.checked = false;
-      cb.disabled = false;
-      if (sk && characterChoicesState.extraTrainingSelections?.[sk]) {
-          characterChoicesState.extraTrainingSelections[sk].m = false;
-      }
-    } else if (sk && characterChoicesState.extraTrainingSelections?.[sk]) {
-      cb.checked = !!characterChoicesState.extraTrainingSelections[sk].m;
-    }
-  });
-
-  if (characterChoicesState.masteryTalentSelections) {
-    Object.values(characterChoicesState.masteryTalentSelections).forEach(rawSelection => {
-      if (!rawSelection || rawSelection === "None") return;
-
-      const row = window.resolveSkillRowByNameOrKey(rawSelection);
-      const targetMBox = row ? row.querySelector('input[data-type="m"]') : null;
-
-      if (targetMBox) {
-        const actualKey = targetMBox.dataset.skill;
-        targetMBox.checked = true;
-        targetMBox.disabled = true;
-
-        if (!characterChoicesState.extraTrainingSelections[actualKey]) {
-          characterChoicesState.extraTrainingSelections[actualKey] = { p: false, et: false, m: false, aspect: "" };
-        }
-        characterChoicesState.extraTrainingSelections[actualKey].m = true;
-      }
-    });
-  }
-}
-
-function syncMasteryTalentsToBoxes() {
-  const mCheckboxes = document.querySelectorAll('.extra-training-box input[data-type="m"]');
-  mCheckboxes.forEach(cb => {
     if (cb.disabled) {
       cb.checked = false;
       cb.disabled = false;
@@ -21569,7 +21533,6 @@ function syncMasteryTalentsToBoxes() {
  * Re-evaluates open-choice dropdown lists to check the matching Extra Training "P" slots.
  */
 function syncDynamicDropdownSelectionsToExtraTraining() {
-  // 1. Preserve manual 'p' checks on enabled rows while letting dropdowns re-apply locks below.
   const dynamicCheckboxes = document.querySelectorAll('.extra-training-box input[data-type="p"]');
   dynamicCheckboxes.forEach(cb => {
     const row = cb.closest('.skill-row');
