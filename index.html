@@ -25484,12 +25484,6 @@ window.computeCalculatorItemCost = function(slotId) {
     if (itemId === "calc_other") {
         const rawOtherCost = document.getElementById(`calc-other-cost-${slotId}`)?.value;
         baseCost = Math.max(0, parseFloat(rawOtherCost) || 0);
-    } else if (itemId.startsWith("custom_weapon_")) {
-        baseCost = parseInt(document.getElementById(`custom-weapon-cost-${slotId}`)?.value) || 0;
-    } else if (itemId === "custom_armor") {
-        baseCost = parseInt(document.getElementById(`custom-armor-cost-${slotId}`)?.value) || 0;
-    } else if (itemId === "custom_shield") {
-        baseCost = parseInt(document.getElementById(`custom-shield-cost-${slotId}`)?.value) || 0;
     } else if (itemRegistry[itemId]) {
         baseCost = itemRegistry[itemId].cost || 0;
     }
@@ -25554,12 +25548,6 @@ window.calculateItemCost = function(slotId) {
     if (itemId === "calc_other") {
         const rawOtherCost = document.getElementById(`calc-other-cost-${slotId}`)?.value;
         baseCost = Math.max(0, parseFloat(rawOtherCost) || 0);
-    } else if (itemId.startsWith("custom_weapon_")) {
-        baseCost = parseInt(document.getElementById(`custom-weapon-cost-${slotId}`)?.value) || 0;
-    } else if (itemId === "custom_armor") {
-        baseCost = parseInt(document.getElementById(`custom-armor-cost-${slotId}`)?.value) || 0;
-    } else if (itemId === "custom_shield") {
-        baseCost = parseInt(document.getElementById(`custom-shield-cost-${slotId}`)?.value) || 0;
     } else if (itemRegistry[itemId]) {
         baseCost = itemRegistry[itemId].cost || 0;
     }
@@ -25744,28 +25732,10 @@ window.toggleBuilder = function(slotId) {
         }
     });
 
-    // Failsafe initialization of Custom Shield if missing from the registry
-    if (type === "shield" && !itemRegistry["custom_shield"]) {
-        itemRegistry["custom_shield"] = {
-            name: "Custom Shield",
-            modTags: ["shield", "armor", "metal_shield", "wood_shield", "bone_shield", "hide_shield"],
-            avoidanceBonusText: "+1d",
-            cost: 0,
-            description: "A custom shield.",
-            specialQualities: []
-        };
-    }
-// 1. Filter Items Options
+    // 1. Filter Items Options
     let itemsOptions = '<option value="None">None</option>';
-    const isInlineTemplate = (k) => k === "custom_armor" || k === "custom_shield" || /^custom_weapon_\d+$/.test(k);
     Object.entries(itemRegistry)
-        .sort((a, b) => {
-            const isCustomA = isInlineTemplate(a[0]);
-            const isCustomB = isInlineTemplate(b[0]);
-            if (isCustomA && !isCustomB) return 1;
-            if (!isCustomA && isCustomB) return -1;
-            return a[1].name.localeCompare(b[1].name, undefined, { sensitivity: "base" });
-        })
+        .sort((a, b) => a[1].name.localeCompare(b[1].name, undefined, { sensitivity: "base" }))
         .forEach(([key, item]) => {
             const hasMatchingTag = item.modTags && item.modTags.includes(type);
             if (hasMatchingTag && !compositeSubKeys.has(key)) {
@@ -25781,20 +25751,11 @@ window.toggleBuilder = function(slotId) {
 
     let liveTags = [];
     if (type === "other") {
-    liveTags = window.getCalculatorOtherTags("other");
-} else if (activeData.itemId && activeData.itemId.startsWith("custom_weapon_")) {
-        const checkedTags = document.querySelectorAll(`#builder-${slotId} .custom-weapon-tag-checkbox:checked`);
-        if (checkedTags.length > 0) {
-            liveTags = ["weapon", ...Array.from(checkedTags).map(cb => cb.value)];
-        } else {
-            liveTags = itemRegistry[activeData.itemId]?.modTags || ["weapon"];
-        }
-    } else if (activeData.itemId === "custom_shield") {
-        liveTags = ["shield", "armor", "metal_shield", "wood_shield", "bone_shield", "hide_shield"];
+        liveTags = window.getCalculatorOtherTags("other");
     } else {
         liveTags = currentBaseItem ? (currentBaseItem.modTags || []) : [];
     }
-    
+
     // Resolve all profile sub-cards (handles nested .includes layout patterns)
     let profilesList = [];
     if (currentBaseItem) {
@@ -25809,13 +25770,8 @@ window.toggleBuilder = function(slotId) {
         }
     }
 
-const isCustomWeapon = activeData.itemId && activeData.itemId.startsWith("custom_weapon_");
-    const isCustomShield = activeData.itemId === "custom_shield";
-
     let customizableProfiles = [];
-    if (isCustomWeapon || isCustomShield) {
-        customizableProfiles = [...profilesList];
-    } else if (profilesList.length > 1) {
+    if (profilesList.length > 1) {
         profilesList.forEach((prof, index) => {
             const profileNameLower = (prof.item.name || "").toLowerCase();
             if (index === 0) { customizableProfiles.push(prof); return; }
@@ -25868,7 +25824,7 @@ const isCustomWeapon = activeData.itemId && activeData.itemId.startsWith("custom
         materialsContainerHTML += `<div style="border-left: 2px dashed #7d3c1b; padding-left: 12px; margin-bottom: 12px; margin-top: 6px;">`;
         materialsContainerHTML += `<label style="font-size:0.75rem; color:#7d3c1b; font-weight:bold; display:block; margin-bottom:8px;">Component & Surface Materials</label>`;
         customizableProfiles.forEach(prof => {
-            const profTags = (activeData.itemId || "").startsWith("custom_weapon_") ? liveTags : (prof.item.modTags || (currentBaseItem ? currentBaseItem.modTags : []) || ["weapon"]);
+            const profTags = prof.item.modTags || (currentBaseItem ? currentBaseItem.modTags : []) || ["weapon"];
             const storedValue = activeData.profileMaterials[prof.key] || activeData.materialId || "None";
             const optHtml = window.generateMaterialOptionsHTML(profTags, storedValue);
         materialsContainerHTML += `
@@ -25881,8 +25837,8 @@ const isCustomWeapon = activeData.itemId && activeData.itemId.startsWith("custom
         materialsContainerHTML += `</div>`;
     } else {
         const globalTags = type === "other"
-    ? window.getCalculatorOtherTags("other")
-    : ((activeData.itemId || "").startsWith("custom_weapon_") ? liveTags : (currentBaseItem ? (currentBaseItem.modTags || []) : ["weapon", "armor", "shield"]));
+            ? window.getCalculatorOtherTags("other")
+            : (currentBaseItem ? (currentBaseItem.modTags || []) : ["weapon", "armor", "shield"]);
         const optHtml = window.generateMaterialOptionsHTML(globalTags, activeData.materialId || "None");
         materialsContainerHTML = `
             <div class="builder-group">
@@ -25894,16 +25850,9 @@ const isCustomWeapon = activeData.itemId && activeData.itemId.startsWith("custom
 
 // 3. Filter Makers (Universal Substring Tag Intersection Matcher)
     let makersOptions = '<option value="None">Standard Design</option>';
-    let activeItemTags = [];
-    if (type === "other") {
-    activeItemTags = window.getCalculatorOtherTags("other");
-} else if (activeData.itemId && activeData.itemId.startsWith("custom_weapon_")) {
-        activeItemTags = liveTags;
-    } else if (activeData.itemId === "custom_shield") {
-        activeItemTags = ["shield", "armor", "metal_shield", "wood_shield", "bone_shield", "hide_shield"];
-    } else {
-        activeItemTags = currentBaseItem ? (currentBaseItem.modTags || []) : [];
-    }
+    const activeItemTags = type === "other"
+        ? window.getCalculatorOtherTags("other")
+        : (currentBaseItem ? (currentBaseItem.modTags || []) : []);
 
     Object.entries(makerRegistry)
         .sort((a, b) => (a[1].name || a[0]).localeCompare(b[1].name || b[0], undefined, { sensitivity: "base" }))
@@ -26029,242 +25978,9 @@ const isCustomWeapon = activeData.itemId && activeData.itemId.startsWith("custom
         ` : `
         <div class="builder-group">
             <label>Base Item</label>
-            <!-- FIXED EXECUTION ORDER: Rebuilds data structures FIRST, then shapes filters cleanly in a single pass -->
-            <select id="build-select-item-${slotId}" onchange="rebuildMaterialDropdowns('${slotId}', '${type}'); applyModTagFilter('${slotId}'); handleCustomArmorToggle('${slotId}'); handleCustomWeaponToggle('${slotId}'); handleCustomShieldToggle('${slotId}');">${itemsOptions}</select>
+            <select id="build-select-item-${slotId}" onchange="rebuildMaterialDropdowns('${slotId}', '${type}'); applyModTagFilter('${slotId}');">${itemsOptions}</select>
         </div>
         `}
-        
-${type === 'armor' ? `
-        <div id="custom-armor-fields-${slotId}" style="display: ${activeData.itemId === 'custom_armor' ? 'block' : 'none'}; border-top: 1px dashed #bdae93; padding-top: 10px; margin-top: 10px; margin-bottom: 10px;">
-            <div style="display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 8px; margin-bottom: 8px;">
-                <div class="builder-group" style="margin-bottom:0;">
-                    <label>Name</label>
-                    <input type="text" id="custom-armor-name-${slotId}" value="${(itemRegistry['custom_armor']?.name || 'Custom Armor').replace(/"/g, '&quot;')}" style="padding:4px; font-size:0.8rem;">
-                </div>
-                <div class="builder-group" style="margin-bottom:0;">
-                    <label>DR</label>
-                    <input type="number" id="custom-armor-avoidance-${slotId}" value="${itemRegistry['custom_armor']?.avoidanceBonus || 0}" style="padding:4px; font-size:0.8rem; text-align:center;">
-                </div>
-                <div class="builder-group" style="margin-bottom:0;">
-                    <label>CC</label>
-                    <input type="number" id="custom-armor-crit-${slotId}" value="${itemRegistry['custom_armor']?.critCount || 2}" style="padding:4px; font-size:0.8rem; text-align:center;">
-                </div>
-            </div>
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px;">
-                <div class="builder-group" style="margin-bottom:0;">
-                    <label>Cost (£)</label>
-                    <input type="number" id="custom-armor-cost-${slotId}" value="${itemRegistry['custom_armor']?.cost || 0}" style="padding:4px; font-size:0.8rem; text-align:center;">
-                </div>
-                <div class="builder-group" style="margin-bottom:0;">
-                    <label>Don Time</label>
-                    <input type="text" id="custom-armor-dontime-${slotId}" value="${(itemRegistry['custom_armor']?.donTime || '1 Pulse').replace(/"/g, '&quot;')}" style="padding:4px; font-size:0.8rem; text-align:center;">
-                </div>
-            </div>
-            <div class="builder-group" style="margin-bottom: 8px;">
-                <label>Special Qualities</label>
-                <div class="qualities-checklist">
-                    ${(() => {
-                        let listHtml = "";
-                        if (typeof specialQualitiesRegistry !== "undefined") {
-                            Object.entries(specialQualitiesRegistry)
-                                .sort((a, b) => a[1].name.localeCompare(b[1].name, undefined, { sensitivity: "base" }))
-                                .forEach(([key, sq]) => {
-                                const allowed = sq.allowedTags || ["any"];
-                                const isCompatible = allowed.includes("any") || allowed.includes("armor");
-                                if (!isCompatible) return;
-                                
-                                const isChecked = (itemRegistry['custom_armor']?.specialQualities || []).includes(key);
-                                listHtml += `
-                                    <label class="quality-check-item">
-                                        <input type="checkbox" class="custom-quality-checkbox" value="${key}" ${isChecked ? 'checked' : ''}>
-                                        <span>${sq.name}</span>
-                                    </label>
-                                `;
-                            });
-                        }
-                        return listHtml;
-                    })()}
-                </div>
-            </div>
-            <div class="builder-group" style="margin-bottom: 0;">
-                <label>Description</label>
-                <input type="text" id="custom-armor-description-${slotId}" value="${(itemRegistry['custom_armor']?.description || '').replace(/"/g, '&quot;')}" style="padding:4px; font-size:0.8rem;">
-            </div>
-        </div>
-        ` : ''}
-
-${type === 'shield' ? `
-        <div id="custom-shield-fields-${slotId}" style="display: ${activeData.itemId === 'custom_shield' ? 'block' : 'none'}; border-top: 1px dashed #bdae93; padding-top: 10px; margin-top: 10px; margin-bottom: 10px;">
-            <div style="display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 8px; margin-bottom: 8px;">
-                <div class="builder-group" style="margin-bottom:0;">
-                    <label>Name</label>
-                    <input type="text" id="custom-shield-name-${slotId}" value="${(itemRegistry['custom_shield']?.name || 'Custom Shield').replace(/"/g, '&quot;')}" style="padding:4px; font-size:0.8rem;">
-                </div>
-                <div class="builder-group" style="margin-bottom:0;">
-                    <label>Avoidance</label>
-                    <input type="number" id="custom-shield-avoidance-${slotId}" min="1" value="${parseInt(itemRegistry['custom_shield']?.avoidanceBonusText?.replace(/[^0-9]/g, '')) || 1}" style="padding:4px; font-size:0.8rem; text-align:center;">
-                </div>
-                <div class="builder-group" style="margin-bottom:0;">
-                    <label>Cost (£)</label>
-                    <input type="number" id="custom-shield-cost-${slotId}" value="${itemRegistry['custom_shield']?.cost || 0}" style="padding:4px; font-size:0.8rem; text-align:center;">
-                </div>
-            </div>
-            <div class="builder-group" style="margin-bottom: 8px;">
-                <label>Description</label>
-                <input type="text" id="custom-shield-description-${slotId}" value="${(itemRegistry['custom_shield']?.description || '').replace(/"/g, '&quot;')}" style="padding:4px; font-size:0.8rem;">
-            </div>
-
-            <!-- Shield Special Qualities -->
-            <div class="builder-group" style="margin-bottom: 8px;">
-                <label>Special Qualities</label>
-                <div class="qualities-checklist">
-                    ${(() => {
-                        let listHtml = "";
-                        if (typeof specialQualitiesRegistry !== "undefined") {
-                            Object.entries(specialQualitiesRegistry)
-                                .sort((a, b) => a[1].name.localeCompare(b[1].name, undefined, { sensitivity: "base" }))
-                                .forEach(([key, sq]) => {
-                                const allowed = sq.allowedTags || ["any"];
-                                const isCompatible = allowed.includes("any") || allowed.includes("shield");
-                                if (!isCompatible) return;
-
-                                const isChecked = (itemRegistry['custom_shield']?.specialQualities || []).includes(key);
-                                listHtml += `
-                                    <label class="quality-check-item">
-                                        <input type="checkbox" class="custom-shield-quality-checkbox" value="${key}" ${isChecked ? 'checked' : ''}>
-                                        <span>${sq.name}</span>
-                                    </label>
-                                `;
-                            });
-                        }
-                        return listHtml;
-                    })()}
-                </div>
-            </div>
-
-            <!-- Shield Attacks List -->
-            <label style="font-size:0.75rem; color:#7d3c1b; font-weight:bold; display:block; margin-bottom:4px;">Shield Attacks</label>
-            <div id="custom-shield-profiles-container-${slotId}" style="display: flex; flex-direction: column; gap: 4px;">
-                ${(() => {
-                    const sData = itemRegistry['custom_shield'];
-                    let profileRowsHtml = "";
-                    if (sData && Array.isArray(sData.includes) && sData.includes.length > 0) {
-                        sData.includes.forEach((pKey, idx) => {
-                            const pData = itemRegistry[pKey] || {};
-                            profileRowsHtml += window.renderCustomWeaponProfileRow(slotId, idx, pData);
-                        });
-                    }
-                    return profileRowsHtml;
-                })()}
-            </div>
-            <div style="text-align: right; margin-top: 4px; margin-bottom: 10px;">
-                <button type="button" class="pnp-edit-btn" onclick="addCustomShieldProfileRow('${slotId}')" style="background:#7d3c1b; color:#fff; border-radius:3px; padding:2px 8px; font-size:0.75rem;">+ Add Attack Profile</button>
-            </div>
-        </div>
-        ` : ''}
-        
-        ${isWeapon ? `
-        <div id="custom-weapon-fields-${slotId}" style="display: ${(activeData.itemId || '').startsWith('custom_weapon_') ? 'block' : 'none'}; border-top: 1px dashed #bdae93; padding-top: 10px; margin-top: 10px; margin-bottom: 10px;">
-            <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 8px; margin-bottom: 8px;">
-                <div class="builder-group" style="margin-bottom:0;">
-                    <label>Custom Weapon Name</label>
-                    <input type="text" id="custom-weapon-name-${slotId}" value="${(itemRegistry[activeData.itemId]?.name || itemRegistry[`custom_weapon_${weaponIdx}`]?.name || '').replace(/"/g, '&quot;')}" style="padding:4px; font-size:0.8rem;">
-                </div>
-                <div class="builder-group" style="margin-bottom:0;">
-                    <label>Cost (£)</label>
-                    <input type="number" id="custom-weapon-cost-${slotId}" value="${itemRegistry[activeData.itemId]?.cost || itemRegistry[`custom_weapon_${weaponIdx}`]?.cost || 0}" style="padding:4px; font-size:0.8rem; text-align:center;">
-                </div>
-            </div>
-            <div class="builder-group" style="margin-bottom: 8px;">
-                <label>Description / Summary</label>
-                <input type="text" id="custom-weapon-description-${slotId}" value="${(itemRegistry[activeData.itemId]?.description || itemRegistry[activeData.itemId]?.summary || itemRegistry[`custom_weapon_${weaponIdx}`]?.description || '').replace(/"/g, '&quot;')}" style="padding:4px; font-size:0.8rem;">
-            </div>
-            
-<!-- Category checklist -->
-            <div class="builder-group" style="margin-bottom: 8px;">
-                <label>Weapon Classifications & Tags</label>
-                <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; border: 1px solid var(--border-dark); border-radius: 4px; padding: 8px; background: #fff;">
-                    ${(() => {
-                        const tagList = [
-                            { key: "ranged", label: "Ranged" },
-                            { key: "brutal", label: "Brutal" },
-                            { key: "shrewd", label: "Shrewd" },
-                            { key: "pugil", label: "Pugil" },
-                            { key: "weapon_2h", label: "Two-handed" },
-                            { key: "wood_weapon", label: "Wood" },
-                            { key: "metal_weapon", label: "Metal" },
-                            { key: "bone_weapon", label: "Bone" },
-                            { key: "hide_weapon", label: "Hide" },
-                            { key: "small_blade", label: "Small Blade" },
-                            { key: "arc_bow", label: "Arc-bow" },
-                            { key: "crossbow", label: "Crossbow" }
-                        ];
-                        const activeTags = itemRegistry[activeData.itemId]?.modTags || itemRegistry[`custom_weapon_${weaponIdx}`]?.modTags || [];
-                        return tagList.map(t => {
-                            const isChecked = activeTags.includes(t.key);
-                            return `
-                                <label class="quality-check-item">
-                                    <input type="checkbox" class="custom-weapon-tag-checkbox" value="${t.key}" ${isChecked ? 'checked' : ''} onchange="rebuildMaterialDropdowns('${slotId}', 'weapon'); applyModTagFilter('${slotId}'); evaluateLiveDragonboneUnlock('${slotId}', 'weapon');">
-                                    <span>${t.label}</span>
-                                </label>
-                            `;
-                        }).join("");
-                    })()}
-                </div>
-            </div>
-
-            <!-- Weapon Special Qualities Checklist -->
-            <div class="builder-group" style="margin-bottom: 8px;">
-                <label>Special Qualities</label>
-                <div class="qualities-checklist">
-                    ${(() => {
-                        let listHtml = "";
-                        if (typeof specialQualitiesRegistry !== "undefined") {
-                            const activeQuals = itemRegistry[activeData.itemId]?.specialQualities || itemRegistry[`custom_weapon_${weaponIdx}`]?.specialQualities || [];
-                            Object.entries(specialQualitiesRegistry)
-                                .sort((a, b) => a[1].name.localeCompare(b[1].name, undefined, { sensitivity: "base" }))
-                                .forEach(([key, sq]) => {
-                                const allowed = sq.allowedTags || ["any"];
-                                const isCompatible = allowed.includes("any") || allowed.includes("weapon");
-                                if (!isCompatible) return;
-
-                                const isChecked = activeQuals.includes(key);
-                                listHtml += `
-                                    <label class="quality-check-item">
-                                        <input type="checkbox" class="custom-weapon-quality-checkbox" value="${key}" ${isChecked ? 'checked' : ''}>
-                                        <span>${sq.name}</span>
-                                    </label>
-                                `;
-                            });
-                        }
-                        return listHtml;
-                    })()}
-                </div>
-            </div>
-
-            <!-- Weapon Postures List -->
-            <label style="font-size:0.75rem; color:#7d3c1b; font-weight:bold; display:block; margin-bottom:4px;">Weapon Postures / Profiles</label>
-            <div id="custom-weapon-profiles-container-${slotId}" style="display: flex; flex-direction: column; gap: 4px;">
-                ${(() => {
-                    const wId = (activeData.itemId || "").startsWith("custom_weapon_") ? activeData.itemId : `custom_weapon_${weaponIdx}`;
-                    const wData = itemRegistry[wId];
-                    let profileRowsHtml = "";
-                    if (wData && Array.isArray(wData.includes) && wData.includes.length > 0) {
-                        wData.includes.forEach((pKey, idx) => {
-                            const pData = itemRegistry[pKey] || {};
-                            profileRowsHtml += window.renderCustomWeaponProfileRow(slotId, idx, pData);
-                        });
-                    } else {
-                        profileRowsHtml += window.renderCustomWeaponProfileRow(slotId, 0, wData || {});
-                    }
-                    return profileRowsHtml;
-                })()}
-            </div>
-            <div style="text-align: right; margin-top: 4px; margin-bottom: 10px;">
-                <button type="button" class="pnp-edit-btn" onclick="addCustomWeaponProfileRow('${slotId}')" style="background:#7d3c1b; color:#fff; border-radius:3px; padding:2px 8px; font-size:0.75rem;">+ Add Attack Profile</button>
-            </div>
-        </div>
-        ` : ''}
         
         <div id="dynamic-materials-container-${slotId}">
             ${materialsContainerHTML}
@@ -26321,131 +26037,6 @@ ${type === 'shield' ? `
     }
 };
 
-window.handleCustomArmorToggle = function(slotId) {
-    const itemSel = document.getElementById(`build-select-item-${slotId}`);
-    const container = document.getElementById(`custom-armor-fields-${slotId}`);
-    if (!itemSel || !container) return;
-    container.style.display = (itemSel.value === "custom_armor") ? "block" : "none";
-};
-
-window.handleCustomWeaponToggle = function(slotId) {
-    const itemSel = document.getElementById(`build-select-item-${slotId}`);
-    const container = document.getElementById(`custom-weapon-fields-${slotId}`);
-    if (!itemSel || !container) return;
-    const isCustom = itemSel.value.startsWith("custom_weapon_");
-    container.style.display = isCustom ? "block" : "none";
-};
-
-window.handleCustomShieldToggle = function(slotId) {
-    const itemSel = document.getElementById(`build-select-item-${slotId}`);
-    const container = document.getElementById(`custom-shield-fields-${slotId}`);
-    if (!itemSel || !container) return;
-    container.style.display = (itemSel.value === "custom_shield") ? "block" : "none";
-};
-
-window.addCustomShieldProfileRow = function(slotId) {
-    const container = document.getElementById(`custom-shield-profiles-container-${slotId}`);
-    if (!container) return;
-    const cards = container.querySelectorAll(".custom-weapon-profile-card");
-    const newIndex = cards.length;
-    
-    const tempDiv = document.createElement("div");
-    tempDiv.innerHTML = window.renderCustomWeaponProfileRow(slotId, newIndex);
-    container.appendChild(tempDiv.firstElementChild);
-    window.rebuildMaterialDropdowns(slotId, "shield");
-};
-
-window.renderCustomWeaponProfileRow = function(slotId, profileIndex, data = {}) {
-    const aspects = ["DEX", "STR", "VER", "VER + RANK", "½ (Dexterity + Strength)"];
-    const aspectLabels = ["Dexterity", "Strength", "Verve", "Verve + Rank", "½ (Dexterity + Strength)"];
-    const dmgTypes = [
-        "Bash", "Slash", "Thrust", "Crush", "Entangle", "Grapple", 
-        "Bash & Thrust", "Bash or Thrust", 
-        "Slash & Thrust", "Slash or Thrust", 
-        "Bash & Slash", "Bash or Slash", 
-        "Bash & Crush", "Bash or Crush", 
-        "Crush & Slash", "Crush or Slash", 
-        "Slash or Grapple", "Entangle or Thrust", 
-        "Entangle, Slash, or Thrust", "Bash, Slash, or Thrust", 
-        "Bash, Crush, or Slash"
-    ];
-    const scales = ["None", "½ Strength", "½ Dexterity", "½ Verve", "½ Acuity", "½ Intellect"];
-
-    let flatBonus = 0;
-    let scaleVal = "None";
-    if (data.bonusDamageText) {
-        const clean = data.bonusDamageText.trim();
-        const scaleMatch = scales.find(s => clean.includes(s) && s !== "None");
-        if (scaleMatch) {
-            scaleVal = scaleMatch;
-            const flatPart = clean.split("+")[0].trim();
-            flatBonus = parseInt(flatPart) || 0;
-        } else {
-            flatBonus = parseInt(clean.replace(/[+]/g, '')) || 0;
-        }
-    }
-
-    let aspectOptions = aspects.map((a, idx) => `<option value="${a}" ${data.governingAspect === a ? 'selected' : ''}>${aspectLabels[idx]}</option>`).join("");
-    let dmgOptions = dmgTypes.map(d => `<option value="${d.toLowerCase()}" ${data.damageType === d.toLowerCase() ? 'selected' : ''}>${d}</option>`).join("");
-    let scaleOptions = scales.map(s => `<option value="${s}" ${scaleVal === s ? 'selected' : ''}>${s}</option>`).join("");
-
-    return `
-<div class="custom-weapon-profile-card" data-index="${profileIndex}" style="border: 1px dashed #decdaf; padding: 10px; margin-bottom: 8px; background: #fffcf7; border-radius: 4px; position: relative;">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-                    <span style="font-weight: bold; font-size: 0.75rem; color: #5c1d1d;">Attack Profile #${profileIndex + 1}</span>
-                    <button type="button" class="pnp-edit-btn" onclick="removeCustomWeaponProfileRow('${slotId}', ${profileIndex})" style="color: #b82c2c;">Remove</button>
-                </div>
-                <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 8px; margin-bottom: 6px;">
-                    <div class="builder-group" style="margin-bottom:0;"><label>Profile Name</label><input type="text" class="profile-name" value="${data.name || ''}" placeholder="e.g. Standard Use" oninput="window.rebuildMaterialDropdowns('${slotId}', '${slotId.startsWith('weapon-') ? 'weapon' : 'shield'}')"></div>
-                <div class="builder-group" style="margin-bottom:0;"><label>Aspect</label><select class="profile-aspect">${aspectOptions}</select></div>
-            </div>
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 6px;">
-                <div class="builder-group" style="margin-bottom:0;"><label>Damage Type</label><select class="profile-damage">${dmgOptions}</select></div>
-                <div class="builder-group" style="margin-bottom:0;"><label>Range</label><input type="text" class="profile-range" value="${data.range || ''}" placeholder="e.g. Afar–120 hexes"></div>
-            </div>
-            <div style="display: grid; grid-template-columns: 1fr 2fr; gap: 8px; margin-bottom: 0;">
-                <div class="builder-group" style="margin-bottom:0;"><label>Flat Bonus</label><input type="number" class="profile-flat" value="${flatBonus}"></div>
-                <div class="builder-group" style="margin-bottom:0;"><label>Two-handed Bonus</label><select class="profile-scale">${scaleOptions}</select></div>
-            </div>
-        </div>
-    `;
-};
-
-window.addCustomWeaponProfileRow = function(slotId) {
-    const container = document.getElementById(`custom-weapon-profiles-container-${slotId}`);
-    if (!container) return;
-    const cards = container.querySelectorAll(".custom-weapon-profile-card");
-    const newIndex = cards.length;
-    
-    const tempDiv = document.createElement("div");
-    tempDiv.innerHTML = window.renderCustomWeaponProfileRow(slotId, newIndex);
-    container.appendChild(tempDiv.firstElementChild);
-    window.rebuildMaterialDropdowns(slotId, "weapon");
-};
-
-window.removeCustomWeaponProfileRow = function(slotId, index) {
-    const container = document.getElementById(`custom-weapon-profiles-container-${slotId}`);
-    if (!container) return;
-    const cards = container.querySelectorAll(".custom-weapon-profile-card");
-    if (cards.length <= 1) return; // Prevent removing last remaining profile
-    
-    const cardToRemove = container.querySelector(`.custom-weapon-profile-card[data-index="${index}"]`);
-    if (cardToRemove) {
-        cardToRemove.remove();
-        // Re-index remaining profile rows to keep numbers sequential
-        const remaining = container.querySelectorAll(".custom-weapon-profile-card");
-        remaining.forEach((card, idx) => {
-            card.setAttribute("data-index", idx);
-            const label = card.querySelector("span");
-            if (label) label.textContent = `Attack Profile #${idx + 1}`;
-            const removeBtn = card.querySelector("button");
-            if (removeBtn) removeBtn.setAttribute("onclick", `removeCustomWeaponProfileRow('${slotId}', ${idx})`);
-        });
-    }
-const isWeapon = slotId.startsWith("weapon-");
-    window.rebuildMaterialDropdowns(slotId, isWeapon ? "weapon" : "shield");
-};
-
 window.rebuildMaterialDropdowns = function(slotId, type) {
     const container = document.getElementById(`dynamic-materials-container-${slotId}`);
     if (!container) return;
@@ -26478,68 +26069,26 @@ window.rebuildMaterialDropdowns = function(slotId, type) {
     const chosenItemId = dropdownEl ? dropdownEl.value : (activeData.itemId || "None");
     const currentBaseItem = itemRegistry[chosenItemId];
 
-let liveTags = [];
-    if (type === "other") {
-    liveTags = window.getCalculatorOtherTags("other");
-} else if (activeData.itemId && activeData.itemId.startsWith("custom_weapon_")) {
-        const checkedTags = document.querySelectorAll(`#builder-${slotId} .custom-weapon-tag-checkbox:checked`);
-        if (checkedTags.length > 0) {
-            liveTags = ["weapon", ...Array.from(checkedTags).map(cb => cb.value)];
-        } else {
-            liveTags = itemRegistry[chosenItemId]?.modTags || ["weapon"];
-        }
-    } else if (chosenItemId === "custom_shield") {
-        liveTags = ["shield", "armor", "metal_shield", "wood_shield", "bone_shield", "hide_shield"];
-    } else {
-        liveTags = currentBaseItem ? (currentBaseItem.modTags || []) : [];
-    }
-    
+const liveTags = type === "other"
+        ? window.getCalculatorOtherTags("other")
+        : (currentBaseItem ? (currentBaseItem.modTags || []) : []);
+
     // Resolve all profile sub-cards (handles nested .includes layout patterns)
-let profilesList = [];
-            const isCustomWeapon = chosenItemId.startsWith("custom_weapon_");
-            const isCustomShield = chosenItemId === "custom_shield";
-
-            if (isCustomWeapon || isCustomShield) {
-                const profileCards = document.querySelectorAll(`#builder-${slotId} .custom-weapon-profile-card`);
-                profileCards.forEach(card => {
-                    const idx = card.getAttribute("data-index");
-                    const pNameEl = card.querySelector(".profile-name");
-                    const pName = pNameEl ? pNameEl.value.trim() || `Profile #${parseInt(idx) + 1}` : `Profile #${parseInt(idx) + 1}`;
-                    const pAspectEl = card.querySelector(".profile-aspect");
-                    const pAspect = pAspectEl ? pAspectEl.value : "DEX";
-                    const pDamageEl = card.querySelector(".profile-damage");
-                    const pDamage = pDamageEl ? pDamageEl.value : "bash";
-                    const pTags = isCustomWeapon ? liveTags : ["weapon", ...liveTags.filter(t => t !== "shield" && t !== "armor")];
-
-                    const subKey = isCustomWeapon 
-                        ? `custom_weapon_${weaponIdx}_profile_${idx}`
-                        : `custom_shield_profile_${idx}`;
-
-                    profilesList.push({
-                        key: subKey,
-                        item: {
-                            name: pName,
-                            modTags: pTags,
-                            governingAspect: pAspect,
-                            damageType: pDamage
-                        }
-                    });
-                });
-            } else if (currentBaseItem) {
-                if (Array.isArray(currentBaseItem.includes)) {
-                    currentBaseItem.includes.forEach(subKey => {
-                        if (itemRegistry[subKey]) {
-                            profilesList.push({ key: subKey, item: itemRegistry[subKey] });
-                        }
-                    });
-                } else if (liveTags.includes("weapon") || liveTags.includes("shield")) {
-                    profilesList.push({ key: activeData.itemId, item: currentBaseItem });
+    let profilesList = [];
+    if (currentBaseItem) {
+        if (Array.isArray(currentBaseItem.includes)) {
+            currentBaseItem.includes.forEach(subKey => {
+                if (itemRegistry[subKey]) {
+                    profilesList.push({ key: subKey, item: itemRegistry[subKey] });
                 }
-            }
-let customizableProfiles = [];
-            if (isCustomWeapon || isCustomShield) {
-                customizableProfiles = [...profilesList];
-            } else if (profilesList.length > 1) {
+            });
+        } else if (liveTags.includes("weapon") || liveTags.includes("shield")) {
+            profilesList.push({ key: activeData.itemId, item: currentBaseItem });
+        }
+    }
+
+    let customizableProfiles = [];
+    if (profilesList.length > 1) {
                 profilesList.forEach((prof, index) => {
                     const profileNameLower = (prof.item.name || "").toLowerCase();
                     if (index === 0) { customizableProfiles.push(prof); return; }
@@ -26560,7 +26109,7 @@ let customizableProfiles = [];
         materialsContainerHTML += `<div style="border-left: 2px dashed #7d3c1b; padding-left: 12px; margin-bottom: 12px; margin-top: 6px;">`;
         materialsContainerHTML += `<label style="font-size:0.75rem; color:#7d3c1b; font-weight:bold; display:block; margin-bottom:8px;">Component & Surface Materials</label>`;
         customizableProfiles.forEach(prof => {
-            const profTags = chosenItemId.startsWith("custom_weapon_") ? liveTags : (prof.item.modTags || (currentBaseItem ? currentBaseItem.modTags : []) || ["weapon"]);
+            const profTags = prof.item.modTags || (currentBaseItem ? currentBaseItem.modTags : []) || ["weapon"];
             
             // For sub-profiles, grab live dropdown value if it exists
             const subMatSelect = document.getElementById(`build-select-material-${slotId}-${prof.key}`);
@@ -26577,8 +26126,8 @@ let customizableProfiles = [];
         materialsContainerHTML += `</div>`;
         } else {
             const globalTags = type === "other"
-    ? window.getCalculatorOtherTags("other")
-    : ((activeData.itemId || "").startsWith("custom_weapon_") ? liveTags : (currentBaseItem ? (currentBaseItem.modTags || []) : ["weapon", "armor", "shield"]));
+                ? window.getCalculatorOtherTags("other")
+                : (currentBaseItem ? (currentBaseItem.modTags || []) : ["weapon", "armor", "shield"]);
             const optHtml = window.generateMaterialOptionsHTML(globalTags, currentLiveMaterialValue);
             materialsContainerHTML = `
                 <div class="builder-group">
@@ -26597,7 +26146,7 @@ let customizableProfiles = [];
         let liveMakersOptions = '<option value="None">Standard Design</option>';
         const liveItemTags = chosenItemId === "calc_other"
             ? window.getCalculatorOtherTags(type)
-            : ((chosenItemId.startsWith("custom_weapon_") || chosenItemId === "custom_shield") ? liveTags : (currentBaseItem ? (currentBaseItem.modTags || []) : []));
+            : (currentBaseItem ? (currentBaseItem.modTags || []) : []);
         Object.entries(makerRegistry)
             .sort((a, b) => (a[1].name || a[0]).localeCompare(b[1].name || b[0], undefined, { sensitivity: "base" }))
             .forEach(([key, maker]) => {
@@ -26785,11 +26334,6 @@ function applyModTagFilter(slotId) {
     if (chosenItemId === "calc_other") {
         const calcType = slotId.startsWith("calc-") ? slotId.split("-")[1] : "weapon";
         itemTags = window.getCalculatorOtherTags(calcType);
-    } else if (chosenItemId.startsWith("custom_weapon_")) {
-        const checkedTags = document.querySelectorAll(`#builder-${slotId} .custom-weapon-tag-checkbox:checked`);
-        itemTags = ["weapon", ...Array.from(checkedTags).map(cb => cb.value)];
-    } else if (chosenItemId === "custom_shield") {
-        itemTags = ["shield", "armor", "metal_shield", "wood_shield", "bone_shield", "hide_shield"];
     } else {
         itemTags = (item && Array.isArray(item.modTags)) ? item.modTags : [];
     }
@@ -26876,46 +26420,6 @@ window.deleteEquipment = function(slotId) {
     const gearIdx = isGear ? parseInt(slotId.split("-").pop(), 10) : null;
     const type = isWeapon ? "weapon" : (isGear ? "gear" : slotId);
 
-    if (type === "armor" && characterChoicesState.equipment.armor.itemId === "custom_armor") {
-        itemRegistry["custom_armor"] = {
-            name: "Custom Armor",
-            modTags: ["armor", "cloth_armor", "hide_armor", "wood_armor", "metal_armor"],
-            avoidanceBonus: 0,
-            critCount: 2,
-            cost: 0,
-            donTime: "1 Pulse",
-            specialQualities: [],
-            description: "A custom set of armor."
-        };
-    }
-
-    if (type === "weapon" && weaponIdx !== null && characterChoicesState.equipment.weapons[weaponIdx].itemId === `custom_weapon_${weaponIdx}`) {
-        itemRegistry[`custom_weapon_${weaponIdx}`] = {
-            name: `Custom Weapon ${weaponIdx + 1}`,
-            modTags: ["weapon"],
-            cost: 0,
-            description: "A custom weapon.",
-            specialQualities: []
-        };
-        for (let idx = 0; idx < 10; idx++) {
-            delete itemRegistry[`custom_weapon_${weaponIdx}_profile_${idx}`];
-        }
-    }
-
-    if (type === "shield" && characterChoicesState.equipment.shield.itemId === "custom_shield") {
-        itemRegistry["custom_shield"] = {
-            name: "Custom Shield",
-            modTags: ["shield", "metal_shield", "wood_shield", "hide_shield"],
-            avoidanceBonusText: "+1d",
-            cost: 0,
-            description: "A custom shield.",
-            specialQualities: []
-        };
-        for (let idx = 0; idx < 10; idx++) {
-            delete itemRegistry[`custom_shield_profile_${idx}`];
-        }
-    }
-
     if (type === "armor") characterChoicesState.equipment.armor = { ...empty };
     else if (type === "shield") characterChoicesState.equipment.shield = { ...empty };
     else if (weaponIdx !== null) characterChoicesState.equipment.weapons[weaponIdx] = { ...empty };
@@ -26947,157 +26451,6 @@ window.saveEquipment = function(slotId) {
     // SAFE VALUE LOOKUPS: Protects against fatal type errors if dropdowns return null
     const itemEl = document.getElementById(`build-select-item-${slotId}`);
     const itemId = itemEl ? itemEl.value : "None";
-
-    if (itemId.startsWith("custom_weapon_")) {
-        const customName = document.getElementById(`custom-weapon-name-${slotId}`).value.trim() || `Custom Weapon ${weaponIdx + 1}`;
-        const customCost = parseInt(document.getElementById(`custom-weapon-cost-${slotId}`).value) || 0;
-        const customDesc = document.getElementById(`custom-weapon-description-${slotId}`).value.trim() || "";
-        
-        const checkedTags = document.querySelectorAll(`#builder-${slotId} .custom-weapon-tag-checkbox:checked`);
-        const customTags = ["weapon", ...Array.from(checkedTags).map(cb => cb.value)];
-        const checkedQualities = document.querySelectorAll(`#builder-${slotId} .custom-weapon-quality-checkbox:checked`);
-        const customQualities = Array.from(checkedQualities).map(cb => cb.value);
-        const profileCards = document.querySelectorAll(`#builder-${slotId} .custom-weapon-profile-card`);
-        const subProfileKeys = [];
-
-        profileCards.forEach((card, idx) => {
-            const pName = card.querySelector(".profile-name").value.trim() || (profileCards.length > 1 ? `Posture ${idx + 1}` : customName);
-            const pAspect = card.querySelector(".profile-aspect").value;
-            const pDamage = card.querySelector(".profile-damage").value;
-            const pRange = card.querySelector(".profile-range").value.trim() || "Engaged";
-            const pFlat = parseInt(card.querySelector(".profile-flat").value) || 0;
-            const pScale = card.querySelector(".profile-scale").value;
-
-            let bonusText = "";
-            if (pScale === "None") {
-                bonusText = pFlat >= 0 ? `+${pFlat}` : `${pFlat}`;
-            } else {
-                bonusText = pFlat === 0 ? `½ ${pScale.replace("½ ", "")}` : `${pFlat} + ½ ${pScale.replace("½ ", "")}`;
-            }
-
-            const subKey = `custom_weapon_${weaponIdx}_profile_${idx}`;
-            subProfileKeys.push(subKey);
-
-            itemRegistry[subKey] = {
-                name: pName,
-                modTags: customTags,
-                governingAspect: pAspect,
-                damageType: pDamage,
-                bonusDamageText: bonusText,
-                range: pRange
-            };
-        });
-
-        itemRegistry[itemId] = {
-            name: customName,
-            modTags: customTags,
-            cost: customCost,
-            description: customDesc,
-            specialQualities: customQualities
-        };
-
-        if (subProfileKeys.length > 1) {
-            itemRegistry[itemId].includes = subProfileKeys;
-            itemRegistry[itemId].summary = customDesc;
-        } else if (subProfileKeys.length === 1) {
-            const singleProf = itemRegistry[subProfileKeys[0]];
-            Object.assign(itemRegistry[itemId], {
-                governingAspect: singleProf.governingAspect,
-                damageType: singleProf.damageType,
-                bonusDamageText: singleProf.bonusDamageText,
-                range: singleProf.range
-            });
-        }
-    }
-
-    const makerEl = document.getElementById(`build-select-maker-${slotId}`);
-    const qualityEl = document.getElementById(`build-select-quality-${slotId}`);
-    const enchant1El = document.getElementById(`build-select-enchantment-${slotId}`);
-    const enchant2El = document.getElementById(`build-select-enchantment2-${slotId}`);
-    const enchant3El = document.getElementById(`build-select-enchantment3-${slotId}`);
-
-if (itemId === "custom_armor") {
-        const customName = document.getElementById(`custom-armor-name-${slotId}`) ? document.getElementById(`custom-armor-name-${slotId}`).value.trim() : "Custom Armor";
-        const customAvoidance = document.getElementById(`custom-armor-avoidance-${slotId}`) ? parseInt(document.getElementById(`custom-armor-avoidance-${slotId}`).value) || 0 : 0;
-        const customCrit = document.getElementById(`custom-armor-crit-${slotId}`) ? parseInt(document.getElementById(`custom-armor-crit-${slotId}`).value) || 2 : 2;
-        const customCost = document.getElementById(`custom-armor-cost-${slotId}`) ? parseInt(document.getElementById(`custom-armor-cost-${slotId}`).value) || 0 : 0;
-        const customDonTime = document.getElementById(`custom-armor-dontime-${slotId}`) ? document.getElementById(`custom-armor-dontime-${slotId}`).value.trim() : "1 Pulse";
-        
-        const checkedBoxes = document.querySelectorAll(`#builder-${slotId} .custom-quality-checkbox:checked`);
-        const customQualities = Array.from(checkedBoxes).map(cb => cb.value);
-        
-        const customDesc = document.getElementById(`custom-armor-description-${slotId}`) ? document.getElementById(`custom-armor-description-${slotId}`).value.trim() : "";
-
-        itemRegistry["custom_armor"] = {
-            name: customName,
-            modTags: ["armor", "cloth_armor", "hide_armor", "wood_armor", "metal_armor"],
-            avoidanceBonus: customAvoidance,
-            critCount: customCrit,
-            cost: customCost,
-            donTime: customDonTime,
-            specialQualities: customQualities,
-            description: customDesc
-        };
-    }
-
-    if (itemId === "custom_shield") {
-        const customName = document.getElementById("custom-shield-name-${slotId}") ? document.getElementById("custom-shield-name-${slotId}").value.trim() : "Custom Shield";
-        const customAvoidanceNum = document.getElementById("custom-shield-avoidance-${slotId}") ? parseInt(document.getElementById("custom-shield-avoidance-${slotId}").value) || 1 : 1;
-        const customAvoidance = `+${customAvoidanceNum}d`;
-        const customCost = document.getElementById("custom-shield-cost-${slotId}") ? parseInt(document.getElementById("custom-shield-cost-${slotId}").value) || 0 : 0;
-        const customDesc = document.getElementById("custom-shield-description-${slotId}") ? document.getElementById("custom-shield-description-${slotId}").value.trim() : "";
-        
-        const customTags = ["shield", "armor", "metal_shield", "wood_shield", "bone_shield", "hide_shield"];
-
-        const checkedQuals = document.querySelectorAll(`#builder-${slotId} .custom-shield-quality-checkbox:checked`);
-        const customQualities = Array.from(checkedQuals).map(cb => cb.value);
-
-        const profileCards = document.querySelectorAll(`#builder-${slotId} .custom-weapon-profile-card`);
-        const subProfileKeys = [];
-
-        profileCards.forEach((card, idx) => {
-            const pName = card.querySelector(".profile-name").value.trim() || `Attack ${idx + 1}`;
-            const pAspect = card.querySelector(".profile-aspect").value;
-            const pDamage = card.querySelector(".profile-damage").value;
-            const pRange = card.querySelector(".profile-range").value.trim() || "Engaged";
-            const pFlat = parseInt(card.querySelector(".profile-flat").value) || 0;
-            const pScale = card.querySelector(".profile-scale").value;
-
-            let bonusText = "";
-            if (pScale === "None") {
-                bonusText = pFlat >= 0 ? `+${pFlat}` : `${pFlat}`;
-            } else {
-                bonusText = pFlat === 0 ? `½ ${pScale.replace("½ ", "")}` : `${pFlat} + ½ ${pScale.replace("½ ", "")}`;
-            }
-
-            const subKey = `custom_shield_profile_${idx}`;
-            subProfileKeys.push(subKey);
-
-            itemRegistry[subKey] = {
-                name: pName,
-                modTags: ["weapon", ...customTags.filter(t => t !== "shield" && t !== "armor")],
-                governingSkill: "Shield Bash",
-                governingAspect: pAspect,
-                damageType: pDamage,
-                bonusDamageText: bonusText,
-                range: pRange
-            };
-        });
-
-        itemRegistry["custom_shield"] = {
-            name: customName,
-            modTags: customTags,
-            avoidanceBonusText: customAvoidance,
-            cost: customCost,
-            description: customDesc,
-            specialQualities: customQualities
-        };
-
-        if (subProfileKeys.length > 0) {
-            itemRegistry["custom_shield"].includes = subProfileKeys;
-            itemRegistry["custom_shield"].summary = customDesc;
-        }
-    }
 
     const makerId = makerEl ? makerEl.value : "None";
     const qualityId = qualityEl ? qualityEl.value : "None";
@@ -28083,37 +27436,6 @@ window.deleteLocus = function(slotId) {
 };
 
 window.onload = function() {
-  if (typeof itemRegistry !== "undefined") {
-      itemRegistry["custom_armor"] = {
-          name: "Custom Armor",
-          modTags: ["armor", "cloth_armor", "hide_armor", "wood_armor", "metal_armor"],
-          avoidanceBonus: 0,
-          critCount: 2,
-          cost: 0,
-          donTime: "1 Pulse",
-          specialQualities: [],
-          description: "A custom set of armor."
-      };
-      
-for (let i = 0; i < 3; i++) {
-          itemRegistry[`custom_weapon_${i}`] = {
-              name: `Custom Weapon ${i + 1}`,
-              modTags: ["weapon"],
-              cost: 0,
-              description: "A custom weapon.",
-              specialQualities: []
-          };
-      }
-      itemRegistry["custom_shield"] = {
-          name: "Custom Shield",
-          modTags: ["shield", "metal_shield", "wood_shield", "bone_shield", "hide_shield"],
-          avoidanceBonusText: "+1d",
-          cost: 0,
-          description: "A custom shield.",
-          specialQualities: []
-      };
-  }
-
   generateOfficialSkillGridCards();
   if (typeof window.initStatusContainers === "function") window.initStatusContainers();
   if (typeof window.populateGearDropdowns === "function") window.populateGearDropdowns();
@@ -28360,7 +27682,20 @@ if (typeof toggleBarkskinSurge === "function") toggleBarkskinSurge();
         }
     });
     if (data.customItems) {
+        const legacyEquip = data.state?.equipment || {};
+        const equippedLegacyIds = new Set([
+            legacyEquip.armor?.itemId,
+            legacyEquip.shield?.itemId,
+            ...(legacyEquip.weapons || []).map(w => w?.itemId)
+        ].filter(Boolean));
+
+        const isLegacyTemplate = (k) => k === "custom_armor" || k === "custom_shield" || /^custom_weapon_[012](_profile_\d+)?$/.test(k);
+
         Object.keys(data.customItems).forEach(k => {
+            if (isLegacyTemplate(k)) {
+                const parentKey = k.replace(/_profile_\d+$/, "");
+                if (!equippedLegacyIds.has(parentKey)) return;
+            }
             itemRegistry[k] = data.customItems[k];
         });
     }
@@ -34320,12 +33655,6 @@ function formatDesignedItemName(slotId) {
     let baseName = "";
     if (itemId === "calc_other") {
         baseName = document.getElementById(`calc-other-name-${slotId}`)?.value.trim() || "";
-    } else if (itemId === "custom_armor") {
-        baseName = document.getElementById(`custom-armor-name-${slotId}`)?.value.trim() || "Custom Armor";
-    } else if (itemId === "custom_shield") {
-        baseName = document.getElementById(`custom-shield-name-${slotId}`)?.value.trim() || "Custom Shield";
-    } else if (itemId.startsWith("custom_weapon_")) {
-        baseName = document.getElementById(`custom-weapon-name-${slotId}`)?.value.trim() || itemRegistry[itemId]?.name || "Custom Weapon";
     } else if (itemRegistry[itemId]) {
         baseName = formatItemBaseName(itemRegistry[itemId].name);
     }
