@@ -15462,6 +15462,7 @@ function syncTreeAllocationToExtraTraining(sanitizedKey, currentLevel) {
 },
     "druidism": {
         description: "The school of magic concerned with manipulating nature. Produces forest green light when divined.",
+        requirements: "Milieu: Tribal; Setting: Tribal / Wild; or Upbringing: Wild",
         levels:    [
         "Whispering Leaves", "Summon Animal", "Speak with Animal", "Barkskin", "Enthrall Animal", "Animal Form", "Wall of Thorns", "Entangle"
     ]
@@ -17976,6 +17977,9 @@ const processSkillList = (skillArray, defaultCost, isGuildCastGroup) => {
             }
             if (sanitizedKey === "innate sorcery" && (currentUpbringing === "college initiate" || currentUpbringing === "temple acolyte")) {
                 isAccessPermitted = false; accessDenialReason = "LOCKED: Incompatible Background";
+            }
+            if (sanitizedKey === "druidism" && !window.hasDruidismAccess()) {
+                isAccessPermitted = false; accessDenialReason = "LOCKED: Requires Tribal Milieu, Tribal/Wild Setting, or Wild Upbringing";
             }
         }
 
@@ -20708,8 +20712,17 @@ window.isGuildAccessBlockedForLevel = function(treeKey, targetLevel) {
     if (treeKey === "guild: troupe" && currentAffiliation !== "troupe neophyte") return true;
     // 5. Gated Innate Sorcery Tracks
     if (treeKey === "innate sorcery" && (currentAffiliation === "college initiate" || currentAffiliation === "temple acolyte")) return true;
+    // 6. Gated Druidism Track
+    if (treeKey === "druidism" && !window.hasDruidismAccess()) return true;
 
     return false; // Access permitted smoothly
+};
+
+window.hasDruidismAccess = function() {
+    const milieu = (document.getElementById("char-milieu")?.value || "").toLowerCase();
+    const setting = (document.getElementById("char-setting")?.value || "").toLowerCase();
+    const upbringing = (document.getElementById("char-upbringing")?.value || "").toLowerCase();
+    return milieu === "tribal" || setting === "tribal" || setting === "wild" || upbringing === "wild";
 };
   
   // Master engine checking if a character meets the strict rulebook prerequisites for Rank 3+ tracks
