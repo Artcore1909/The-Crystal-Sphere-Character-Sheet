@@ -830,15 +830,26 @@ function selectActiveParty(partyId) {
     unsubCustomItems = onSnapshot(collection(db, "parties", activePartyId, "customItems"), (snapshot) => {
         const newlyAddedItems = [];
         const newlyAddedTrees = [];
+        const newlyAddedCreatures = [];
+        let houseRulesUpdated = false;
         const nextMap = new Map();
         snapshot.docs.forEach(d => {
             const val = d.data();
             nextMap.set(d.id, val);
-            if (!customItemsInitialLoad && !partyCustomItemsMap.has(d.id) && !window.isUserPartyLoreMaster()) {
-                if (val.registryType === "skill_tree") {
-                    newlyAddedTrees.push(val.entry?.name || d.id);
-                } else {
-                    newlyAddedItems.push(val.entry?.name || d.id);
+            if (!customItemsInitialLoad && !window.isUserPartyLoreMaster()) {
+                if (val.registryType === "house_rules") {
+                    const prev = partyCustomItemsMap.get(d.id);
+                    if (!prev || JSON.stringify(prev.entry) !== JSON.stringify(val.entry)) {
+                        houseRulesUpdated = true;
+                    }
+                } else if (!partyCustomItemsMap.has(d.id)) {
+                    if (val.registryType === "skill_tree") {
+                        newlyAddedTrees.push(val.entry?.name || d.id);
+                    } else if (val.registryType === "creature") {
+                        newlyAddedCreatures.push(val.entry?.name || d.id);
+                    } else {
+                        newlyAddedItems.push(val.entry?.name || d.id);
+                    }
                 }
             }
         });
@@ -854,6 +865,12 @@ function selectActiveParty(partyId) {
         }
         if (newlyAddedTrees.length > 0) {
             showToast(`Lore Master pushed Skill Tree: ${newlyAddedTrees.join(", ")}`);
+        }
+        if (newlyAddedCreatures.length > 0) {
+            showToast(`Lore Master pushed Creature: ${newlyAddedCreatures.join(", ")}`);
+        }
+        if (houseRulesUpdated) {
+            showToast("Lore Master updated House Rules.");
         }
     });
 
@@ -1295,6 +1312,17 @@ window.applyPartyCustomItemsToRegistries = function () {
         });
     }
 
+    const creatureReg = window.customCreaturesRegistry;
+    if (creatureReg) {
+        Object.keys(creatureReg).forEach(k => {
+            if (creatureReg[k]?.isPartyCustom) delete creatureReg[k];
+        });
+    }
+
+    if (Array.isArray(window.houseRulesData)) {
+        window.houseRulesData = window.houseRulesData.filter(sec => sec && !sec.isPartyCustom);
+    }
+
     partyCustomItemsMap.forEach((docData, key) => {
         if (!docData.entry) return;
 
@@ -1306,6 +1334,27 @@ window.applyPartyCustomItemsToRegistries = function () {
                     isPartyCustom: true
                 };
             }
+            return;
+        }
+
+        if (docData.registryType === "creature") {
+            if (creatureReg) {
+                creatureReg[key] = {
+                    ...cloneClean(docData.entry),
+                    isCustom: true,
+                    isPartyCustom: true
+                };
+            }
+            return;
+        }
+
+        if (docData.registryType === "house_rules") {
+            if (!Array.isArray(window.houseRulesData)) window.houseRulesData = [];
+            const partySections = (docData.entry.sections || []).map(sec => ({
+                ...cloneClean(sec),
+                isPartyCustom: true
+            }));
+            window.houseRulesData = [...partySections, ...window.houseRulesData];
             return;
         }
 
@@ -1332,6 +1381,9 @@ window.applyPartyCustomItemsToRegistries = function () {
     if (typeof window.rebuildCustomSkillTreesInRegistries === "function") {
         window.rebuildCustomSkillTreesInRegistries({ skipSheetRecalc: true });
     }
+    if (typeof window.rebuildCustomCreaturesInRegistries === "function") {
+        window.rebuildCustomCreaturesInRegistries({ skipUiRefresh: true });
+    }
 };
 
 function refreshBazaarAndGearUI() {
@@ -1339,6 +1391,8 @@ function refreshBazaarAndGearUI() {
     if (typeof window.populateGearDropdowns === "function") window.populateGearDropdowns();
     if (typeof window.populateWornEnchantmentDropdowns === "function") window.populateWornEnchantmentDropdowns();
     if (typeof window.generateSkillCodex === "function") window.generateSkillCodex();
+    if (typeof window.rebuildCustomCreaturesInRegistries === "function") window.rebuildCustomCreaturesInRegistries();
+    if (typeof window.renderHouseRulesAccordion === "function") window.renderHouseRulesAccordion();
     if (typeof window.calculateSheet === "function") window.calculateSheet();
 }
 
@@ -1482,6 +1536,58 @@ window.pushAllLocalCustomSkillTreesToParty = async function () {
     showToast(pushedCount > 0 ? `Pushed ${pushedCount} custom skill tree(s) to ${party.name}!` : "No custom skill trees found to push.");
 };
 
+window.onCustomCreatureSaved = async function (creatureId) {
+    const party = getActiveParty();
+    if (!party || !window.isUserPartyLoreMaster()) return;
+
+    const creature = window.customCreaturesRegistry?.[creatureId];
+    if (!creature) return;
+
+    creature.isPartyCustom = true;
+    await setDoc(doc(db, "parties", party.id, "customItems", creatureId), {
+        key: creatureId,
+        registryType: "creature",
+        creatorKind: creature.category || "Beast",
+        entry: cloneClean(creature),
+        pushedByUid: currentUser.uid,
+        pushedByName: currentProfile?.displayName || "Lore Master",
+        updatedAt: serverTimestamp()
+    });
+
+    showToast(`Pushed creature "${creature.name}" to ${party.name}!`);
+};
+
+window.onCustomCreatureDeleted = async function (creatureId) {
+    const party = getActiveParty();
+    if (!party || !window.isUserPartyLoreMaster()) return;
+    if (!partyCustomItemsMap.has(creatureId)) return;
+
+    await deleteDoc(doc(db, "parties", party.id, "customItems", creatureId));
+    showToast("Removed custom creature from party.");
+};
+
+window.onHouseRulesSaved = async function () {
+    const party = getActiveParty();
+    if (!party || !window.isUserPartyLoreMaster()) return;
+
+    const sections = (window.houseRulesData || []).map(sec => ({
+        ...cloneClean(sec),
+        isPartyCustom: true
+    }));
+
+    await setDoc(doc(db, "parties", party.id, "customItems", "house_rules"), {
+        key: "house_rules",
+        registryType: "house_rules",
+        creatorKind: "house_rules",
+        entry: { name: "House Rules", sections },
+        pushedByUid: currentUser.uid,
+        pushedByName: currentProfile?.displayName || "Lore Master",
+        updatedAt: serverTimestamp()
+    });
+
+    showToast(`Pushed House Rules to ${party.name}!`);
+};
+
 function renderSkillTreeLMStatusBanner() {
     const panel = document.getElementById("custom-skill-tree-creator-panel");
     if (!panel) return;
@@ -1523,6 +1629,43 @@ function renderSkillTreeLMStatusBanner() {
     }
 }
 
+function renderGenericPartyBanner(panelId, bannerId, lmText, playerText) {
+    const panel = document.getElementById(panelId);
+    if (!panel) return;
+
+    let banner = document.getElementById(bannerId);
+    if (!banner) {
+        banner = document.createElement("div");
+        banner.id = bannerId;
+        banner.style.cssText = "padding: 8px 10px; margin-bottom: 10px; border-radius: 4px; font-size: 0.8rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; border: 1px dashed var(--border-dark); background-color: var(--bg-cream); color: var(--text-muted);";
+        const firstChild = panel.firstElementChild;
+        if (firstChild && firstChild.nextSibling) {
+            panel.insertBefore(banner, firstChild.nextSibling);
+        } else {
+            panel.appendChild(banner);
+        }
+    }
+
+    const party = getActiveParty();
+    if (!party) {
+        banner.style.display = "none";
+        return;
+    }
+
+    banner.style.display = "flex";
+    if (window.isUserPartyLoreMaster()) {
+        banner.style.backgroundColor = "#fdf3e1";
+        banner.style.color = "#5c1d1d";
+        banner.style.borderColor = "#d97706";
+        banner.innerHTML = `<span>${lmText}</span>`;
+    } else {
+        banner.style.backgroundColor = "var(--bg-cream)";
+        banner.style.color = "var(--text-muted)";
+        banner.style.borderColor = "var(--border-dark)";
+        banner.innerHTML = `<span>${playerText}</span>`;
+    }
+}
+
 function renderBazaarLMStatusBanner() {
     const panel = document.getElementById("custom-item-creator-panel");
     if (!panel) return;
@@ -1560,6 +1703,12 @@ function renderBazaarLMStatusBanner() {
         `;
     }
     renderSkillTreeLMStatusBanner();
+    renderGenericPartyBanner("custom-creature-creator-panel", "creature-party-status-banner",
+    "Creatures you create push automatically to all party members.",
+    "Creatures you create here stay local to your sheet.");
+    renderGenericPartyBanner("house-rules-editor-panel", "house-rules-party-status-banner",
+    "House Rules you save push automatically to all party members.",
+    "House Rules you create here stay local to your sheet.");
 }
 
 // =========================================================================
