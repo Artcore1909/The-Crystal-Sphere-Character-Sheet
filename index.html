@@ -1569,14 +1569,38 @@ body:is(.theme-aizenfestung, .theme-barrowlands, .theme-bel-agor, .theme-bel-ina
     }
 
 /* Custom Skill Tree Creator (Themed) */
-    & #custom-skill-tree-creator-panel {
+    & #custom-skill-tree-creator-panel,
+    & #custom-creature-creator-panel,
+    & #house-rules-editor-panel {
         background-color: var(--t-bg-card) !important;
         border-color: var(--theme-border) !important;
         color: var(--theme-text) !important;
     }
 
-    & #custom-skill-tree-creator-form {
+    & #custom-skill-tree-creator-form,
+    & #custom-creature-creator-form,
+    & #house-rules-editor-form {
         background-color: var(--t-bg-card) !important;
+        border-color: var(--theme-border) !important;
+        color: var(--theme-text) !important;
+    }
+
+    & .hr-section-card,
+    & .cc-sub-card {
+        background-color: var(--t-bg-elevated) !important;
+        border-color: var(--theme-border) !important;
+        color: var(--theme-text) !important;
+    }
+
+    & .hr-rule-card {
+        background-color: var(--t-bg-panel-nested) !important;
+        border-color: var(--theme-border) !important;
+        color: var(--theme-text) !important;
+    }
+
+    & #creature-party-status-banner,
+    & #house-rules-party-status-banner {
+        background-color: var(--t-bg-elevated) !important;
         border-color: var(--theme-border) !important;
         color: var(--theme-text) !important;
     }
@@ -5757,7 +5781,28 @@ body.auth-locked #party-chat-dock {
 
 <!-- TAB: CREATURE COMPENDIUM -->
 <div id="tab-compendium" class="tab-content">
-    <h2>Creature Compendium</h2>
+    <div style="display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1px solid var(--border-light); margin-top: 25px; margin-bottom: 10px; padding-bottom: 5px;">
+        <h2 style="margin: 0; border-bottom: none; padding-bottom: 0;">Creature Compendium</h2>
+        <button type="button" id="toggle-custom-creature-creator-btn" class="pnp-edit-btn" onclick="window.toggleCustomCreatureCreator()" style="font-size: 0.75rem; font-weight: normal; text-transform: none; opacity: 0.75;">+ Add Custom Creature</button>
+    </div>
+
+    <div id="custom-creature-creator-panel" class="aspect-card" style="display: none; margin-bottom: 15px; padding: 15px; background: #fffcf7; border: 1px solid #d97706; text-align: left;">
+        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-light); padding-bottom: 5px; margin-bottom: 10px;">
+            <h3 style="margin: 0; color: var(--primary-red);">Create Custom Creature</h3>
+            <div style="display: flex; gap: 8px; align-items: center;">
+                <button type="button" class="pnp-edit-btn" onclick="window.clearCustomCreatureCreator()" style="background: none; border: 1px solid #7c6f64; color: #7c6f64; padding: 2px 8px; border-radius: 3px; cursor: pointer; font-size: 0.75rem;">New / Clear</button>
+                <button type="button" class="pnp-edit-btn" onclick="window.toggleCustomCreatureCreator(false)" style="background: none; border: 1px solid #7c6f64; color: #7c6f64; padding: 2px 8px; border-radius: 3px; cursor: pointer; font-size: 0.75rem;">Close</button>
+            </div>
+        </div>
+        <div class="builder-group" id="cc-existing-group" style="margin-bottom: 10px; display: none;">
+            <label>Edit Existing Custom Creature</label>
+            <select id="cc-existing-select" onchange="window.loadExistingCustomCreature(this.value)">
+                <option value="None">-- Create New --</option>
+            </select>
+        </div>
+        <div id="custom-creature-creator-form" class="builder-panel" style="display: block;"></div>
+    </div>
+
     <p class="hint">Creatures of the Crystal Sphere. Click any category below to expand entries.</p>
     
     <div class="compendium-accordion skill-accordion">
@@ -5767,10 +5812,29 @@ body.auth-locked #party-chat-dock {
 
 <!-- TAB 7: RULES -->
 <div id="tab-rules" class="tab-content">
-    <h2>Rules</h2>
+    <div style="display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1px solid var(--border-light); margin-top: 25px; margin-bottom: 10px; padding-bottom: 5px;">
+        <h2 style="margin: 0; border-bottom: none; padding-bottom: 0;">Rules</h2>
+        <button type="button" id="toggle-house-rules-editor-btn" class="pnp-edit-btn" onclick="window.toggleHouseRulesEditor()" style="font-size: 0.75rem; font-weight: normal; text-transform: none; opacity: 0.75;">+ Edit House Rules</button>
+    </div>
+
+    <div id="house-rules-editor-panel" class="aspect-card" style="display: none; margin-bottom: 15px; padding: 15px; background: #fffcf7; border: 1px solid #d97706; text-align: left;">
+        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-light); padding-bottom: 5px; margin-bottom: 10px;">
+            <h3 style="margin: 0; color: var(--primary-red);">Manage House Rules</h3>
+            <button type="button" class="pnp-edit-btn" onclick="window.toggleHouseRulesEditor(false)" style="background: none; border: 1px solid #7c6f64; color: #7c6f64; padding: 2px 8px; border-radius: 3px; cursor: pointer; font-size: 0.75rem;">Close</button>
+        </div>
+        <div id="house-rules-editor-form" class="builder-panel" style="display: block;"></div>
+    </div>
+
     <p class="hint">Click any category below to expand the rules.</p>
     
     <div class="skill-accordion">
+        <!-- House Rules Accordion -->
+        <div class="skill-item" id="house-rules-accordion-item">
+            <div class="skill-header" onclick="toggleSkill(this)">House Rules ▾</div>
+            <div class="skill-body" id="house-rules-accordion-body">
+                <p class="hint" style="margin: 0;">No house rules added yet. Click "+ Edit House Rules" above to add and organize house rules.</p>
+            </div>
+        </div>
         <!-- Category 1: Core Mechanics -->
         <div class="skill-item">
             <div class="skill-header" onclick="toggleSkill(this)">1. Core Mechanics & Dice Rolling ▾</div>
@@ -27935,6 +27999,19 @@ inputIds.forEach(id => {
         });
     }
 
+    data.customCreatures = {};
+    if (window.customCreaturesRegistry) {
+        Object.entries(window.customCreaturesRegistry).forEach(([k, v]) => {
+            if (v && (includePartyCustom || !v.isPartyCustom)) {
+                data.customCreatures[k] = v;
+            }
+        });
+    }
+
+    data.houseRules = Array.isArray(window.houseRulesData)
+        ? window.houseRulesData.filter(sec => sec && (includePartyCustom || !sec.isPartyCustom))
+        : [];
+
     return data;
 }
 
@@ -28012,10 +28089,39 @@ if (typeof toggleBarkskinSurge === "function") toggleBarkskinSurge();
         }
     }
 
-if (typeof window.applyPartyCustomItemsToRegistries === "function") {
+    if (window.customCreaturesRegistry) {
+        Object.keys(window.customCreaturesRegistry).forEach(k => {
+            if (!window.customCreaturesRegistry[k]?.isPartyCustom) {
+                delete window.customCreaturesRegistry[k];
+            }
+        });
+        if (data.customCreatures) {
+            Object.entries(data.customCreatures).forEach(([k, v]) => {
+                window.customCreaturesRegistry[k] = JSON.parse(JSON.stringify(v));
+            });
+        }
+    }
+
+    if (Array.isArray(window.houseRulesData)) {
+        const partySections = window.houseRulesData.filter(sec => sec && sec.isPartyCustom);
+        const localSections = Array.isArray(data.houseRules)
+            ? JSON.parse(JSON.stringify(data.houseRules))
+            : [];
+        window.houseRulesData = [...partySections, ...localSections];
+    }
+
+    if (typeof window.applyPartyCustomItemsToRegistries === "function") {
         window.applyPartyCustomItemsToRegistries();
-    } else if (typeof window.rebuildCustomSkillTreesInRegistries === "function") {
-        window.rebuildCustomSkillTreesInRegistries({ skipSheetRecalc: true });
+    } else {
+        if (typeof window.rebuildCustomSkillTreesInRegistries === "function") {
+            window.rebuildCustomSkillTreesInRegistries({ skipSheetRecalc: true });
+        }
+        if (typeof window.rebuildCustomCreaturesInRegistries === "function") {
+            window.rebuildCustomCreaturesInRegistries();
+        }
+        if (typeof window.renderHouseRulesAccordion === "function") {
+            window.renderHouseRulesAccordion();
+        }
     }
 
     // 2. Restore State
@@ -34749,6 +34855,21 @@ window.toggleMountCatalogModal = function() {
         `;
         document.body.appendChild(modal);
     } else {
+        const selEl = document.getElementById("catalog-mount-select");
+        if (selEl) {
+            let opts = `<option value="None">-- Select Mount --</option>`;
+            const knownMounts = ["Bear", "Bear, Sun", "Boar", "Boar-croc", "Camel", "Crocodile", "Dog", "Eagle, Giant", "Goat, War", "Granas", "Gryphon", "Hawk, Giant", "Hellhound", "Horse", "Hyena", "Hyena, Six-paw", "Jaguar", "Keck", "Keck [Terror Bird]", "Lion", "Lion, Fire", "Lion, Mountain", "Pony", "Pegasus", "Raven, Giant", "Shadowcat", "Sheep", "Snow Leopard", "Spider, Giant", "Tarantula, Giant", "Tiger", "Unicorn", "Urox", "Urox [Juggernaut]", "Wolf", "Wolf, Frost", "Badgerknight", "Drake, Black", "Drake, Blue", "Drake, Green", "Drake, Red", "Drake, White", "Drake, Yellow", "Manticore", "Quadricorn", "Roc", "Wyrm, Cloud-", "Wyrm, Fire-", "Wyrm, Frost-", "Wyrm, Glow-", "Wyrm [Sarpa]", "Wyvern"];
+            Object.entries(compendiumRegistry).forEach(([cat, list]) => {
+                if (!Array.isArray(list)) return;
+                const mounts = list.filter(c => knownMounts.includes(c.name) || c.isMount);
+                if (mounts.length > 0) {
+                    opts += `<optgroup label="${escapeHtml(cat)}">`;
+                    mounts.forEach(c => { opts += `<option value="${escapeHtml(c.name)}">${escapeHtml(c.name)}</option>`; });
+                    opts += `</optgroup>`;
+                }
+            });
+            selEl.innerHTML = opts;
+        }
         modal.style.display = "flex";
     }
 
@@ -35225,6 +35346,17 @@ window.togglePetCatalogModal = function(index) {
         `;
         document.body.appendChild(modal);
     } else {
+        const selEl = document.getElementById("catalog-pet-select");
+        if (selEl) {
+            let opts = `<option value="None">-- Select Pet/Thrall --</option>`;
+            Object.entries(compendiumRegistry).forEach(([cat, list]) => {
+                if (!Array.isArray(list) || list.length === 0) return;
+                opts += `<optgroup label="${escapeHtml(cat)}">`;
+                list.forEach(c => { opts += `<option value="${escapeHtml(c.name)}">${escapeHtml(c.name)}</option>`; });
+                opts += `</optgroup>`;
+            });
+            selEl.innerHTML = opts;
+        }
         modal.style.display = "flex";
     }
 
@@ -37467,6 +37599,774 @@ window.deleteCustomSkillTree = function(treeId) {
     }
 
     window.renderCustomSkillTreeCreatorForm(kind, null, "None");
+};
+
+// =========================================================================
+// 🐉 CUSTOM CREATURES ENGINE (COMPENDIUM + ENCOUNTER CHARTS)
+// =========================================================================
+window.customCreaturesRegistry = window.customCreaturesRegistry || {};
+window._builtinCompendiumCategories = window._builtinCompendiumCategories || Object.keys(compendiumRegistry);
+window._injectedCustomEncounters = window._injectedCustomEncounters || [];
+let _ccDraft = null;
+
+function createEmptyCreatureDraft() {
+    return {
+        id: `cc_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        isCustom: true,
+        name: "",
+        category: window._builtinCompendiumCategories[0] || "Beast",
+        isNewCategory: false,
+        categoryDescription: "",
+        size: "B",
+        pace: "8",
+        vit: "25",
+        mana: "25",
+        avoid: "5d",
+        description: "",
+        aspects: { dex: 5, hel: 5, str: 5, act: 5, int: 5, ver: 5, hap: "" },
+        attacks: [],
+        abilities: [],
+        immunities: [],
+        resistances: [],
+        vulnerabilities: [],
+        weaknesses: [],
+        aversions: [],
+        encounters: [],
+        isMount: false,
+        mountCost: 500
+    };
+}
+
+window.toggleCustomCreatureCreator = function(forceOpen) {
+    const panel = document.getElementById("custom-creature-creator-panel");
+    if (!panel) return;
+    const shouldOpen = typeof forceOpen === "boolean"
+        ? forceOpen
+        : (panel.style.display === "none" || panel.style.display === "");
+    panel.style.display = shouldOpen ? "block" : "none";
+    if (shouldOpen && !_ccDraft) {
+        _ccDraft = createEmptyCreatureDraft();
+        window.renderCustomCreatureCreatorForm("None");
+    }
+};
+
+window.clearCustomCreatureCreator = function() {
+    _ccDraft = createEmptyCreatureDraft();
+    const sel = document.getElementById("cc-existing-select");
+    if (sel) sel.value = "None";
+    window.renderCustomCreatureCreatorForm("None");
+};
+
+window.refreshCustomCreatureExistingDropdown = function(selectedId = "None") {
+    const group = document.getElementById("cc-existing-group");
+    const sel = document.getElementById("cc-existing-select");
+    if (!group || !sel) return;
+
+    const allowPartyCustom = typeof window.isUserPartyLoreMaster === "function" && window.isUserPartyLoreMaster();
+    const entries = Object.values(window.customCreaturesRegistry || {})
+        .filter(c => c && c.name && (!c.isPartyCustom || allowPartyCustom))
+        .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
+
+    if (entries.length === 0) {
+        group.style.display = "none";
+        sel.innerHTML = '<option value="None">-- Create New --</option>';
+    } else {
+        group.style.display = "flex";
+        sel.innerHTML = '<option value="None">-- Create New --</option>' +
+            entries.map(c => `<option value="${c.id}" ${selectedId === c.id ? "selected" : ""}>${escapeHtml(c.name)} [${escapeHtml(c.category)}]</option>`).join("");
+    }
+};
+
+window.loadExistingCustomCreature = function(creatureId) {
+    if (!creatureId || creatureId === "None") {
+        _ccDraft = createEmptyCreatureDraft();
+        window.renderCustomCreatureCreatorForm("None");
+        return;
+    }
+    const existing = window.customCreaturesRegistry?.[creatureId];
+    if (existing) {
+        _ccDraft = JSON.parse(JSON.stringify(existing));
+        window.renderCustomCreatureCreatorForm(creatureId);
+    }
+};
+
+window.syncCustomCreatureDraftFromDom = function() {
+    if (!_ccDraft) return;
+    _ccDraft.name = document.getElementById("cc-name")?.value.trim() || "";
+
+    const catSel = document.getElementById("cc-category-select")?.value || "Beast";
+    if (catSel === "__new__") {
+        _ccDraft.isNewCategory = true;
+        _ccDraft.category = document.getElementById("cc-new-category-name")?.value.trim() || "Custom";
+        _ccDraft.categoryDescription = document.getElementById("cc-new-category-desc")?.value.trim() || "";
+    } else {
+        _ccDraft.isNewCategory = false;
+        _ccDraft.category = catSel;
+        _ccDraft.categoryDescription = "";
+    }
+
+    _ccDraft.size = document.getElementById("cc-size")?.value.trim() || "B";
+    _ccDraft.pace = document.getElementById("cc-pace")?.value.trim() || "8";
+
+    const parsePool = (val) => {
+        const clean = String(val || "").trim();
+        if (!clean || clean === "—") return "—";
+        return /^\d+$/.test(clean) ? parseInt(clean, 10) : clean;
+    };
+    _ccDraft.vit = parsePool(document.getElementById("cc-vit")?.value);
+    _ccDraft.mana = parsePool(document.getElementById("cc-mana")?.value);
+    _ccDraft.avoid = document.getElementById("cc-avoid")?.value.trim() || "—";
+    _ccDraft.description = document.getElementById("cc-desc")?.value || "";
+
+    const parseAspect = (id) => {
+        const raw = document.getElementById(id)?.value.trim() || "";
+        if (!raw || raw === "—") return undefined;
+        const n = parseInt(raw, 10);
+        return isNaN(n) ? undefined : n;
+    };
+    const aspects = {};
+    [["dex", "cc-dex"], ["hel", "cc-hel"], ["str", "cc-str"], ["act", "cc-act"], ["int", "cc-int"], ["ver", "cc-ver"], ["hap", "cc-hap"]].forEach(([k, id]) => {
+        const v = parseAspect(id);
+        if (v !== undefined) aspects[k] = v;
+    });
+    _ccDraft.aspects = aspects;
+
+    const attacks = [];
+    document.querySelectorAll("#cc-attacks-container .cc-attack-row").forEach(row => {
+        const name = row.querySelector(".cc-atk-name")?.value.trim() || "";
+        const roll = row.querySelector(".cc-atk-roll")?.value.trim() || "";
+        if (name || roll) attacks.push(roll ? `${name || "Attack"}: ${roll}` : name);
+    });
+    _ccDraft.attacks = attacks;
+
+    const parseComma = (id) => (document.getElementById(id)?.value || "").split(",").map(s => s.trim()).filter(Boolean);
+    _ccDraft.abilities = parseComma("cc-abilities");
+    _ccDraft.immunities = parseComma("cc-immunities");
+    _ccDraft.resistances = parseComma("cc-resistances");
+    _ccDraft.vulnerabilities = parseComma("cc-vulnerabilities");
+    _ccDraft.weaknesses = parseComma("cc-weaknesses");
+    _ccDraft.aversions = parseComma("cc-aversions");
+
+    const encounters = [];
+    document.querySelectorAll("#cc-encounters-container .cc-encounter-row").forEach(row => {
+        const region = row.querySelector(".cc-enc-region")?.value || "None";
+        const tier = row.querySelector(".cc-enc-tier")?.value || "minor";
+        if (region && region !== "None") {
+            encounters.push({ region, tier });
+        }
+    });
+    _ccDraft.encounters = encounters;
+
+    _ccDraft.isMount = !!document.getElementById("cc-is-mount")?.checked;
+    _ccDraft.mountCost = Math.max(0, parseInt(document.getElementById("cc-mount-cost")?.value, 10) || 0);
+};
+
+window.renderCustomCreatureCreatorForm = function(editingId = null) {
+    const form = document.getElementById("custom-creature-creator-form");
+    if (!form) return;
+    if (!_ccDraft) _ccDraft = createEmptyCreatureDraft();
+
+    const isEditing = editingId ? (editingId !== "None") : Boolean(window.customCreaturesRegistry?.[_ccDraft.id]);
+    const effectiveEditingId = editingId || (isEditing ? _ccDraft.id : "None");
+    window.refreshCustomCreatureExistingDropdown(effectiveEditingId);
+
+    const existingCats = Object.keys(compendiumRegistry).sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
+    const isCustomCat = _ccDraft.isNewCategory || (_ccDraft.category && !existingCats.includes(_ccDraft.category));
+    const catOpts = [
+        ...existingCats.map(c => `<option value="${escapeHtml(c)}" ${!isCustomCat && _ccDraft.category === c ? "selected" : ""}>${escapeHtml(c)}</option>`),
+        `<option value="__new__" ${isCustomCat ? "selected" : ""}>+ Create New Category...</option>`
+    ].join("");
+
+    const asp = _ccDraft.aspects || {};
+    const regions = Object.keys(encounterChartsRegistry).sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
+
+    const attackRowsHtml = (_ccDraft.attacks || []).map((atkStr, idx) => {
+        const colonIdx = atkStr.indexOf(":");
+        const aName = colonIdx !== -1 ? atkStr.slice(0, colonIdx).trim() : "Attack";
+        const aRoll = colonIdx !== -1 ? atkStr.slice(colonIdx + 1).trim() : atkStr.trim();
+        return `
+            <div class="cc-attack-row" style="display: grid; grid-template-columns: 1.5fr 2fr auto; gap: 6px; align-items: center; margin-bottom: 4px;">
+                <input type="text" class="cc-atk-name" value="${escapeHtml(aName)}" placeholder="Attack Name (e.g. Bite)">
+                <input type="text" class="cc-atk-roll" value="${escapeHtml(aRoll)}" placeholder="Roll / Type (e.g. 6d+2; Crush)">
+                <button type="button" class="pnp-edit-btn" onclick="window.removeCcAttackRow(${idx})" style="color: #b82c2c; font-size: 1rem; font-weight: bold;">&times;</button>
+            </div>
+        `;
+    }).join("");
+
+    const encRowsHtml = (_ccDraft.encounters || []).map((enc, idx) => `
+        <div class="cc-encounter-row" style="display: grid; grid-template-columns: 2fr 1fr auto; gap: 6px; align-items: center; margin-bottom: 4px;">
+            <select class="cc-enc-region">
+                <option value="None">-- Select Region --</option>
+                ${regions.map(r => `<option value="${escapeHtml(r)}" ${enc.region === r ? "selected" : ""}>${escapeHtml(r)}</option>`).join("")}
+            </select>
+            <select class="cc-enc-tier">
+                <option value="minor" ${enc.tier === "minor" ? "selected" : ""}>Minor Combat</option>
+                <option value="moderate" ${enc.tier === "moderate" ? "selected" : ""}>Moderate Combat</option>
+                <option value="major" ${enc.tier === "major" ? "selected" : ""}>Major Combat</option>
+            </select>
+            <button type="button" class="pnp-edit-btn" onclick="window.removeCcEncounterRow(${idx})" style="color: #b82c2c; font-size: 1rem; font-weight: bold;">&times;</button>
+        </div>
+    `).join("");
+
+    form.innerHTML = `
+        <div style="display: grid; grid-template-columns: 2fr 1.5fr 0.7fr 1fr; gap: 8px; margin-bottom: 8px;">
+            <div class="builder-group" style="margin-bottom: 0;">
+                <label>Creature Name <span style="color: var(--danger-red);">*</span></label>
+                <input type="text" id="cc-name" value="${escapeHtml(_ccDraft.name || "")}" placeholder="e.g. Ash Hound">
+            </div>
+            <div class="builder-group" style="margin-bottom: 0;">
+                <label>Category</label>
+                <select id="cc-category-select" onchange="window.onCcCategoryChange(this.value)">${catOpts}</select>
+            </div>
+            <div class="builder-group" style="margin-bottom: 0;">
+                <label>Size</label>
+                <input type="text" id="cc-size" value="${escapeHtml(_ccDraft.size || "B")}" style="text-align: center;">
+            </div>
+            <div class="builder-group" style="margin-bottom: 0;">
+                <label>Pace</label>
+                <input type="text" id="cc-pace" value="${escapeHtml(_ccDraft.pace || "8")}" style="text-align: center;">
+            </div>
+        </div>
+
+        <div id="cc-new-category-wrap" style="display: ${isCustomCat ? "grid" : "none"}; grid-template-columns: 1fr 2fr; gap: 8px; margin-bottom: 8px;">
+            <div class="builder-group" style="margin-bottom: 0;">
+                <label>New Category Name <span style="color: var(--danger-red);">*</span></label>
+                <input type="text" id="cc-new-category-name" value="${escapeHtml(isCustomCat ? (_ccDraft.category || "") : "")}" placeholder="e.g. Abyssal">
+            </div>
+            <div class="builder-group" style="margin-bottom: 0;">
+                <label>New Category Description (Optional)</label>
+                <input type="text" id="cc-new-category-desc" value="${escapeHtml(_ccDraft.categoryDescription || "")}" placeholder="Category overview shown at top of accordion...">
+            </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-bottom: 8px;">
+            <div class="builder-group" style="margin-bottom: 0;"><label style="text-align:center;">DEX</label><input type="text" id="cc-dex" value="${asp.dex ?? ""}" placeholder="—" style="text-align:center;"></div>
+            <div class="builder-group" style="margin-bottom: 0;"><label style="text-align:center;">HEL</label><input type="text" id="cc-hel" value="${asp.hel ?? ""}" placeholder="—" style="text-align:center;"></div>
+            <div class="builder-group" style="margin-bottom: 0;"><label style="text-align:center;">STR</label><input type="text" id="cc-str" value="${asp.str ?? ""}" placeholder="—" style="text-align:center;"></div>
+            <div class="builder-group" style="margin-bottom: 0;"><label style="text-align:center;">ACT</label><input type="text" id="cc-act" value="${asp.act ?? ""}" placeholder="—" style="text-align:center;"></div>
+            <div class="builder-group" style="margin-bottom: 0;"><label style="text-align:center;">INT</label><input type="text" id="cc-int" value="${asp.int ?? ""}" placeholder="—" style="text-align:center;"></div>
+            <div class="builder-group" style="margin-bottom: 0;"><label style="text-align:center;">VER</label><input type="text" id="cc-ver" value="${asp.ver ?? ""}" placeholder="—" style="text-align:center;"></div>
+            <div class="builder-group" style="margin-bottom: 0;"><label style="text-align:center;">HAP</label><input type="text" id="cc-hap" value="${asp.hap ?? ""}" placeholder="—" style="text-align:center;"></div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr 1.5fr; gap: 8px; margin-bottom: 8px;">
+            <div class="builder-group" style="margin-bottom: 0;"><label>Vitality</label><input type="text" id="cc-vit" value="${escapeHtml(String(_ccDraft.vit ?? "25"))}" style="text-align:center;"></div>
+            <div class="builder-group" style="margin-bottom: 0;"><label>Mana</label><input type="text" id="cc-mana" value="${escapeHtml(String(_ccDraft.mana ?? "25"))}" style="text-align:center;"></div>
+            <div class="builder-group" style="margin-bottom: 0;"><label>Avoidance</label><input type="text" id="cc-avoid" value="${escapeHtml(_ccDraft.avoid || "5d")}" style="text-align:center;"></div>
+        </div>
+
+        <div class="builder-group" style="margin-bottom: 8px;">
+            <label>Description</label>
+            <textarea id="cc-desc" rows="2" style="width: 100%; padding: 6px; font-size: 0.82rem; box-sizing: border-box; resize: vertical; font-family: inherit;" placeholder="Lore, behavior, and habitat...">${escapeHtml(_ccDraft.description || "")}</textarea>
+        </div>
+
+        <div class="cc-sub-card" style="border: 1px solid var(--border-warm); border-radius: 4px; padding: 8px; margin-bottom: 8px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                <label style="font-size: 0.75rem; font-weight: bold; color: var(--primary-red); margin: 0;">Attacks</label>
+                <button type="button" class="pnp-edit-btn" onclick="window.addCcAttackRow()">+ Add Attack</button>
+            </div>
+            <div id="cc-attacks-container">${attackRowsHtml || '<div class="hint">No attacks added.</div>'}</div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px;">
+            <div class="builder-group" style="margin-bottom: 0;"><label>Special Abilities (comma-separated)</label><input type="text" id="cc-abilities" value="${escapeHtml((_ccDraft.abilities || []).join(", "))}" placeholder="e.g. Darkvision, Regenerate"></div>
+            <div class="builder-group" style="margin-bottom: 0;"><label>Immunities (comma-separated)</label><input type="text" id="cc-immunities" value="${escapeHtml((_ccDraft.immunities || []).join(", "))}" placeholder="e.g. Fire, Disease"></div>
+            <div class="builder-group" style="margin-bottom: 0;"><label>Resistances (comma-separated)</label><input type="text" id="cc-resistances" value="${escapeHtml((_ccDraft.resistances || []).join(", "))}" placeholder="e.g. Frost, Magic"></div>
+            <div class="builder-group" style="margin-bottom: 0;"><label>Vulnerabilities (comma-separated)</label><input type="text" id="cc-vulnerabilities" value="${escapeHtml((_ccDraft.vulnerabilities || []).join(", "))}" placeholder="e.g. Light"></div>
+            <div class="builder-group" style="margin-bottom: 0;"><label>Weaknesses (comma-separated)</label><input type="text" id="cc-weaknesses" value="${escapeHtml((_ccDraft.weaknesses || []).join(", "))}"></div>
+            <div class="builder-group" style="margin-bottom: 0;"><label>Aversions (comma-separated)</label><input type="text" id="cc-aversions" value="${escapeHtml((_ccDraft.aversions || []).join(", "))}" placeholder="e.g. Silver"></div>
+        </div>
+
+        <div class="cc-sub-card" style="border: 1px solid var(--border-warm); border-radius: 4px; padding: 8px; margin-bottom: 8px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                <label style="font-size: 0.75rem; font-weight: bold; color: var(--primary-red); margin: 0;">Encounter Charts</label>
+                <button type="button" class="pnp-edit-btn" onclick="window.addCcEncounterRow()">+ Add Encounter Chart</button>
+            </div>
+            <div id="cc-encounters-container">${encRowsHtml || '<div class="hint">Not assigned to any encounter charts.</div>'}</div>
+        </div>
+
+        <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 8px;">
+            <label style="display: inline-flex; align-items: center; gap: 6px; margin: 0; font-size: 0.8rem; cursor: pointer;">
+                <input type="checkbox" id="cc-is-mount" ${_ccDraft.isMount ? "checked" : ""} onchange="document.getElementById('cc-mount-cost-wrap').style.display = this.checked ? 'flex' : 'none';">
+                <span>Available in Mount Catalog &amp; Bazaar Mounts</span>
+            </label>
+            <div id="cc-mount-cost-wrap" style="display: ${_ccDraft.isMount ? "flex" : "none"}; align-items: center; gap: 6px;">
+                <label style="margin: 0; font-size: 0.78rem;">Mount Price (£):</label>
+                <input type="number" id="cc-mount-cost" min="0" value="${_ccDraft.mountCost ?? 500}" style="width: 90px; height: 26px; text-align: right;">
+            </div>
+        </div>
+
+        <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; border-top: 1px dashed var(--border-warm); padding-top: 10px;">
+            ${isEditing ? `<button type="button" class="builder-btn" onclick="window.deleteCustomCreature('${effectiveEditingId}')" style="background:#7a1f1f; color:#fff;">Delete</button>` : ""}
+            <button type="button" class="builder-btn builder-btn-cancel" onclick="window.clearCustomCreatureCreator()">Cancel</button>
+            <button type="button" class="builder-btn builder-btn-save" onclick="window.saveCustomCreature()">Save</button>
+        </div>
+    `;
+};
+
+window.onCcCategoryChange = function(val) {
+    const wrap = document.getElementById("cc-new-category-wrap");
+    if (wrap) wrap.style.display = val === "__new__" ? "grid" : "none";
+};
+
+window.addCcAttackRow = function() {
+    window.syncCustomCreatureDraftFromDom();
+    _ccDraft.attacks.push("Attack: 5d");
+    window.renderCustomCreatureCreatorForm();
+};
+
+window.removeCcAttackRow = function(idx) {
+    window.syncCustomCreatureDraftFromDom();
+    _ccDraft.attacks.splice(idx, 1);
+    window.renderCustomCreatureCreatorForm();
+};
+
+window.addCcEncounterRow = function() {
+    window.syncCustomCreatureDraftFromDom();
+    _ccDraft.encounters.push({ region: "None", tier: "minor" });
+    window.renderCustomCreatureCreatorForm();
+};
+
+window.removeCcEncounterRow = function(idx) {
+    window.syncCustomCreatureDraftFromDom();
+    _ccDraft.encounters.splice(idx, 1);
+    window.renderCustomCreatureCreatorForm();
+};
+
+window.rebuildCustomCreaturesInRegistries = function(opts = {}) {
+    // 1. Remove previously injected custom creatures & empty custom categories
+    Object.keys(compendiumRegistry).forEach(cat => {
+        if (!Array.isArray(compendiumRegistry[cat])) return;
+        compendiumRegistry[cat] = compendiumRegistry[cat].filter(c => !c.isCustomCreature);
+        if (compendiumRegistry[cat].length === 0 && !window._builtinCompendiumCategories.includes(cat)) {
+            delete compendiumRegistry[cat];
+            delete compendiumCategoryDescriptions[cat];
+        }
+    });
+
+    // 2. Remove previously injected custom encounter entries
+    window._injectedCustomEncounters.forEach(({ region, tier, name }) => {
+        const list = encounterChartsRegistry[region]?.[tier];
+        if (!Array.isArray(list)) return;
+        const idx = list.indexOf(name);
+        if (idx !== -1) list.splice(idx, 1);
+    });
+    window._injectedCustomEncounters = [];
+
+    // 3. Remove previously injected custom mount Bazaar items
+    Object.keys(itemRegistry).forEach(k => {
+        if (k.startsWith("beast_custom_")) delete itemRegistry[k];
+    });
+
+    // 4. Insert all custom creatures alphabetically into their category & encounter charts
+    const customCreatures = Object.values(window.customCreaturesRegistry || {})
+        .filter(c => c && c.name)
+        .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
+
+    customCreatures.forEach(c => {
+        const catName = c.category || "Custom";
+        if (!compendiumRegistry[catName]) {
+            compendiumRegistry[catName] = [];
+        }
+        if (c.categoryDescription && !window._builtinCompendiumCategories.includes(catName)) {
+            compendiumCategoryDescriptions[catName] = c.categoryDescription;
+        }
+
+        const creatureObj = {
+            name: c.name,
+            description: c.description || "",
+            size: c.size || "B",
+            pace: c.pace || "8",
+            vit: c.vit ?? "—",
+            mana: c.mana ?? "—",
+            avoid: c.avoid || "—",
+            aspects: c.aspects || {},
+            attacks: c.attacks || [],
+            abilities: c.abilities || [],
+            immunities: c.immunities || [],
+            resistances: c.resistances || [],
+            vulnerabilities: c.vulnerabilities || [],
+            weaknesses: c.weaknesses || [],
+            aversions: c.aversions || [],
+            isMount: !!c.isMount,
+            isCustomCreature: true,
+            customId: c.id
+        };
+
+        const catList = compendiumRegistry[catName];
+        let insertIdx = catList.findIndex(existing => existing.name.localeCompare(c.name, undefined, { sensitivity: "base" }) > 0);
+        if (insertIdx === -1) catList.push(creatureObj);
+        else catList.splice(insertIdx, 0, creatureObj);
+
+        // Encounter charts insertion (alphabetical)
+        (c.encounters || []).forEach(enc => {
+            if (!enc || !enc.region || !encounterChartsRegistry[enc.region]) return;
+            const tierList = encounterChartsRegistry[enc.region][enc.tier];
+            if (!Array.isArray(tierList) || tierList.includes(c.name)) return;
+
+            let eIdx = tierList.findIndex(existing => existing.localeCompare(c.name, undefined, { sensitivity: "base" }) > 0);
+            if (eIdx === -1) tierList.push(c.name);
+            else tierList.splice(eIdx, 0, c.name);
+            window._injectedCustomEncounters.push({ region: enc.region, tier: enc.tier, name: c.name });
+        });
+
+        // Optional Mount Bazaar registration
+        if (c.isMount) {
+            itemRegistry[`beast_custom_${c.id}`] = {
+                name: c.name,
+                type: "beast",
+                cost: parseInt(c.mountCost, 10) || 0,
+                description: c.description || "A custom mount of the Crystal Sphere."
+            };
+        }
+    });
+
+    if (opts.skipUiRefresh) return;
+
+    // 5. Refresh Compendium UI while preserving expanded categories and selected encounter region
+    const accordion = document.querySelector("#tab-compendium .compendium-accordion");
+    if (accordion) {
+        const openHeaders = new Set();
+        accordion.querySelectorAll(".skill-item").forEach(itemEl => {
+            const hdr = itemEl.querySelector(".skill-header");
+            const body = itemEl.querySelector(".skill-body");
+            if (hdr && body && body.style.display === "block") {
+                openHeaders.add(hdr.textContent.replace(/[▾▴]/g, "").trim());
+            }
+        });
+        const prevRegion = document.getElementById("encounter-region-select")?.value || "None";
+
+        generateCompendiumTab();
+        renderEncounterChartsUI();
+
+        const newRegionSel = document.getElementById("encounter-region-select");
+        if (newRegionSel && prevRegion !== "None") {
+            newRegionSel.value = prevRegion;
+            window.updateEncounterDisplay(prevRegion);
+        }
+
+        if (openHeaders.size > 0) {
+            accordion.querySelectorAll(".skill-item").forEach(itemEl => {
+                const hdr = itemEl.querySelector(".skill-header");
+                if (hdr && openHeaders.has(hdr.textContent.replace(/[▾▴]/g, "").trim())) {
+                    toggleSkill(hdr);
+                }
+            });
+        }
+    }
+
+    if (typeof renderCompendiumInspectorUI === "function") renderCompendiumInspectorUI();
+    if (typeof generateBazaarTab === "function") generateBazaarTab();
+};
+
+window.saveCustomCreature = function() {
+    window.syncCustomCreatureDraftFromDom();
+    if (!_ccDraft.name) {
+        alert("Please enter a Creature Name.");
+        document.getElementById("cc-name")?.focus();
+        return;
+    }
+    if (_ccDraft.isNewCategory && !_ccDraft.category) {
+        alert("Please enter a New Category Name.");
+        document.getElementById("cc-new-category-name")?.focus();
+        return;
+    }
+
+    const savedId = _ccDraft.id;
+    window.customCreaturesRegistry[savedId] = JSON.parse(JSON.stringify(_ccDraft));
+    window.rebuildCustomCreaturesInRegistries();
+
+    if (typeof window.onCustomCreatureSaved === "function") {
+        window.onCustomCreatureSaved(savedId);
+    }
+
+    window.clearCustomCreatureCreator();
+    window.toggleCustomCreatureCreator(false);
+};
+
+window.deleteCustomCreature = function(creatureId) {
+    if (!creatureId || creatureId === "None" || !window.customCreaturesRegistry[creatureId]) return;
+    const name = window.customCreaturesRegistry[creatureId].name;
+    if (!confirm(`Delete custom creature "${name}"?`)) return;
+
+    delete window.customCreaturesRegistry[creatureId];
+    window.rebuildCustomCreaturesInRegistries();
+
+    if (typeof window.onCustomCreatureDeleted === "function") {
+        window.onCustomCreatureDeleted(creatureId);
+    }
+
+    window.clearCustomCreatureCreator();
+};
+
+
+// =========================================================================
+// 📜 HOUSE RULES ENGINE (SUBDIVIDABLE & REORGANIZABLE)
+// =========================================================================
+window.houseRulesData = window.houseRulesData || [];
+let _hrDraft = null;
+
+window.toggleHouseRulesEditor = function(forceOpen) {
+    const panel = document.getElementById("house-rules-editor-panel");
+    if (!panel) return;
+    const shouldOpen = typeof forceOpen === "boolean"
+        ? forceOpen
+        : (panel.style.display === "none" || panel.style.display === "");
+    panel.style.display = shouldOpen ? "block" : "none";
+    if (shouldOpen) {
+        _hrDraft = JSON.parse(JSON.stringify(window.houseRulesData || []));
+        window.renderHouseRulesEditorForm();
+    }
+};
+
+window.syncHouseRulesDraftFromDom = function() {
+    if (!Array.isArray(_hrDraft)) return;
+    const cards = document.querySelectorAll("#house-rules-editor-form .hr-section-card");
+    const nextSections = [];
+
+    cards.forEach(card => {
+        const idx = parseInt(card.getAttribute("data-sec-idx"), 10);
+        const orig = _hrDraft[idx] || {};
+        if (orig.isReadOnlyInEditor) {
+            nextSections.push(orig);
+            return;
+        }
+        const rules = [];
+        card.querySelectorAll(".hr-rule-card").forEach(rCard => {
+            const rIdx = parseInt(rCard.getAttribute("data-rule-idx"), 10);
+            const origRule = orig.rules?.[rIdx] || {};
+            rules.push({
+                id: origRule.id || `rule_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+                title: rCard.querySelector(".hr-rule-title")?.value || "",
+                body: rCard.querySelector(".hr-rule-body")?.value || ""
+            });
+        });
+        nextSections.push({
+            id: orig.id || `sec_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+            title: card.querySelector(".hr-sec-title")?.value || "Untitled Section",
+            description: card.querySelector(".hr-sec-desc")?.value || "",
+            isPartyCustom: !!orig.isPartyCustom,
+            rules
+        });
+    });
+
+    _hrDraft = nextSections;
+};
+
+window.renderHouseRulesEditorForm = function() {
+    const form = document.getElementById("house-rules-editor-form");
+    if (!form) return;
+    if (!Array.isArray(_hrDraft)) _hrDraft = [];
+
+    const isLM = typeof window.isUserPartyLoreMaster === "function" && window.isUserPartyLoreMaster();
+    const editableSections = _hrDraft.map((sec, sIdx) => ({ sec, sIdx }))
+        .filter(({ sec }) => !sec.isPartyCustom || isLM);
+
+    const sectionsHtml = _hrDraft.map((sec, sIdx) => {
+        const isLockedParty = Boolean(sec.isPartyCustom && !isLM);
+        sec.isReadOnlyInEditor = isLockedParty;
+
+        if (isLockedParty) {
+            return `
+                <div class="hr-section-card" data-sec-idx="${sIdx}" style="border: 1px dashed var(--border-dark); border-radius: 6px; padding: 10px; margin-bottom: 10px; opacity: 0.75;">
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <strong>${escapeHtml(sec.title || "Party Section")} <span class="party-badge lm" style="margin-left: 6px;">Lore Master</span></strong>
+                        <span class="hint">Managed by your Lore Master</span>
+                    </div>
+                </div>
+            `;
+        }
+
+        const rulesHtml = (sec.rules || []).map((rule, rIdx) => {
+            const moveOpts = editableSections
+                .filter(({ sIdx: targetIdx }) => targetIdx !== sIdx)
+                .map(({ sec: targetSec, sIdx: targetIdx }) =>
+                    `<option value="${targetIdx}">${escapeHtml(targetSec.title || `Section ${targetIdx + 1}`)}</option>`
+                ).join("");
+
+            return `
+                <div class="hr-rule-card" data-rule-idx="${rIdx}" style="border: 1px dotted var(--border-dark); border-radius: 4px; padding: 8px; margin-bottom: 6px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 6px; flex-wrap: wrap;">
+                        <input type="text" class="hr-rule-title" value="${escapeHtml(rule.title || "")}" placeholder="Rule Title..." style="flex: 1; min-width: 160px; font-weight: bold;">
+                        <div style="display: flex; gap: 4px; align-items: center;">
+                            ${rIdx > 0 ? `<button type="button" class="btn-sm" onclick="window.moveHouseRule(${sIdx}, ${rIdx}, -1)" title="Move Up">↑</button>` : ""}
+                            ${rIdx < (sec.rules.length - 1) ? `<button type="button" class="btn-sm" onclick="window.moveHouseRule(${sIdx}, ${rIdx}, 1)" title="Move Down">↓</button>` : ""}
+                            ${moveOpts ? `
+                                <select onchange="if(this.value !== '') window.transferHouseRule(${sIdx}, ${rIdx}, parseInt(this.value, 10));" style="font-size: 0.75rem; padding: 2px 4px; height: 26px;">
+                                    <option value="">Move to...</option>
+                                    ${moveOpts}
+                                </select>
+                            ` : ""}
+                            <button type="button" class="pnp-edit-btn" onclick="window.removeHouseRule(${sIdx}, ${rIdx})" style="color: #b82c2c;">Delete</button>
+                        </div>
+                    </div>
+                    <textarea class="hr-rule-body" rows="2" style="width: 100%; padding: 6px; font-size: 0.82rem; box-sizing: border-box; resize: vertical; font-family: inherit;" placeholder="Write rule text...">${escapeHtml(rule.body || "")}</textarea>
+                </div>
+            `;
+        }).join("");
+
+        return `
+            <div class="hr-section-card" data-sec-idx="${sIdx}" style="border: 1px solid var(--border-warm); border-radius: 6px; padding: 10px; margin-bottom: 10px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; flex-wrap: wrap;">
+                    <input type="text" class="hr-sec-title" value="${escapeHtml(sec.title || "")}" placeholder="Section Title (e.g. Combat, Resting)..." style="flex: 1; min-width: 180px; font-weight: bold;">
+                    <div style="display: flex; gap: 4px; align-items: center;">
+                        ${sIdx > 0 ? `<button type="button" class="btn-sm" onclick="window.moveHouseRuleSection(${sIdx}, -1)" title="Move Section Up">↑</button>` : ""}
+                        ${sIdx < (_hrDraft.length - 1) ? `<button type="button" class="btn-sm" onclick="window.moveHouseRuleSection(${sIdx}, 1)" title="Move Section Down">↓</button>` : ""}
+                        <button type="button" class="btn-sm" onclick="window.addHouseRule(${sIdx})">+ Add Rule</button>
+                        <button type="button" class="pnp-edit-btn" onclick="window.removeHouseRuleSection(${sIdx})" style="color: #b82c2c;">Delete Section</button>
+                    </div>
+                </div>
+                <input type="text" class="hr-sec-desc" value="${escapeHtml(sec.description || "")}" placeholder="Optional section overview..." style="width: 100%; margin-bottom: 8px; box-sizing: border-box; font-size: 0.8rem;">
+                <div>${rulesHtml || '<div class="hint">No rules in this section yet. Click "+ Add Rule".</div>'}</div>
+            </div>
+        `;
+    }).join("");
+
+    form.innerHTML = `
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+            <span class="hint">Subdivide into sections, reorder with ↑ / ↓, or move rules between sections.</span>
+            <button type="button" class="btn-sm btn-primary" onclick="window.addHouseRuleSection()">+ Add Section</button>
+        </div>
+        ${sectionsHtml || '<div class="hint" style="padding: 10px; text-align: center;">No sections yet. Click "+ Add Section" to begin.</div>'}
+        <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; border-top: 1px dashed var(--border-warm); padding-top: 10px;">
+            <button type="button" class="builder-btn builder-btn-cancel" onclick="window.toggleHouseRulesEditor(false)">Cancel</button>
+            <button type="button" class="builder-btn builder-btn-save" onclick="window.saveHouseRules()">Save House Rules</button>
+        </div>
+    `;
+};
+
+window.addHouseRuleSection = function() {
+    window.syncHouseRulesDraftFromDom();
+    _hrDraft.push({
+        id: `sec_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+        title: `Section ${_hrDraft.length + 1}`,
+        description: "",
+        isPartyCustom: false,
+        rules: [{ id: `rule_${Date.now()}`, title: "New Rule", body: "" }]
+    });
+    window.renderHouseRulesEditorForm();
+};
+
+window.removeHouseRuleSection = function(sIdx) {
+    window.syncHouseRulesDraftFromDom();
+    const title = _hrDraft[sIdx]?.title || "this section";
+    if (!confirm(`Delete section "${title}" and all rules inside it?`)) return;
+    _hrDraft.splice(sIdx, 1);
+    window.renderHouseRulesEditorForm();
+};
+
+window.moveHouseRuleSection = function(sIdx, dir) {
+    window.syncHouseRulesDraftFromDom();
+    const target = sIdx + dir;
+    if (target < 0 || target >= _hrDraft.length) return;
+    const tmp = _hrDraft[sIdx];
+    _hrDraft[sIdx] = _hrDraft[target];
+    _hrDraft[target] = tmp;
+    window.renderHouseRulesEditorForm();
+};
+
+window.addHouseRule = function(sIdx) {
+    window.syncHouseRulesDraftFromDom();
+    if (!_hrDraft[sIdx]) return;
+    if (!Array.isArray(_hrDraft[sIdx].rules)) _hrDraft[sIdx].rules = [];
+    _hrDraft[sIdx].rules.push({
+        id: `rule_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+        title: "New Rule",
+        body: ""
+    });
+    window.renderHouseRulesEditorForm();
+};
+
+window.removeHouseRule = function(sIdx, rIdx) {
+    window.syncHouseRulesDraftFromDom();
+    _hrDraft[sIdx]?.rules?.splice(rIdx, 1);
+    window.renderHouseRulesEditorForm();
+};
+
+window.moveHouseRule = function(sIdx, rIdx, dir) {
+    window.syncHouseRulesDraftFromDom();
+    const rules = _hrDraft[sIdx]?.rules;
+    if (!rules) return;
+    const target = rIdx + dir;
+    if (target < 0 || target >= rules.length) return;
+    const tmp = rules[rIdx];
+    rules[rIdx] = rules[target];
+    rules[target] = tmp;
+    window.renderHouseRulesEditorForm();
+};
+
+window.transferHouseRule = function(fromSIdx, rIdx, toSIdx) {
+    window.syncHouseRulesDraftFromDom();
+    if (!_hrDraft[fromSIdx]?.rules?.[rIdx] || !_hrDraft[toSIdx]) return;
+    const [moved] = _hrDraft[fromSIdx].rules.splice(rIdx, 1);
+    if (!Array.isArray(_hrDraft[toSIdx].rules)) _hrDraft[toSIdx].rules = [];
+    _hrDraft[toSIdx].rules.push(moved);
+    window.renderHouseRulesEditorForm();
+};
+
+window.saveHouseRules = function() {
+    window.syncHouseRulesDraftFromDom();
+    const isLM = typeof window.isUserPartyLoreMaster === "function" && window.isUserPartyLoreMaster();
+
+    window.houseRulesData = (_hrDraft || []).map(sec => {
+        const clean = {
+            id: sec.id,
+            title: (sec.title || "").trim() || "Untitled Section",
+            description: (sec.description || "").trim(),
+            isPartyCustom: isLM ? true : !!sec.isPartyCustom,
+            rules: (sec.rules || []).filter(r => (r.title || "").trim() || (r.body || "").trim()).map(r => ({
+                id: r.id,
+                title: (r.title || "").trim() || "Rule",
+                body: (r.body || "").trim()
+            }))
+        };
+        return clean;
+    });
+
+    window.renderHouseRulesAccordion();
+    window.toggleHouseRulesEditor(false);
+
+    if (typeof window.onHouseRulesSaved === "function") {
+        window.onHouseRulesSaved();
+    }
+    if (typeof window.onSheetChanged === "function") {
+        window.onSheetChanged();
+    }
+};
+
+window.renderHouseRulesAccordion = function() {
+    const body = document.getElementById("house-rules-accordion-body");
+    if (!body) return;
+
+    const sections = window.houseRulesData || [];
+    if (sections.length === 0) {
+        body.innerHTML = `<p class="hint" style="margin: 0;">No house rules added yet. Click "+ Edit House Rules" above to add and organize house rules.</p>`;
+        return;
+    }
+
+    body.innerHTML = sections.map(sec => {
+        const rulesHtml = (sec.rules || []).length === 0
+            ? `<li style="list-style: none; color: var(--text-muted); font-style: italic;">No rules in this section.</li>`
+            : sec.rules.map(rule => `
+                <li style="margin-bottom: 10px;">
+                    <strong>${escapeHtml(rule.title)}:</strong>
+                    ${rule.body ? `<div style="white-space: pre-line; margin-top: 2px;">${escapeHtml(rule.body)}</div>` : ""}
+                </li>
+            `).join("");
+
+        return `
+            <details open style="margin-bottom: 12px; border: 1px solid var(--border-warm); border-radius: 6px; padding: 10px 12px;">
+                <summary style="cursor: pointer; font-weight: bold; color: var(--primary-red); font-size: 1rem;">
+                    ${escapeHtml(sec.title)}
+                    ${sec.isPartyCustom ? `<span class="party-badge lm" style="margin-left: 6px;">Party</span>` : ""}
+                </summary>
+                ${sec.description ? `<p class="hint" style="margin: 6px 0 8px 0;">${escapeHtml(sec.description)}</p>` : ""}
+                <ul style="margin: 8px 0 0 0; padding-left: 18px; line-height: 1.45;">
+                    ${rulesHtml}
+                </ul>
+            </details>
+        `;
+    }).join("");
 };
 
 window.CSCSBridge = {
