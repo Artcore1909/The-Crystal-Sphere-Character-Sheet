@@ -1571,6 +1571,7 @@ body:is(.theme-aizenfestung, .theme-barrowlands, .theme-bel-agor, .theme-bel-ina
 /* Custom Skill Tree Creator (Themed) */
     & #custom-skill-tree-creator-panel,
     & #custom-creature-creator-panel,
+    & #custom-ethnos-creator-panel,
     & #house-rules-editor-panel {
         background-color: var(--t-bg-card) !important;
         border-color: var(--theme-border) !important;
@@ -1579,6 +1580,7 @@ body:is(.theme-aizenfestung, .theme-barrowlands, .theme-bel-agor, .theme-bel-ina
 
     & #custom-skill-tree-creator-form,
     & #custom-creature-creator-form,
+    & #custom-ethnos-creator-form,
     & #house-rules-editor-form {
         background-color: var(--t-bg-card) !important;
         border-color: var(--theme-border) !important;
@@ -1599,6 +1601,7 @@ body:is(.theme-aizenfestung, .theme-barrowlands, .theme-bel-agor, .theme-bel-ina
     }
 
     & #creature-party-status-banner,
+    & #ethnos-party-status-banner,
     & #house-rules-party-status-banner {
         background-color: var(--t-bg-elevated) !important;
         border-color: var(--theme-border) !important;
@@ -4813,8 +4816,11 @@ body.auth-locked #party-chat-dock {
 
         <!-- Row 2: Origin & Environment -->
         <div class="form-group span-4"> 
-          <label for="char-ethnos">Select Ethnos</label> 
-          <select id="char-ethnos" onchange="calculateSheet()"> 
+          <label for="char-ethnos" style="display: flex; justify-content: space-between; align-items: baseline;">
+            <span>Select Ethnos</span>
+            <button type="button" id="toggle-custom-ethnos-creator-btn" class="pnp-edit-btn" onclick="window.toggleCustomEthnosCreator()" style="font-size: 0.72rem; font-weight: normal; text-transform: none; opacity: 0.75;">+ Custom Ethnos</button>
+          </label> 
+          <select id="char-ethnos" onchange="calculateSheet()">
             <option value="None" selected disabled>Select Ethnos...</option>
             <option value="Aquoi">Aquoi</option> 
             <option value="Dwarven">Dwarven</option> 
@@ -4961,7 +4967,25 @@ body.auth-locked #party-chat-dock {
           </select> 
         </div> 
       </div> <!-- Close conditional-modifiers -->
-      
+
+      <!-- Create Custom Ethnos (Hidden until "+ Custom Ethnos" is clicked) -->
+      <div id="custom-ethnos-creator-panel" class="aspect-card" style="display: none; margin-top: 15px; padding: 15px; background: #fffcf7; border: 1px solid #d97706; text-align: left;">
+        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-light); padding-bottom: 5px; margin-bottom: 10px;">
+          <h3 style="margin: 0; color: var(--primary-red);">Create Custom Ethnos</h3>
+          <div style="display: flex; gap: 8px; align-items: center;">
+            <button type="button" class="pnp-edit-btn" onclick="window.clearCustomEthnosCreator()" style="background: none; border: 1px solid #7c6f64; color: #7c6f64; padding: 2px 8px; border-radius: 3px; cursor: pointer; font-size: 0.75rem;">New / Clear</button>
+            <button type="button" class="pnp-edit-btn" onclick="window.toggleCustomEthnosCreator(false)" style="background: none; border: 1px solid #7c6f64; color: #7c6f64; padding: 2px 8px; border-radius: 3px; cursor: pointer; font-size: 0.75rem;">Close</button>
+          </div>
+        </div>
+        <div class="builder-group" id="ce-existing-group" style="margin-bottom: 10px; display: none;">
+          <label>Edit Existing Custom Ethnos</label>
+          <select id="ce-existing-select" onchange="window.loadExistingCustomEthnos(this.value)">
+            <option value="None">-- Create New --</option>
+          </select>
+        </div>
+        <div id="custom-ethnos-creator-form" class="builder-panel" style="display: block;"></div>
+      </div>
+
     </div> <!-- Close section-content -->
   </details> <!-- Close collapsible-section -->
 
@@ -28092,6 +28116,15 @@ inputIds.forEach(id => {
         });
     }
 
+    data.customEthnos = {};
+    if (window.customEthnosRegistry) {
+        Object.entries(window.customEthnosRegistry).forEach(([k, v]) => {
+            if (v && (includePartyCustom || !v.isPartyCustom)) {
+                data.customEthnos[k] = v;
+            }
+        });
+    }
+
     data.houseRules = Array.isArray(window.houseRulesData)
         ? window.houseRulesData.filter(sec => sec && (includePartyCustom || !sec.isPartyCustom))
         : [];
@@ -28186,6 +28219,19 @@ if (typeof toggleBarkskinSurge === "function") toggleBarkskinSurge();
         }
     }
 
+    if (window.customEthnosRegistry) {
+        Object.keys(window.customEthnosRegistry).forEach(k => {
+            if (!window.customEthnosRegistry[k]?.isPartyCustom) {
+                delete window.customEthnosRegistry[k];
+            }
+        });
+        if (data.customEthnos) {
+            Object.entries(data.customEthnos).forEach(([k, v]) => {
+                window.customEthnosRegistry[k] = JSON.parse(JSON.stringify(v));
+            });
+        }
+    }
+
     if (Array.isArray(window.houseRulesData)) {
         const partySections = window.houseRulesData.filter(sec => sec && sec.isPartyCustom);
         const localSections = Array.isArray(data.houseRules)
@@ -28197,6 +28243,9 @@ if (typeof toggleBarkskinSurge === "function") toggleBarkskinSurge();
     if (typeof window.applyPartyCustomItemsToRegistries === "function") {
         window.applyPartyCustomItemsToRegistries();
     } else {
+        if (typeof window.rebuildCustomEthnosInRegistries === "function") {
+            window.rebuildCustomEthnosInRegistries({ skipSheetRecalc: true });
+        }
         if (typeof window.rebuildCustomSkillTreesInRegistries === "function") {
             window.rebuildCustomSkillTreesInRegistries({ skipSheetRecalc: true });
         }
@@ -38553,6 +38602,353 @@ window.renderHouseRulesAccordion = function() {
             </details>
         `;
     }).join("");
+};
+
+// =========================================================================
+// 🌍 CUSTOM ETHNOS & LANGUAGES CREATOR ENGINE
+// =========================================================================
+window.customEthnosRegistry = window.customEthnosRegistry || {};
+window._builtinEthnosKeys = window._builtinEthnosKeys || Object.keys(ethnosLanguages);
+window._builtinLanguagesPool = window._builtinLanguagesPool || [...availableLanguagesPool];
+let _ceDraft = null;
+
+function createEmptyEthnosDraft() {
+    return {
+        id: `ce_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        isCustom: true,
+        name: "",
+        tier: "non_native",
+        nativeLanguage: "",
+        pidgins: [],
+        extraPidginsText: "",
+        description: ""
+    };
+}
+
+function normalizePidginString(raw) {
+    const clean = String(raw || "").trim();
+    if (!clean) return "";
+    const base = clean.replace(/^pidgin[-\s]*/i, "").trim();
+    if (!base) return "";
+    return `Pidgin-${base}`;
+}
+
+function extractBaseLanguageFromPidgin(raw) {
+    return String(raw || "").replace(/^pidgin[-\s]*/i, "").trim();
+}
+
+window.toggleCustomEthnosCreator = function(forceOpen) {
+    const panel = document.getElementById("custom-ethnos-creator-panel");
+    if (!panel) return;
+    const shouldOpen = typeof forceOpen === "boolean"
+        ? forceOpen
+        : (panel.style.display === "none" || panel.style.display === "");
+    panel.style.display = shouldOpen ? "block" : "none";
+    if (shouldOpen) {
+        if (!_ceDraft) _ceDraft = createEmptyEthnosDraft();
+        window.renderCustomEthnosCreatorForm();
+    }
+};
+
+window.clearCustomEthnosCreator = function() {
+    _ceDraft = createEmptyEthnosDraft();
+    const sel = document.getElementById("ce-existing-select");
+    if (sel) sel.value = "None";
+    window.renderCustomEthnosCreatorForm("None");
+};
+
+window.refreshCustomEthnosExistingDropdown = function(selectedId = "None") {
+    const group = document.getElementById("ce-existing-group");
+    const sel = document.getElementById("ce-existing-select");
+    if (!group || !sel) return;
+
+    const allowPartyCustom = typeof window.isUserPartyLoreMaster === "function" && window.isUserPartyLoreMaster();
+    const entries = Object.values(window.customEthnosRegistry || {})
+        .filter(e => e && e.name && (!e.isPartyCustom || allowPartyCustom))
+        .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
+
+    if (entries.length === 0) {
+        group.style.display = "none";
+        sel.innerHTML = '<option value="None">-- Create New --</option>';
+    } else {
+        group.style.display = "flex";
+        sel.innerHTML = '<option value="None">-- Create New --</option>' +
+            entries.map(e => `<option value="${e.id}" ${selectedId === e.id ? "selected" : ""}>${escapeHtml(e.name)} (${escapeHtml(e.nativeLanguage || e.name)})</option>`).join("");
+    }
+};
+
+window.loadExistingCustomEthnos = function(ethnosId) {
+    if (!ethnosId || ethnosId === "None") {
+        _ceDraft = createEmptyEthnosDraft();
+        window.renderCustomEthnosCreatorForm("None");
+        return;
+    }
+    const existing = window.customEthnosRegistry?.[ethnosId];
+    if (existing) {
+        _ceDraft = JSON.parse(JSON.stringify(existing));
+        window.renderCustomEthnosCreatorForm(ethnosId);
+    }
+};
+
+window.renderCustomEthnosCreatorForm = function(editingId = null) {
+    const form = document.getElementById("custom-ethnos-creator-form");
+    if (!form) return;
+    if (!_ceDraft) _ceDraft = createEmptyEthnosDraft();
+
+    const isEditing = editingId ? (editingId !== "None") : Boolean(window.customEthnosRegistry?.[_ceDraft.id]);
+    const effectiveEditingId = editingId || (isEditing ? _ceDraft.id : "None");
+    window.refreshCustomEthnosExistingDropdown(effectiveEditingId);
+
+    const allKnownLangs = Array.from(new Set([
+        ...availableLanguagesPool,
+        ...Object.values(ethnosLanguages).map(e => e?.native).filter(Boolean)
+    ]))
+        .filter(l => l && l.toLowerCase() !== "mute" && l.toLowerCase() !== "none")
+        .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
+
+    const selectedPidginBases = new Set(
+        (_ceDraft.pidgins || []).map(p => extractBaseLanguageFromPidgin(p).toLowerCase())
+    );
+
+    const extraCustomPidgins = (_ceDraft.pidgins || [])
+        .map(p => extractBaseLanguageFromPidgin(p))
+        .filter(base => base && !allKnownLangs.some(k => k.toLowerCase() === base.toLowerCase()));
+
+    const pidginChecklistHtml = allKnownLangs.map(lang => {
+        const checked = selectedPidginBases.has(lang.toLowerCase());
+        return `
+            <label class="quality-check-item">
+                <input type="checkbox" class="ce-pidgin-cb" value="${escapeHtml(lang)}" ${checked ? "checked" : ""}>
+                <span>${escapeHtml(lang)}</span>
+            </label>
+        `;
+    }).join("");
+
+    form.innerHTML = `
+        <datalist id="ce-language-datalist">
+            ${allKnownLangs.map(l => `<option value="${escapeHtml(l)}">`).join("")}
+        </datalist>
+
+        <div style="display: grid; grid-template-columns: 1.5fr 1.5fr 1fr; gap: 8px; margin-bottom: 8px;">
+            <div class="builder-group" style="margin-bottom: 0;">
+                <label>Ethnos Name <span style="color: var(--danger-red);">*</span></label>
+                <input type="text" id="ce-name" value="${escapeHtml(_ceDraft.name || "")}" placeholder="e.g. Valen">
+            </div>
+            <div class="builder-group" style="margin-bottom: 0;">
+                <label>Native Language <span style="color: var(--danger-red);">*</span></label>
+                <input type="text" id="ce-native-lang" list="ce-language-datalist" value="${escapeHtml(_ceDraft.nativeLanguage || "")}" placeholder="Pick existing or type new...">
+            </div>
+            <div class="builder-group" style="margin-bottom: 0;">
+                <label>Dropdown Group</label>
+                <select id="ce-tier">
+                    <option value="non_native" ${(_ceDraft.tier || "non_native") === "non_native" ? "selected" : ""}>LM / Other Ethnos</option>
+                    <option value="native" ${_ceDraft.tier === "native" ? "selected" : ""}>Native Ethnos</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="builder-group" style="margin-bottom: 8px;">
+            <label>Starting Pidgins (Select existing languages)</label>
+            <div class="qualities-checklist" style="grid-template-columns: repeat(3, 1fr); max-height: 120px;">
+                ${pidginChecklistHtml}
+            </div>
+        </div>
+
+        <div class="builder-group" style="margin-bottom: 8px;">
+            <label>New / Custom Pidgin Languages (comma-separated, optional)</label>
+            <input type="text" id="ce-extra-pidgins" value="${escapeHtml(_ceDraft.extraPidginsText || extraCustomPidgins.join(", "))}" placeholder="e.g. Old Imperial, High Cant">
+        </div>
+
+        <div class="builder-group" style="margin-bottom: 8px;">
+            <label>Cultural Notes / Description (Optional)</label>
+            <textarea id="ce-desc" rows="2" style="width: 100%; padding: 6px; font-size: 0.82rem; box-sizing: border-box; resize: vertical; font-family: inherit;" placeholder="Homeland, customs, and background...">${escapeHtml(_ceDraft.description || "")}</textarea>
+        </div>
+
+        <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; border-top: 1px dashed var(--border-warm); padding-top: 10px;">
+            ${isEditing ? `<button type="button" class="builder-btn" onclick="window.deleteCustomEthnos('${effectiveEditingId}')" style="background:#7a1f1f; color:#fff;">Delete</button>` : ""}
+            <button type="button" class="builder-btn builder-btn-cancel" onclick="window.clearCustomEthnosCreator()">Cancel</button>
+            <button type="button" class="builder-btn builder-btn-save" onclick="window.saveCustomEthnos()">Save</button>
+        </div>
+    `;
+};
+
+window.rebuildCustomEthnosInRegistries = function(opts = {}) {
+    // 1. Restore built-in ethnosLanguages & availableLanguagesPool cleanly
+    Object.keys(ethnosLanguages).forEach(k => {
+        if (!window._builtinEthnosKeys.includes(k) || ethnosLanguages[k]?.isCustomEthnos) {
+            delete ethnosLanguages[k];
+        }
+    });
+    availableLanguagesPool.length = 0;
+    window._builtinLanguagesPool.forEach(l => availableLanguagesPool.push(l));
+
+    // 2. Purge previously injected #char-ethnos options while preserving selection
+    const ethnosSelect = document.getElementById("char-ethnos");
+    const prevEthnosVal = ethnosSelect ? ethnosSelect.value : "";
+    if (ethnosSelect) {
+        ethnosSelect.querySelectorAll("option.custom-ethnos-opt").forEach(o => o.remove());
+    }
+
+    const addLanguageToPool = (langName) => {
+        const clean = String(langName || "").trim();
+        if (!clean || ["none", "mute"].includes(clean.toLowerCase())) return;
+        if (!availableLanguagesPool.some(existing => existing.toLowerCase() === clean.toLowerCase())) {
+            availableLanguagesPool.push(clean);
+        }
+    };
+
+    // 3. Register all custom ethnos alphabetically
+    const customList = Object.values(window.customEthnosRegistry || {})
+        .filter(e => e && e.name)
+        .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
+
+    customList.forEach(e => {
+        const nativeLang = (e.nativeLanguage || e.name).trim();
+        addLanguageToPool(nativeLang);
+
+        const normalizedPidgins = [];
+        (e.pidgins || []).forEach(rawP => {
+            const base = extractBaseLanguageFromPidgin(rawP);
+            if (!base || base.toLowerCase() === nativeLang.toLowerCase()) return;
+            const norm = normalizePidginString(base);
+            if (norm && !normalizedPidgins.some(p => p.toLowerCase() === norm.toLowerCase())) {
+                normalizedPidgins.push(norm);
+                addLanguageToPool(base);
+            }
+        });
+
+        if (!window._builtinEthnosKeys.includes(e.name)) {
+            ethnosLanguages[e.name] = {
+                native: nativeLang,
+                pidgins: normalizedPidgins,
+                description: e.description || "",
+                isCustomEthnos: true
+            };
+        }
+
+        if (ethnosSelect && !Array.from(ethnosSelect.options).some(o => o.value === e.name)) {
+            const opt = document.createElement("option");
+            opt.value = e.name;
+            opt.textContent = e.name;
+            opt.className = "custom-ethnos-opt";
+
+            const optsArr = Array.from(ethnosSelect.options);
+            const dividerIdx = optsArr.findIndex(o => o.disabled && o.textContent.includes("LM / Other Ethnos"));
+            if (e.tier === "native" && dividerIdx !== -1) {
+                const insertBeforeOpt = optsArr.slice(1, dividerIdx).find(o =>
+                    !o.disabled && o.textContent.localeCompare(e.name, undefined, { sensitivity: "base" }) > 0
+                );
+                if (insertBeforeOpt) ethnosSelect.insertBefore(opt, insertBeforeOpt);
+                else ethnosSelect.insertBefore(opt, optsArr[dividerIdx]);
+            } else {
+                const startIdx = dividerIdx !== -1 ? dividerIdx + 1 : 1;
+                const insertBeforeOpt = optsArr.slice(startIdx).find(o =>
+                    !o.disabled && o.textContent.localeCompare(e.name, undefined, { sensitivity: "base" }) > 0
+                );
+                if (insertBeforeOpt) ethnosSelect.insertBefore(opt, insertBeforeOpt);
+                else ethnosSelect.appendChild(opt);
+            }
+        }
+    });
+
+    if (ethnosSelect && prevEthnosVal && Array.from(ethnosSelect.options).some(o => o.value === prevEthnosVal)) {
+        ethnosSelect.value = prevEthnosVal;
+    }
+
+    // Force #char-pidgin-select to rebuild on next calculateSheet() in case pidgins changed
+    const pidginSelect = document.getElementById("char-pidgin-select");
+    if (pidginSelect) {
+        pidginSelect.dataset.lastLangTracking = "";
+    }
+
+    if (!opts.skipSheetRecalc && typeof calculateSheet === "function") {
+        calculateSheet();
+    }
+};
+
+window.saveCustomEthnos = function() {
+    if (!_ceDraft) _ceDraft = createEmptyEthnosDraft();
+
+    const name = document.getElementById("ce-name")?.value.trim() || "";
+    const nativeLanguage = document.getElementById("ce-native-lang")?.value.trim() || "";
+    const tier = document.getElementById("ce-tier")?.value || "non_native";
+    const description = document.getElementById("ce-desc")?.value.trim() || "";
+    const extraPidginsText = document.getElementById("ce-extra-pidgins")?.value.trim() || "";
+
+    if (!name) {
+        alert("Please enter an Ethnos Name.");
+        document.getElementById("ce-name")?.focus();
+        return;
+    }
+    if (window._builtinEthnosKeys.some(k => k.toLowerCase() === name.toLowerCase())) {
+        alert(`A built-in Ethnos named "${name}" already exists. Please choose a different name.`);
+        document.getElementById("ce-name")?.focus();
+        return;
+    }
+    if (!nativeLanguage) {
+        alert("Please enter a Native Language.");
+        document.getElementById("ce-native-lang")?.focus();
+        return;
+    }
+
+    const checkedPidgins = Array.from(document.querySelectorAll("#custom-ethnos-creator-form .ce-pidgin-cb:checked"))
+        .map(cb => normalizePidginString(cb.value));
+    const typedPidgins = extraPidginsText
+        .split(",")
+        .map(s => normalizePidginString(s))
+        .filter(Boolean);
+
+    const pidgins = [];
+    [...checkedPidgins, ...typedPidgins].forEach(p => {
+        const base = extractBaseLanguageFromPidgin(p).toLowerCase();
+        if (base && base !== nativeLanguage.toLowerCase() && !pidgins.some(x => x.toLowerCase() === p.toLowerCase())) {
+            pidgins.push(p);
+        }
+    });
+
+    const savedId = _ceDraft.id;
+    const prevName = window.customEthnosRegistry[savedId]?.name;
+    window.customEthnosRegistry[savedId] = {
+        id: savedId,
+        isCustom: true,
+        name,
+        tier,
+        nativeLanguage,
+        pidgins,
+        extraPidginsText,
+        description
+    };
+
+    window.rebuildCustomEthnosInRegistries({ skipSheetRecalc: true });
+
+    // If the edited ethnos was currently selected under its old name, keep it selected
+    const ethnosSelect = document.getElementById("char-ethnos");
+    if (ethnosSelect && (prevName === ethnosSelect.value || ethnosSelect.value === "None")) {
+        ethnosSelect.value = name;
+    }
+
+    if (typeof calculateSheet === "function") calculateSheet();
+    if (typeof window.onCustomEthnosSaved === "function") {
+        window.onCustomEthnosSaved(savedId);
+    }
+
+    window.clearCustomEthnosCreator();
+    window.toggleCustomEthnosCreator(false);
+};
+
+window.deleteCustomEthnos = function(ethnosId) {
+    if (!ethnosId || ethnosId === "None" || !window.customEthnosRegistry[ethnosId]) return;
+    const name = window.customEthnosRegistry[ethnosId].name;
+    if (!confirm(`Delete custom Ethnos "${name}"?`)) return;
+
+    delete window.customEthnosRegistry[ethnosId];
+    window.rebuildCustomEthnosInRegistries();
+
+    if (typeof window.onCustomEthnosDeleted === "function") {
+        window.onCustomEthnosDeleted(ethnosId);
+    }
+
+    window.clearCustomEthnosCreator();
 };
 
 window.CSCSBridge = {
