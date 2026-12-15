@@ -3974,15 +3974,20 @@ details[open] #skills-collapsed-summary {
         select,
         select option,
         select optgroup,
-        .aspect-card select,
-        .aspect-select,
-        .aspect-select option {
+        .aspect-card select {
             text-align: left !important;
             text-align-last: left !important;
         }
 
+/* Center the Skills Overview aspect dropdown */
+        .aspect-select,
+        .aspect-select option {
+            text-align: center !important;
+            text-align-last: center !important;
+        }
+
 /* =========================================================================
-   CLOUD AUTH, PARTY MANAGER & LM INSPECTOR (BASE / DEFAULT THEME)
+   CLOUD AUTH, PARTY MANAGER, ACCOUNT BAR & LM INSPECTOR (BASE / DEFAULT THEME)
    ========================================================================= */
 body.auth-locked {
     overflow: hidden;
