@@ -36261,7 +36261,7 @@ const m = d.mods || {};
             <span id="custom-creator-feedback" style="font-size: 0.8rem; color: var(--success-green); font-weight: bold;"></span>
             <div style="display: flex; gap: 8px;">
                 ${isEditing ? `<button type="button" class="builder-btn" onclick="window.deleteCustomRegistryEntry('${regType}', '${editingKey}')" style="background:#7a1f1f; color:#fff;">Delete</button>` : ""}
-                <button type="button" class="builder-btn builder-btn-cancel" onclick="window.clearCustomItemCreator()">Cancel</button>
+                <button type="button" class="builder-btn builder-btn-cancel" onclick="window.clearCustomItemCreator(); window.toggleCustomItemCreator(false);">Cancel</button>
                 <button type="button" class="builder-btn builder-btn-save" onclick="window.saveCustomRegistryEntry('${regType}', '${editingKey}')">Save</button>
             </div>
         </div>
@@ -36493,7 +36493,8 @@ if (typeof window.onCustomRegistryEntryDeleted === "function") {
     if (typeof window.populateGearDropdowns === "function") window.populateGearDropdowns();
     if (typeof window.populateWornEnchantmentDropdowns === "function") window.populateWornEnchantmentDropdowns();
     if (typeof calculateSheet === "function") calculateSheet();
-    window.renderCustomItemCreatorForm(regType, null, "None");
+    window.clearCustomItemCreator();
+    window.toggleCustomItemCreator(false);
 };
 
 // =========================================================================
@@ -37586,7 +37587,7 @@ window.renderCstDraftToForm = function(editingId = null) {
             <span id="cst-feedback" style="font-size: 0.8rem; color: var(--success-green); font-weight: bold;"></span>
             <div style="display: flex; gap: 8px;">
                 ${isEditing ? `<button type="button" class="builder-btn" onclick="window.deleteCustomSkillTree('${effectiveEditingId}')" style="background:#7a1f1f; color:#fff;">Delete</button>` : ""}
-                <button type="button" class="builder-btn builder-btn-cancel" onclick="window.clearCustomSkillTreeCreator()">Cancel</button>
+                <button type="button" class="builder-btn builder-btn-cancel" onclick="window.clearCustomSkillTreeCreator(); window.toggleCustomSkillTreeCreator(false);">Cancel</button>
                 <button type="button" class="builder-btn builder-btn-save" onclick="window.saveCustomSkillTree()">Save</button>
             </div>
         </div>
@@ -37740,7 +37741,8 @@ window.deleteCustomSkillTree = function(treeId) {
         window.onCustomSkillTreeDeleted(treeId);
     }
 
-    window.renderCustomSkillTreeCreatorForm(kind, null, "None");
+    window.clearCustomSkillTreeCreator();
+    window.toggleCustomSkillTreeCreator(false);
 };
 
 // =========================================================================
@@ -38040,7 +38042,7 @@ window.renderCustomCreatureCreatorForm = function(editingId = null) {
 
         <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; border-top: 1px dashed var(--border-warm); padding-top: 10px;">
             ${isEditing ? `<button type="button" class="builder-btn" onclick="window.deleteCustomCreature('${effectiveEditingId}')" style="background:#7a1f1f; color:#fff;">Delete</button>` : ""}
-            <button type="button" class="builder-btn builder-btn-cancel" onclick="window.clearCustomCreatureCreator()">Cancel</button>
+            <button type="button" class="builder-btn builder-btn-cancel" onclick="window.clearCustomCreatureCreator(); window.toggleCustomCreatureCreator(false);">Cancel</button>
             <button type="button" class="builder-btn builder-btn-save" onclick="window.saveCustomCreature()">Save</button>
         </div>
     `;
@@ -38332,6 +38334,7 @@ window.deleteCustomCreature = function(creatureId) {
     }
 
     window.clearCustomCreatureCreator();
+    window.toggleCustomCreatureCreator(false);
 };
 
 
@@ -38766,7 +38769,7 @@ window.renderCustomEthnosCreatorForm = function(editingId = null) {
 
         <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; border-top: 1px dashed var(--border-warm); padding-top: 10px;">
             ${isEditing ? `<button type="button" class="builder-btn" onclick="window.deleteCustomEthnos('${effectiveEditingId}')" style="background:#7a1f1f; color:#fff;">Delete</button>` : ""}
-            <button type="button" class="builder-btn builder-btn-cancel" onclick="window.clearCustomEthnosCreator()">Cancel</button>
+            <button type="button" class="builder-btn builder-btn-cancel" onclick="window.clearCustomEthnosCreator(); window.toggleCustomEthnosCreator(false);">Cancel</button>
             <button type="button" class="builder-btn builder-btn-save" onclick="window.saveCustomEthnos()">Save</button>
         </div>
     `;
@@ -38949,6 +38952,7 @@ window.deleteCustomEthnos = function(ethnosId) {
     }
 
     window.clearCustomEthnosCreator();
+    window.toggleCustomEthnosCreator(false);
 };
 
 window.CSCSBridge = {
