@@ -28393,12 +28393,6 @@ if (typeof toggleBarkskinSurge === "function") toggleBarkskinSurge();
     if (typeof window.applyPartyCustomItemsToRegistries === "function") {
         window.applyPartyCustomItemsToRegistries();
     } else {
-        if (typeof window.rebuildCustomDeitiesInRegistries === "function") {
-            window.rebuildCustomDeitiesInRegistries({ skipSheetRecalc: true });
-        }
-        if (typeof window.rebuildCustomEthnosInRegistries === "function") {
-            window.rebuildCustomEthnosInRegistries({ skipSheetRecalc: true });
-        }
         if (typeof window.rebuildCustomSkillTreesInRegistries === "function") {
             window.rebuildCustomSkillTreesInRegistries({ skipSheetRecalc: true });
         }
@@ -28411,6 +28405,13 @@ if (typeof toggleBarkskinSurge === "function") toggleBarkskinSurge();
         if (typeof window.renderHouseRulesAccordion === "function") {
             window.renderHouseRulesAccordion();
         }
+    }
+
+    if (typeof window.rebuildCustomDeitiesInRegistries === "function") {
+        window.rebuildCustomDeitiesInRegistries({ skipSheetRecalc: true });
+    }
+    if (typeof window.rebuildCustomEthnosInRegistries === "function") {
+        window.rebuildCustomEthnosInRegistries({ skipSheetRecalc: true });
     }
 
     // 2. Restore State
