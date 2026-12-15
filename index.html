@@ -33871,6 +33871,7 @@ function renderEncounterChartsUI() {
                     ${regionOptions}
                 </select>
                 <button type="button" id="edit-encounter-chart-btn" class="btn-sm" onclick="window.openEncounterChartEditor(document.getElementById('encounter-region-select').value)" style="padding: 5px 10px; font-size: 0.78rem; font-weight: bold; cursor: pointer;" disabled>Edit Region</button>
+                <button type="button" id="restore-encounter-chart-btn" class="btn-sm btn-danger" onclick="window.restoreVanillaEncounterChart(document.getElementById('encounter-region-select')?.value)" style="display: none; padding: 5px 10px; font-size: 0.78rem; font-weight: bold; cursor: pointer;" title="Revert this region back to its default encounter chart">Restore Default</button>
                 <button type="button" class="btn-sm" onclick="window.openEncounterChartEditor('__new__')" style="padding: 5px 10px; font-size: 0.78rem; font-weight: bold; cursor: pointer;">+ New Chart</button>
                 <p class="hint" style="margin: 0;">Roll two dice per phase of the day to determine encounters.</p>
             </div>
@@ -33980,6 +33981,15 @@ window.updateEncounterDisplay = function(regionName) {
     const editBtn = document.getElementById("edit-encounter-chart-btn");
     if (editBtn) {
         editBtn.disabled = !regionName || regionName === "None";
+    }
+
+    const restoreBtn = document.getElementById("restore-encounter-chart-btn");
+    if (restoreBtn) {
+        const isBuiltin = Boolean(regionName && (window._builtinCombatChartsSnapshot?.[regionName] || window._builtinSkillChartsSnapshot?.[regionName]));
+        const hasOverride = Boolean(regionName && window.customEncounterChartsRegistry?.[regionName]);
+        const allowParty = typeof window.isUserPartyLoreMaster === "function" && window.isUserPartyLoreMaster();
+        const isLockedParty = Boolean(hasOverride && window.customEncounterChartsRegistry[regionName]?.isPartyCustom && !allowParty);
+        restoreBtn.style.display = (isBuiltin && hasOverride && !isLockedParty) ? "inline-block" : "none";
     }
 
     window.updateSkillEncounterDisplay(regionName);
@@ -39160,6 +39170,7 @@ window.openEncounterChartEditor = function(regionArg) {
         };
     }
 
+    window._encDraft = _encDraft;
     window.renderEncounterChartEditorForm();
     panel.style.display = "block";
 };
@@ -39171,6 +39182,7 @@ window.closeEncounterChartEditor = function() {
         panel.innerHTML = "";
     }
     _encDraft = null;
+    window._encDraft = null;
 };
 
 window.syncEncounterChartDraftFromDom = function() {
@@ -39303,7 +39315,7 @@ window.renderEncounterChartEditorForm = function() {
         </div>
 
         <div style="display: flex; justify-content: flex-end; gap: 8px; border-top: 1px dashed var(--border-warm); padding-top: 10px;">
-            ${(hasOverride && !isLockedParty) ? `<button type="button" class="builder-btn" onclick="window.deleteCustomEncounterChart('${escapeHtml(_encDraft.originalRegionName)}')" style="background:#7a1f1f; color:#fff;">${isBuiltin ? "Reset to Default" : "Delete Region"}</button>` : ""}
+            ${(hasOverride && !isLockedParty) ? `<button type="button" class="builder-btn" onclick="${isBuiltin ? "window.restoreVanillaEncounterChart(window._encDraft?.originalRegionName)" : "window.deleteCustomEncounterChart(window._encDraft?.originalRegionName)"}" style="background:#7a1f1f; color:#fff;">${isBuiltin ? "Restore Default" : "Delete Region"}</button>` : ""}
             <button type="button" class="builder-btn builder-btn-cancel" onclick="window.closeEncounterChartEditor()">Cancel</button>
             <button type="button" class="builder-btn builder-btn-save" onclick="window.saveCustomEncounterChart()">Save Chart</button>
         </div>
@@ -39401,20 +39413,84 @@ window.saveCustomEncounterChart = function() {
     }
 };
 
-window.deleteCustomEncounterChart = function(regionName) {
-    if (!regionName || !window.customEncounterChartsRegistry?.[regionName]) return;
-    const isBuiltin = Boolean(window._builtinCombatChartsSnapshot[regionName] || window._builtinSkillChartsSnapshot[regionName]);
-    const msg = isBuiltin
-        ? `Reset "${regionName}" back to its default encounter chart?`
-        : `Delete custom region "${regionName}"?`;
-    if (!confirm(msg)) return;
+window.restoreVanillaEncounterChart = function(regionName) {
+    const targetRegion = regionName || document.getElementById("encounter-region-select")?.value;
+    if (!targetRegion || targetRegion === "None") return;
 
-    delete window.customEncounterChartsRegistry[regionName];
-    window.rebuildCustomEncounterChartsInRegistries({ selectRegion: isBuiltin ? regionName : "None" });
+    const isBuiltin = Boolean(window._builtinCombatChartsSnapshot?.[targetRegion] || window._builtinSkillChartsSnapshot?.[targetRegion]);
+    if (!isBuiltin || !window.customEncounterChartsRegistry?.[targetRegion]) return;
+
+    const allowParty = typeof window.isUserPartyLoreMaster === "function" && window.isUserPartyLoreMaster();
+    if (window.customEncounterChartsRegistry[targetRegion]?.isPartyCustom && !allowParty) {
+        alert("This region's encounter chart is managed by your Lore Master.");
+        return;
+    }
+
+    if (!confirm(`Restore "${targetRegion}" back to its default vanilla encounter chart?`)) return;
+
+    delete window.customEncounterChartsRegistry[targetRegion];
+    window.rebuildCustomEncounterChartsInRegistries({ selectRegion: targetRegion });
+
+    if (_encDraft?.originalRegionName === targetRegion) {
+        window.closeEncounterChartEditor();
+    }
+
+    if (typeof window.onCustomEncounterChartDeleted === "function") {
+        window.onCustomEncounterChartDeleted(targetRegion);
+    }
+    if (typeof window.onSheetChanged === "function") {
+        window.onSheetChanged();
+    }
+};
+
+window.restoreVanillaEncounterChart = function(regionName) {
+    const targetRegion = regionName || window._encDraft?.originalRegionName || document.getElementById("encounter-region-select")?.value;
+    if (!targetRegion || targetRegion === "None") return;
+
+    const isBuiltin = Boolean(window._builtinCombatChartsSnapshot?.[targetRegion] || window._builtinSkillChartsSnapshot?.[targetRegion]);
+    if (!isBuiltin || !window.customEncounterChartsRegistry?.[targetRegion]) return;
+
+    const allowParty = typeof window.isUserPartyLoreMaster === "function" && window.isUserPartyLoreMaster();
+    if (window.customEncounterChartsRegistry[targetRegion]?.isPartyCustom && !allowParty) {
+        alert("This region's encounter chart is managed by your Lore Master.");
+        return;
+    }
+
+    if (!confirm(`Restore "${targetRegion}" back to its default vanilla encounter chart?`)) return;
+
+    delete window.customEncounterChartsRegistry[targetRegion];
+    window.rebuildCustomEncounterChartsInRegistries({ selectRegion: targetRegion });
+
+    if (_encDraft?.originalRegionName === targetRegion) {
+        window.closeEncounterChartEditor();
+    }
+
+    if (typeof window.onCustomEncounterChartDeleted === "function") {
+        window.onCustomEncounterChartDeleted(targetRegion);
+    }
+    if (typeof window.onSheetChanged === "function") {
+        window.onSheetChanged();
+    }
+};
+
+window.deleteCustomEncounterChart = function(regionName) {
+    const targetRegion = regionName || window._encDraft?.originalRegionName;
+    if (!targetRegion || !window.customEncounterChartsRegistry?.[targetRegion]) return;
+
+    const isBuiltin = Boolean(window._builtinCombatChartsSnapshot[targetRegion] || window._builtinSkillChartsSnapshot[targetRegion]);
+    if (isBuiltin) {
+        window.restoreVanillaEncounterChart(targetRegion);
+        return;
+    }
+
+    if (!confirm(`Delete custom region "${targetRegion}"?`)) return;
+
+    delete window.customEncounterChartsRegistry[targetRegion];
+    window.rebuildCustomEncounterChartsInRegistries({ selectRegion: "None" });
     window.closeEncounterChartEditor();
 
     if (typeof window.onCustomEncounterChartDeleted === "function") {
-        window.onCustomEncounterChartDeleted(regionName);
+        window.onCustomEncounterChartDeleted(targetRegion);
     }
     if (typeof window.onSheetChanged === "function") {
         window.onSheetChanged();
