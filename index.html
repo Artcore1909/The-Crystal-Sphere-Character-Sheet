@@ -561,6 +561,29 @@ body.theme-magmatic-sea {
     --theme-shadow-btn: 0 2px 4px rgba(8, 3, 2, 0.65), 0 0 0 1px rgba(240, 100, 24, 0.16);
 }
 
+/* --- Marci Murus Theme --- */
+body.theme-marci-murus {
+    --theme-bg-image: url("images/MarciMurusbg.png");
+    --theme-bg-deep: #11151c;
+    --theme-bg-base: #181d26;
+    --theme-bg-card: #202733;
+    --theme-bg-elevated: #283140;
+    --theme-bg-panel-nested: #1b212b;
+    --theme-bg-input: #12161e;
+    --theme-bg-hover: #303a4a;
+    --theme-bg-th: #242c38;
+    --theme-th-text: #e5ba73;
+    --theme-bg-footer: rgba(24, 29, 38, 0.92);
+    --theme-border: #7c6d56;
+    --theme-text: #ece9e2;
+    --theme-text-muted: #9ba8b8;
+    --theme-accent: #e5a44d;
+    --theme-row-even: rgba(155, 168, 184, 0.05);
+    --theme-row-hover: rgba(229, 164, 77, 0.14);
+    --theme-shadow-card: 0 4px 8px -1px rgba(7, 9, 14, 0.72), 0 2px 4px -1px rgba(229, 164, 77, 0.14);
+    --theme-shadow-btn: 0 1px 3px rgba(7, 9, 14, 0.65);
+}
+
 /* --- Medina Theme (Light) --- */
 body.theme-medina {
     --theme-bg-image: url("images/Medinabg.png");
@@ -923,7 +946,7 @@ body.theme-verdant-strait {
 /* =========================================================================
    2. SHARED DEFAULTS (Zero specificity so palettes always win)
    ========================================================================= */
-body:where(.theme-aizenfestung, .theme-barrowlands, .theme-crystalline, .theme-daar-gate, .theme-frosinlands, .theme-gloaming, .theme-great-slough, .theme-great-forest, .theme-hidden-vale, .theme-kassan, .theme-lost-kingdom, .theme-magmatic-sea, .theme-orkipelago, .theme-river-gate, .theme-sculpted-darkness, .theme-umbral-sea) {
+body:where(.theme-aizenfestung, .theme-barrowlands, .theme-crystalline, .theme-daar-gate, .theme-frosinlands, .theme-gloaming, .theme-great-slough, .theme-great-forest, .theme-hidden-vale, .theme-kassan, .theme-lost-kingdom, .theme-magmatic-sea, .theme-marci-murus, .theme-orkipelago, .theme-river-gate, .theme-sculpted-darkness, .theme-umbral-sea) {
     color-scheme: dark;
     --theme-bg-elevated: var(--theme-bg-card);
     --theme-bg-image: none;
@@ -950,7 +973,7 @@ body:where(.theme-aizenfestung, .theme-barrowlands, .theme-crystalline, .theme-d
 /* =========================================================================
    3. SHARED THEME ENGINE
    ========================================================================= */
-body:is(.theme-aizenfestung, .theme-barrowlands, .theme-bel-agor, .theme-bel-inaba, .theme-cordillera, .theme-crystalline, .theme-fey-hegemony, .theme-daar-gate, .theme-desolation, .theme-frosinlands, .theme-gloaming, .theme-great-slough, .theme-great-forest, .theme-hidden-vale, .theme-imperial-road, .theme-kassan, .theme-lost-kingdom, .theme-magmatic-sea, .theme-medina, .theme-oobar, .theme-orkipelago, .theme-overworld, .theme-paladinic, .theme-river-gate, .theme-rose-gold, .theme-sculpted-darkness, .theme-thallokarros, .theme-umbral-sea, .theme-verdant-strait) {
+body:is(.theme-aizenfestung, .theme-barrowlands, .theme-bel-agor, .theme-bel-inaba, .theme-cordillera, .theme-crystalline, .theme-fey-hegemony, .theme-daar-gate, .theme-desolation, .theme-frosinlands, .theme-gloaming, .theme-great-slough, .theme-great-forest, .theme-hidden-vale, .theme-imperial-road, .theme-kassan, .theme-lost-kingdom, .theme-magmatic-sea, .theme-marci-murus, .theme-medina, .theme-oobar, .theme-orkipelago, .theme-overworld, .theme-paladinic, .theme-river-gate, .theme-rose-gold, .theme-sculpted-darkness, .theme-thallokarros, .theme-umbral-sea, .theme-verdant-strait) {
     --primary-red: var(--theme-border);
     --border-light: var(--theme-border);
     --border-warm: var(--theme-border);
@@ -4632,6 +4655,7 @@ body.auth-locked #party-chat-dock {
                 <option value="kassan">Kassan</option>
                 <option value="lost-kingdom">Lost Kingdom</option>
                 <option value="magmatic-sea">Magmatic Sea</option>
+                <option value="marci-murus">Marci Murus</option>
                 <option value="medina">Medina</option>
                 <option value="oobar">Oobar</option>
                 <option value="orkipelago">Orkipelago</option>
@@ -35638,7 +35662,7 @@ document.addEventListener("click", (e) => {
 
 function switchTheme(themeName) {
     // 1. Remove all possible theme classes
-    document.body.classList.remove('theme-aizenfestung', 'theme-barrowlands', 'theme-bel-agor', 'theme-bel-inaba', 'theme-cordillera', 'theme-crystalline', 'theme-fey-hegemony', 'theme-daar-gate', 'theme-desolation', 'theme-frosinlands', 'theme-gloaming', 'theme-great-slough', 'theme-great-forest', 'theme-lost-kingdom', 'theme-magmatic-sea', 'theme-medina', 'theme-hidden-vale', 'theme-imperial-road', 'theme-kassan', 'theme-oobar', 'theme-orkipelago', 'theme-overworld', 'theme-paladinic', 'theme-river-gate', 'theme-rose-gold', 'theme-sculpted-darkness', 'theme-thallokarros', 'theme-umbral-sea', 'theme-verdant-strait');
+    document.body.classList.remove('theme-aizenfestung', 'theme-barrowlands', 'theme-bel-agor', 'theme-bel-inaba', 'theme-cordillera', 'theme-crystalline', 'theme-fey-hegemony', 'theme-daar-gate', 'theme-desolation', 'theme-frosinlands', 'theme-gloaming', 'theme-great-slough', 'theme-great-forest', 'theme-lost-kingdom', 'theme-magmatic-sea', 'theme-marci-murus', 'theme-medina', 'theme-hidden-vale', 'theme-imperial-road', 'theme-kassan', 'theme-oobar', 'theme-orkipelago', 'theme-overworld', 'theme-paladinic', 'theme-river-gate', 'theme-rose-gold', 'theme-sculpted-darkness', 'theme-thallokarros', 'theme-umbral-sea', 'theme-verdant-strait');
     
     // 2. Add the selected theme class if it's not the default
     if (themeName && themeName !== 'default') {
