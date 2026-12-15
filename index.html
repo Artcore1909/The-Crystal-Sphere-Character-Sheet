@@ -28149,6 +28149,15 @@ inputIds.forEach(id => {
         });
     }
 
+    data.customEncounterCharts = {};
+    if (window.customEncounterChartsRegistry) {
+        Object.entries(window.customEncounterChartsRegistry).forEach(([k, v]) => {
+            if (v && (includePartyCustom || !v.isPartyCustom)) {
+                data.customEncounterCharts[k] = v;
+            }
+        });
+    }
+
     data.houseRules = Array.isArray(window.houseRulesData)
         ? window.houseRulesData.filter(sec => sec && (includePartyCustom || !sec.isPartyCustom))
         : [];
@@ -28243,6 +28252,19 @@ if (typeof toggleBarkskinSurge === "function") toggleBarkskinSurge();
         }
     }
 
+    if (window.customEncounterChartsRegistry) {
+        Object.keys(window.customEncounterChartsRegistry).forEach(k => {
+            if (!window.customEncounterChartsRegistry[k]?.isPartyCustom) {
+                delete window.customEncounterChartsRegistry[k];
+            }
+        });
+        if (data.customEncounterCharts) {
+            Object.entries(data.customEncounterCharts).forEach(([k, v]) => {
+                window.customEncounterChartsRegistry[k] = JSON.parse(JSON.stringify(v));
+            });
+        }
+    }
+
     if (window.customEthnosRegistry) {
         Object.keys(window.customEthnosRegistry).forEach(k => {
             if (!window.customEthnosRegistry[k]?.isPartyCustom) {
@@ -28272,6 +28294,9 @@ if (typeof toggleBarkskinSurge === "function") toggleBarkskinSurge();
         }
         if (typeof window.rebuildCustomSkillTreesInRegistries === "function") {
             window.rebuildCustomSkillTreesInRegistries({ skipSheetRecalc: true });
+        }
+        if (typeof window.rebuildCustomEncounterChartsInRegistries === "function") {
+            window.rebuildCustomEncounterChartsInRegistries({ skipCreatureSync: true });
         }
         if (typeof window.rebuildCustomCreaturesInRegistries === "function") {
             window.rebuildCustomCreaturesInRegistries();
@@ -33845,8 +33870,12 @@ function renderEncounterChartsUI() {
                 <select id="encounter-region-select" onchange="updateEncounterDisplay(this.value)" style="padding: 6px; font-size: 0.85rem; border: 1px solid #decdaf; border-radius: 4px; background: #fff; flex: 1; max-width: 300px;">
                     ${regionOptions}
                 </select>
+                <button type="button" id="edit-encounter-chart-btn" class="btn-sm" onclick="window.openEncounterChartEditor(document.getElementById('encounter-region-select').value)" style="padding: 5px 10px; font-size: 0.78rem; font-weight: bold; cursor: pointer;" disabled>Edit Region</button>
+                <button type="button" class="btn-sm" onclick="window.openEncounterChartEditor('__new__')" style="padding: 5px 10px; font-size: 0.78rem; font-weight: bold; cursor: pointer;">+ New Chart</button>
                 <p class="hint" style="margin: 0;">Roll two dice per phase of the day to determine encounters.</p>
             </div>
+
+            <div id="encounter-chart-editor-panel" class="builder-panel" style="display: none; margin-bottom: 15px;"></div>
 
             <!-- Skill Encounter Boxes (Top Row) -->
             <div id="skill-encounter-display-grid" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 10px;">
@@ -33948,6 +33977,11 @@ function renderEncounterChartsUI() {
 }
 
 window.updateEncounterDisplay = function(regionName) {
+    const editBtn = document.getElementById("edit-encounter-chart-btn");
+    if (editBtn) {
+        editBtn.disabled = !regionName || regionName === "None";
+    }
+
     window.updateSkillEncounterDisplay(regionName);
 
     const minorList = document.getElementById("enc-list-minor");
@@ -38130,14 +38164,18 @@ window.rebuildCustomCreaturesInRegistries = function(opts = {}) {
         raceSelectEl.querySelectorAll("option.custom-anthropoid-race-opt").forEach(o => o.remove());
     }
 
-    // 2. Remove previously injected custom encounter entries
-    window._injectedCustomEncounters.forEach(({ region, tier, name }) => {
-        const list = encounterChartsRegistry[region]?.[tier];
-        if (!Array.isArray(list)) return;
-        const idx = list.indexOf(name);
-        if (idx !== -1) list.splice(idx, 1);
-    });
-    window._injectedCustomEncounters = [];
+    // 2. Restore base + custom encounter charts before re-injecting custom creatures
+    if (typeof window.rebuildCustomEncounterChartsInRegistries === "function") {
+        window.rebuildCustomEncounterChartsInRegistries({ skipCreatureSync: true, skipUiRefresh: true });
+    } else {
+        window._injectedCustomEncounters.forEach(({ region, tier, name }) => {
+            const list = encounterChartsRegistry[region]?.[tier];
+            if (!Array.isArray(list)) return;
+            const idx = list.indexOf(name);
+            if (idx !== -1) list.splice(idx, 1);
+        });
+        window._injectedCustomEncounters = [];
+    }
 
     // 3. Remove previously injected custom mount Bazaar items
     Object.keys(itemRegistry).forEach(k => {
@@ -38977,6 +39015,410 @@ window.deleteCustomEthnos = function(ethnosId) {
 
     window.clearCustomEthnosCreator();
     window.toggleCustomEthnosCreator(false);
+};
+
+// =========================================================================
+// 🗺️ CUSTOM & EDITABLE ENCOUNTER CHARTS ENGINE (SKILL + COMBAT)
+// =========================================================================
+window._builtinCombatChartsSnapshot = window._builtinCombatChartsSnapshot || JSON.parse(JSON.stringify(encounterChartsRegistry));
+window._builtinSkillChartsSnapshot = window._builtinSkillChartsSnapshot || JSON.parse(JSON.stringify(skillEncounterChartsRegistry));
+window.customEncounterChartsRegistry = window.customEncounterChartsRegistry || {};
+let _encDraft = null;
+
+function normalizeSkillEncounterEntry(item) {
+    if (typeof item === "string") {
+        return { name: item, skill: "", tn: "", description: "" };
+    }
+    if (item && typeof item === "object") {
+        return {
+            name: item.name || item.title || "",
+            skill: item.skill || item.check || "",
+            tn: item.tn !== undefined && item.tn !== null ? String(item.tn) : "",
+            description: item.description || item.effect || ""
+        };
+    }
+    return { name: "", skill: "", tn: "", description: "" };
+}
+
+window.refreshEncounterRegionDropdown = function(preferredRegion = null) {
+    const regionSel = document.getElementById("encounter-region-select");
+    if (!regionSel) return;
+
+    const currentVal = preferredRegion !== null ? preferredRegion : (regionSel.value || "None");
+    const allRegions = Array.from(new Set([
+        ...Object.keys(encounterChartsRegistry),
+        ...Object.keys(skillEncounterChartsRegistry)
+    ])).sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
+
+    regionSel.innerHTML = `<option value="None">-- Select Region --</option>` +
+        allRegions.map(r => `<option value="${escapeHtml(r)}">${escapeHtml(r)}</option>`).join("");
+
+    if (currentVal && currentVal !== "None" && allRegions.includes(currentVal)) {
+        regionSel.value = currentVal;
+        window.updateEncounterDisplay(currentVal);
+    } else {
+        regionSel.value = "None";
+        window.updateEncounterDisplay("None");
+    }
+};
+
+window.rebuildCustomEncounterChartsInRegistries = function(opts = {}) {
+    // 1. Restore built-in combat & skill charts from snapshots
+    Object.keys(encounterChartsRegistry).forEach(k => delete encounterChartsRegistry[k]);
+    Object.entries(window._builtinCombatChartsSnapshot).forEach(([region, tiers]) => {
+        encounterChartsRegistry[region] = JSON.parse(JSON.stringify(tiers));
+    });
+
+    Object.keys(skillEncounterChartsRegistry).forEach(k => delete skillEncounterChartsRegistry[k]);
+    Object.entries(window._builtinSkillChartsSnapshot).forEach(([region, tiers]) => {
+        skillEncounterChartsRegistry[region] = JSON.parse(JSON.stringify(tiers));
+    });
+
+    window._injectedCustomEncounters = [];
+
+    // 2. Apply custom charts & edited region overrides
+    Object.values(window.customEncounterChartsRegistry || {}).forEach(chart => {
+        if (!chart || !chart.regionName) return;
+        const rName = chart.regionName;
+
+        encounterChartsRegistry[rName] = {
+            minor: JSON.parse(JSON.stringify(chart.combat?.minor || [])),
+            moderate: JSON.parse(JSON.stringify(chart.combat?.moderate || [])),
+            major: JSON.parse(JSON.stringify(chart.combat?.major || []))
+        };
+        skillEncounterChartsRegistry[rName] = {
+            minor: JSON.parse(JSON.stringify(chart.skill?.minor || [])),
+            moderate: JSON.parse(JSON.stringify(chart.skill?.moderate || [])),
+            major: JSON.parse(JSON.stringify(chart.skill?.major || []))
+        };
+    });
+
+    // 3. Re-inject custom creatures' encounter placements unless caller handles it
+    if (!opts.skipCreatureSync && window.customCreaturesRegistry) {
+        Object.values(window.customCreaturesRegistry).forEach(c => {
+            if (!c || !c.name) return;
+            (c.encounters || []).forEach(enc => {
+                if (!enc || !enc.region || !encounterChartsRegistry[enc.region]) return;
+                const tierList = encounterChartsRegistry[enc.region][enc.tier];
+                if (!Array.isArray(tierList) || tierList.includes(c.name)) return;
+                const eIdx = tierList.findIndex(ex => ex.localeCompare(c.name, undefined, { sensitivity: "base" }) > 0);
+                if (eIdx === -1) tierList.push(c.name);
+                else tierList.splice(eIdx, 0, c.name);
+                window._injectedCustomEncounters.push({ region: enc.region, tier: enc.tier, name: c.name });
+            });
+        });
+    }
+
+    if (opts.skipUiRefresh) return;
+    window.refreshEncounterRegionDropdown(opts.selectRegion ?? null);
+};
+
+window.openEncounterChartEditor = function(regionArg) {
+    const panel = document.getElementById("encounter-chart-editor-panel");
+    if (!panel) return;
+
+    const isNew = !regionArg || regionArg === "__new__" || regionArg === "None";
+    if (isNew) {
+        _encDraft = {
+            originalRegionName: null,
+            isNewRegion: true,
+            regionName: "",
+            combat: { minor: [], moderate: [], major: [] },
+            skill: { minor: [], moderate: [], major: [] }
+        };
+    } else {
+        const isBuiltin = Boolean(window._builtinCombatChartsSnapshot[regionArg] || window._builtinSkillChartsSnapshot[regionArg]);
+        const existingCustom = window.customEncounterChartsRegistry?.[regionArg];
+        const injectedNamesForRegion = new Set(
+            (window._injectedCustomEncounters || [])
+                .filter(e => e.region === regionArg)
+                .map(e => e.name)
+        );
+
+        const sourceCombat = existingCustom?.combat || encounterChartsRegistry[regionArg] || { minor: [], moderate: [], major: [] };
+        const sourceSkill = existingCustom?.skill || skillEncounterChartsRegistry[regionArg] || { minor: [], moderate: [], major: [] };
+
+        const cleanCombat = (arr) => {
+            const list = JSON.parse(JSON.stringify(arr || []));
+            return existingCustom ? list : list.filter(n => !injectedNamesForRegion.has(n));
+        };
+
+        _encDraft = {
+            originalRegionName: regionArg,
+            isNewRegion: !isBuiltin,
+            regionName: regionArg,
+            combat: {
+                minor: cleanCombat(sourceCombat.minor),
+                moderate: cleanCombat(sourceCombat.moderate),
+                major: cleanCombat(sourceCombat.major)
+            },
+            skill: {
+                minor: (sourceSkill.minor || []).map(normalizeSkillEncounterEntry),
+                moderate: (sourceSkill.moderate || []).map(normalizeSkillEncounterEntry),
+                major: (sourceSkill.major || []).map(normalizeSkillEncounterEntry)
+            }
+        };
+    }
+
+    window.renderEncounterChartEditorForm();
+    panel.style.display = "block";
+};
+
+window.closeEncounterChartEditor = function() {
+    const panel = document.getElementById("encounter-chart-editor-panel");
+    if (panel) {
+        panel.style.display = "none";
+        panel.innerHTML = "";
+    }
+    _encDraft = null;
+};
+
+window.syncEncounterChartDraftFromDom = function() {
+    if (!_encDraft) return;
+    const nameEl = document.getElementById("enc-edit-region-name");
+    if (nameEl && !nameEl.readOnly) {
+        _encDraft.regionName = nameEl.value.trim();
+    }
+
+    ["minor", "moderate", "major"].forEach(tier => {
+        const skillRows = document.querySelectorAll(`#enc-edit-skill-${tier} .enc-skill-row`);
+        const skills = [];
+        skillRows.forEach(row => {
+            skills.push({
+                name: row.querySelector(".esr-name")?.value || "",
+                skill: row.querySelector(".esr-skill")?.value || "",
+                tn: row.querySelector(".esr-tn")?.value || "",
+                description: row.querySelector(".esr-desc")?.value || ""
+            });
+        });
+        _encDraft.skill[tier] = skills;
+
+        const combatRows = document.querySelectorAll(`#enc-edit-combat-${tier} .enc-combat-row`);
+        const combats = [];
+        combatRows.forEach(row => {
+            const val = row.querySelector(".ecr-name")?.value || "";
+            if (val.trim()) combats.push(val.trim());
+        });
+        _encDraft.combat[tier] = combats;
+    });
+};
+
+window.renderEncounterChartEditorForm = function() {
+    const panel = document.getElementById("encounter-chart-editor-panel");
+    if (!panel || !_encDraft) return;
+
+    const allCreatures = getAllCompendiumCreatures()
+        .map(c => c.name)
+        .filter((v, i, arr) => v && arr.indexOf(v) === i)
+        .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
+
+    const creatureOpts = `<option value="">-- Add Creature from Compendium --</option>` +
+        allCreatures.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join("");
+
+    const isBuiltin = Boolean(_encDraft.originalRegionName && (window._builtinCombatChartsSnapshot[_encDraft.originalRegionName] || window._builtinSkillChartsSnapshot[_encDraft.originalRegionName]));
+    const hasOverride = Boolean(_encDraft.originalRegionName && window.customEncounterChartsRegistry?.[_encDraft.originalRegionName]);
+    const allowPartyCustom = typeof window.isUserPartyLoreMaster === "function" && window.isUserPartyLoreMaster();
+    const isLockedParty = Boolean(hasOverride && window.customEncounterChartsRegistry[_encDraft.originalRegionName]?.isPartyCustom && !allowPartyCustom);
+
+    const tierLabels = {
+        minor: { skill: "Minor Skill (TN 3)", combat: "Minor Combat" },
+        moderate: { skill: "Moderate Skill (TN 5)", combat: "Moderate Combat" },
+        major: { skill: "Major Skill (TN 7)", combat: "Major Combat" }
+    };
+
+    const skillColsHtml = ["minor", "moderate", "major"].map(tier => {
+        const rows = (_encDraft.skill[tier] || []).map((entry, idx) => `
+            <div class="enc-skill-row" style="border: 1px dotted var(--border-dark); border-radius: 4px; padding: 6px; margin-bottom: 6px;">
+                <div style="display: grid; grid-template-columns: 1.5fr 1fr 56px auto; gap: 4px; align-items: center; margin-bottom: 4px;">
+                    <input type="text" class="esr-name" value="${escapeHtml(entry.name)}" placeholder="Title / Hazard" style="font-size: 0.78rem; padding: 3px 5px; height: 26px;">
+                    <input type="text" class="esr-skill" value="${escapeHtml(entry.skill)}" placeholder="Skill (e.g. Swim)" style="font-size: 0.78rem; padding: 3px 5px; height: 26px;">
+                    <input type="text" class="esr-tn" value="${escapeHtml(entry.tn)}" placeholder="TN" style="font-size: 0.78rem; padding: 3px 4px; height: 26px; text-align: center;">
+                    <button type="button" class="pnp-edit-btn" onclick="window.removeEncSkillRow('${tier}', ${idx})" style="color: #b82c2c; font-size: 1rem; font-weight: bold;">&times;</button>
+                </div>
+                <input type="text" class="esr-desc" value="${escapeHtml(entry.description)}" placeholder="Optional description / effect..." style="width: 100%; box-sizing: border-box; font-size: 0.75rem; padding: 3px 5px; height: 24px;">
+            </div>
+        `).join("");
+
+        return `
+            <div class="cc-sub-card" style="border: 1px solid var(--border-warm); border-radius: 6px; padding: 8px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                    <strong style="font-size: 0.78rem; color: var(--primary-red);">${tierLabels[tier].skill}</strong>
+                    <button type="button" class="btn-sm" onclick="window.addEncSkillRow('${tier}')" style="padding: 2px 6px; font-size: 0.72rem;">+ Add</button>
+                </div>
+                <div id="enc-edit-skill-${tier}">${rows || '<div class="hint">None</div>'}</div>
+            </div>
+        `;
+    }).join("");
+
+    const combatColsHtml = ["minor", "moderate", "major"].map(tier => {
+        const rows = (_encDraft.combat[tier] || []).map((name, idx) => `
+            <div class="enc-combat-row" style="display: flex; gap: 4px; align-items: center; margin-bottom: 4px;">
+                <input type="text" class="ecr-name" value="${escapeHtml(name)}" placeholder="Creature / Encounter" style="flex: 1; font-size: 0.78rem; padding: 3px 5px; height: 26px;">
+                <button type="button" class="pnp-edit-btn" onclick="window.removeEncCombatRow('${tier}', ${idx})" style="color: #b82c2c; font-size: 1rem; font-weight: bold;">&times;</button>
+            </div>
+        `).join("");
+
+        return `
+            <div class="cc-sub-card" style="border: 1px solid var(--border-warm); border-radius: 6px; padding: 8px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                    <strong style="font-size: 0.78rem; color: var(--primary-red);">${tierLabels[tier].combat}</strong>
+                    <button type="button" class="btn-sm" onclick="window.addEncCombatRow('${tier}', '')" style="padding: 2px 6px; font-size: 0.72rem;">+ Custom</button>
+                </div>
+                <div style="margin-bottom: 6px;">
+                    <select onchange="if(this.value){ window.addEncCombatRow('${tier}', this.value); this.value=''; }" style="width: 100%; font-size: 0.75rem; height: 26px; padding: 2px 4px;">
+                        ${creatureOpts}
+                    </select>
+                </div>
+                <div id="enc-edit-combat-${tier}">${rows || '<div class="hint">None</div>'}</div>
+            </div>
+        `;
+    }).join("");
+
+    panel.innerHTML = `
+        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-warm); padding-bottom: 6px; margin-bottom: 10px;">
+            <h4 style="margin: 0; border: none; padding: 0;">${_encDraft.originalRegionName ? `Edit Encounter Chart: ${escapeHtml(_encDraft.originalRegionName)}` : "Create Custom Encounter Chart"}</h4>
+            <button type="button" class="pnp-edit-btn" onclick="window.closeEncounterChartEditor()" style="font-size: 0.75rem;">Close</button>
+        </div>
+
+        <div id="encounter-chart-party-status-banner" style="display: none;"></div>
+
+        <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 10px; align-items: end; margin-bottom: 12px;">
+            <div class="builder-group" style="margin-bottom: 0;">
+                <label>Region Name <span style="color: var(--danger-red);">*</span></label>
+                <input type="text" id="enc-edit-region-name" value="${escapeHtml(_encDraft.regionName)}" ${isBuiltin ? "readonly" : ""} placeholder="e.g. Sunken Spire">
+            </div>
+            <div class="hint" style="padding-bottom: 4px;">
+                ${isBuiltin ? "Built-in region (use Reset to revert custom edits)." : "Custom creatures assigned to this region also appear automatically."}
+            </div>
+        </div>
+
+        <div style="font-weight: bold; font-size: 0.8rem; color: var(--accent-gold); margin-bottom: 6px; text-transform: uppercase;">Skill Encounters</div>
+        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 12px;">
+            ${skillColsHtml}
+        </div>
+
+        <div style="font-weight: bold; font-size: 0.8rem; color: var(--accent-gold); margin-bottom: 6px; text-transform: uppercase;">Combat Encounters</div>
+        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 12px;">
+            ${combatColsHtml}
+        </div>
+
+        <div style="display: flex; justify-content: flex-end; gap: 8px; border-top: 1px dashed var(--border-warm); padding-top: 10px;">
+            ${(hasOverride && !isLockedParty) ? `<button type="button" class="builder-btn" onclick="window.deleteCustomEncounterChart('${escapeHtml(_encDraft.originalRegionName)}')" style="background:#7a1f1f; color:#fff;">${isBuiltin ? "Reset to Default" : "Delete Region"}</button>` : ""}
+            <button type="button" class="builder-btn builder-btn-cancel" onclick="window.closeEncounterChartEditor()">Cancel</button>
+            <button type="button" class="builder-btn builder-btn-save" onclick="window.saveCustomEncounterChart()">Save Chart</button>
+        </div>
+    `;
+};
+
+window.addEncSkillRow = function(tier) {
+    window.syncEncounterChartDraftFromDom();
+    _encDraft.skill[tier].push({ name: "", skill: "", tn: "", description: "" });
+    window.renderEncounterChartEditorForm();
+};
+
+window.removeEncSkillRow = function(tier, idx) {
+    window.syncEncounterChartDraftFromDom();
+    _encDraft.skill[tier].splice(idx, 1);
+    window.renderEncounterChartEditorForm();
+};
+
+window.addEncCombatRow = function(tier, creatureName) {
+    window.syncEncounterChartDraftFromDom();
+    _encDraft.combat[tier].push(creatureName || "");
+    window.renderEncounterChartEditorForm();
+};
+
+window.removeEncCombatRow = function(tier, idx) {
+    window.syncEncounterChartDraftFromDom();
+    _encDraft.combat[tier].splice(idx, 1);
+    window.renderEncounterChartEditorForm();
+};
+
+window.saveCustomEncounterChart = function() {
+    if (!_encDraft) return;
+    window.syncEncounterChartDraftFromDom();
+
+    const rName = _encDraft.regionName.trim();
+    if (!rName || rName === "None") {
+        alert("Please enter a Region Name.");
+        document.getElementById("enc-edit-region-name")?.focus();
+        return;
+    }
+
+    const oldName = _encDraft.originalRegionName;
+    const isBuiltinTarget = Boolean(window._builtinCombatChartsSnapshot[rName] || window._builtinSkillChartsSnapshot[rName]);
+    if (!oldName && isBuiltinTarget) {
+        alert(`"${rName}" is an existing region. Select it in the Region dropdown and click "Edit Region" to modify it.`);
+        return;
+    }
+
+    const cleanSkillTier = (arr) => (arr || [])
+        .filter(e => e.name.trim() || e.skill.trim() || e.description.trim())
+        .map(e => {
+            const name = e.name.trim() || "Encounter";
+            const skill = e.skill.trim();
+            const tn = e.tn.trim();
+            const description = e.description.trim();
+            if (!skill && !tn && !description) return name;
+            return { name, skill, tn, description };
+        });
+
+    const cleanCombatTier = (arr) => (arr || []).map(s => s.trim()).filter(Boolean);
+
+    if (oldName && oldName !== rName && window.customEncounterChartsRegistry[oldName]) {
+        delete window.customEncounterChartsRegistry[oldName];
+        if (typeof window.onCustomEncounterChartDeleted === "function") {
+            window.onCustomEncounterChartDeleted(oldName);
+        }
+    }
+
+    const chartId = window.customEncounterChartsRegistry[rName]?.id || `enc_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`;
+    window.customEncounterChartsRegistry[rName] = {
+        id: chartId,
+        regionName: rName,
+        isNewRegion: !isBuiltinTarget,
+        isCustom: true,
+        combat: {
+            minor: cleanCombatTier(_encDraft.combat.minor),
+            moderate: cleanCombatTier(_encDraft.combat.moderate),
+            major: cleanCombatTier(_encDraft.combat.major)
+        },
+        skill: {
+            minor: cleanSkillTier(_encDraft.skill.minor),
+            moderate: cleanSkillTier(_encDraft.skill.moderate),
+            major: cleanSkillTier(_encDraft.skill.major)
+        }
+    };
+
+    window.rebuildCustomEncounterChartsInRegistries({ selectRegion: rName });
+    window.closeEncounterChartEditor();
+
+    if (typeof window.onCustomEncounterChartSaved === "function") {
+        window.onCustomEncounterChartSaved(rName);
+    }
+    if (typeof window.onSheetChanged === "function") {
+        window.onSheetChanged();
+    }
+};
+
+window.deleteCustomEncounterChart = function(regionName) {
+    if (!regionName || !window.customEncounterChartsRegistry?.[regionName]) return;
+    const isBuiltin = Boolean(window._builtinCombatChartsSnapshot[regionName] || window._builtinSkillChartsSnapshot[regionName]);
+    const msg = isBuiltin
+        ? `Reset "${regionName}" back to its default encounter chart?`
+        : `Delete custom region "${regionName}"?`;
+    if (!confirm(msg)) return;
+
+    delete window.customEncounterChartsRegistry[regionName];
+    window.rebuildCustomEncounterChartsInRegistries({ selectRegion: isBuiltin ? regionName : "None" });
+    window.closeEncounterChartEditor();
+
+    if (typeof window.onCustomEncounterChartDeleted === "function") {
+        window.onCustomEncounterChartDeleted(regionName);
+    }
+    if (typeof window.onSheetChanged === "function") {
+        window.onSheetChanged();
+    }
 };
 
 window.CSCSBridge = {
