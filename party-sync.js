@@ -831,6 +831,7 @@ function selectActiveParty(partyId) {
         const newlyAddedItems = [];
         const newlyAddedTrees = [];
         const newlyAddedCreatures = [];
+        const newlyAddedEthnos = [];
         let houseRulesUpdated = false;
         const nextMap = new Map();
         snapshot.docs.forEach(d => {
@@ -847,6 +848,8 @@ function selectActiveParty(partyId) {
                         newlyAddedTrees.push(val.entry?.name || d.id);
                     } else if (val.registryType === "creature") {
                         newlyAddedCreatures.push(val.entry?.name || d.id);
+                    } else if (val.registryType === "ethnos") {
+                        newlyAddedEthnos.push(val.entry?.name || d.id);
                     } else {
                         newlyAddedItems.push(val.entry?.name || d.id);
                     }
@@ -868,6 +871,9 @@ function selectActiveParty(partyId) {
         }
         if (newlyAddedCreatures.length > 0) {
             showToast(`Lore Master pushed Creature: ${newlyAddedCreatures.join(", ")}`);
+        }
+        if (newlyAddedEthnos.length > 0) {
+            showToast(`Lore Master pushed Ethnos: ${newlyAddedEthnos.join(", ")}`);
         }
         if (houseRulesUpdated) {
             showToast("Lore Master updated House Rules.");
@@ -1319,6 +1325,13 @@ window.applyPartyCustomItemsToRegistries = function () {
         });
     }
 
+    const ethnosReg = window.customEthnosRegistry;
+    if (ethnosReg) {
+        Object.keys(ethnosReg).forEach(k => {
+            if (ethnosReg[k]?.isPartyCustom) delete ethnosReg[k];
+        });
+    }
+
     if (Array.isArray(window.houseRulesData)) {
         window.houseRulesData = window.houseRulesData.filter(sec => sec && !sec.isPartyCustom);
     }
@@ -1340,6 +1353,17 @@ window.applyPartyCustomItemsToRegistries = function () {
         if (docData.registryType === "creature") {
             if (creatureReg) {
                 creatureReg[key] = {
+                    ...cloneClean(docData.entry),
+                    isCustom: true,
+                    isPartyCustom: true
+                };
+            }
+            return;
+        }
+
+        if (docData.registryType === "ethnos") {
+            if (ethnosReg) {
+                ethnosReg[key] = {
                     ...cloneClean(docData.entry),
                     isCustom: true,
                     isPartyCustom: true
@@ -1380,6 +1404,9 @@ window.applyPartyCustomItemsToRegistries = function () {
 
     if (typeof window.rebuildCustomSkillTreesInRegistries === "function") {
         window.rebuildCustomSkillTreesInRegistries({ skipSheetRecalc: true });
+    }
+    if (typeof window.rebuildCustomEthnosInRegistries === "function") {
+        window.rebuildCustomEthnosInRegistries({ skipSheetRecalc: true });
     }
     if (typeof window.rebuildCustomCreaturesInRegistries === "function") {
         window.rebuildCustomCreaturesInRegistries({ skipUiRefresh: true });
@@ -1566,6 +1593,36 @@ window.onCustomCreatureDeleted = async function (creatureId) {
     showToast("Removed custom creature from party.");
 };
 
+window.onCustomEthnosSaved = async function (ethnosId) {
+    const party = getActiveParty();
+    if (!party || !window.isUserPartyLoreMaster()) return;
+
+    const ethnos = window.customEthnosRegistry?.[ethnosId];
+    if (!ethnos) return;
+
+    ethnos.isPartyCustom = true;
+    await setDoc(doc(db, "parties", party.id, "customItems", ethnosId), {
+        key: ethnosId,
+        registryType: "ethnos",
+        creatorKind: ethnos.tier || "non_native",
+        entry: cloneClean(ethnos),
+        pushedByUid: currentUser.uid,
+        pushedByName: currentProfile?.displayName || "Lore Master",
+        updatedAt: serverTimestamp()
+    });
+
+    showToast(`Pushed Ethnos "${ethnos.name}" to ${party.name}!`);
+};
+
+window.onCustomEthnosDeleted = async function (ethnosId) {
+    const party = getActiveParty();
+    if (!party || !window.isUserPartyLoreMaster()) return;
+    if (!partyCustomItemsMap.has(ethnosId)) return;
+
+    await deleteDoc(doc(db, "parties", party.id, "customItems", ethnosId));
+    showToast("Removed custom Ethnos from party.");
+};
+
 window.onHouseRulesSaved = async function () {
     const party = getActiveParty();
     if (!party || !window.isUserPartyLoreMaster()) return;
@@ -1706,6 +1763,9 @@ function renderBazaarLMStatusBanner() {
     renderGenericPartyBanner("custom-creature-creator-panel", "creature-party-status-banner",
     "Creatures you create push automatically to all party members.",
     "Creatures you create here stay local to your sheet.");
+    renderGenericPartyBanner("custom-ethnos-creator-panel", "ethnos-party-status-banner",
+    "Ethnoses you create push automatically to all party members.",
+    "Ethnoses you create here stay local to your sheet.");
     renderGenericPartyBanner("house-rules-editor-panel", "house-rules-party-status-banner",
     "House Rules you save push automatically to all party members.",
     "House Rules you create here stay local to your sheet.");
