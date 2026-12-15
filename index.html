@@ -4803,6 +4803,7 @@ body.auth-locked #party-chat-dock {
             <option value="Pneumon, Shadow">Pneumon, Shadow</option>
             <option value="Pneumon, Storm">Pneumon, Storm</option>
             <option value="Pneumon, Wind">Pneumon, Wind</option>
+            <option value="Satyr">Satyr</option>
             <option value="Scorpionfolk">Scorpionfolk</option>
             <option value="Troll">Troll</option>
             <option value="Troll, Frost">Troll, Frost</option>
@@ -6817,7 +6818,7 @@ body.auth-locked #party-chat-dock {
 
 <!-- Category 5: Combat Conditions & Calamities -->
         <div class="skill-item">
-            <div class="skill-header" onclick="toggleSkill(this)">5. Combat Conditions Index ▾</div>
+            <div class="skill-header" onclick="toggleSkill(this)">5. Combat Conditions & Calamities ▾</div>
             <div class="skill-body">
                 <strong>Combat Conditions:</strong>
                 <p class="hint">Conditions limit a character's ability to act. Unless specified, the Save TN is 3. Re-inflicting an active condition increases its Save TN by 1.</p>
@@ -16045,6 +16046,7 @@ function syncTreeAllocationToExtraTraining(sanitizedKey, currentLevel) {
         "Oldra": { size: "C", pace: 12,  dex: 5,  hel: 5,  str: 5,  act: 5,  int: 5,  ver: 5,  hap: 0 },
         "Orc": { size: "B", pace: 8,  dex: 2,  hel: 2,  str: 2,  act: -1, int: -1, ver: -1, hap: 0 },
         "Pixie": { size: "A", pace: 22, dex: 3,  hel: -2, str: -2, act: 0,  int: 0,  ver: 0,  hap: 0 },
+        "Satyr": { size: "B", pace: 9,  dex: 0,  hel: 0,  str: 0,  act: 0,  int: 0,  ver: 0,  hap: 0 },
         "Scorpionfolk": { size: "2B", pace: 8,  dex: 1,  hel: 1,  str: 1,  act: 0,  int: 0,  ver: 0,  hap: 0 },
         "Troll": { size: "C", pace: 12, dex: 1,  hel: 11, str: 11, act: -2, int: -2, ver: 0,  hap: 0 },
         "Troll, Frost": { size: "C", pace: 12, dex: 3,  hel: 11, str: 11, act: 1,  int: -2, ver: 0,  hap: 0 },
@@ -21448,6 +21450,7 @@ window.racialSkillsMap = {
     "Oldra":                      ["darkvision"],
     "Orc":                        ["creature_curse_disease_immunity", "starlight_vision"],
     "Pixie":                      ["creature_curse_disease_immunity", "creature_magic_immunity", "starlight_vision", "undying"],
+    "Satyr":                      ["creature_curse_disease_immunity", "starlight_vision"],
     "Scorpionfolk":               ["claw_shield", "deadly_sting"],
     "Troll":                      ["darkvision", "creature_fire_vulnerability", "rend", "regenerate"],
     "Troll, Frost":               ["darkvision", "creature_fire_vulnerability", "creature_frost_resistance", "rend", "regenerate"],
@@ -38023,6 +38026,8 @@ window.removeCcEncounterRow = function(idx) {
     window.renderCustomCreatureCreatorForm();
 };
 
+window._customRaceSkillKeys = window._customRaceSkillKeys || new Set();
+
 window.rebuildCustomCreaturesInRegistries = function(opts = {}) {
     // 1. Remove previously injected custom creatures & empty custom categories
     Object.keys(compendiumRegistry).forEach(cat => {
@@ -38033,6 +38038,22 @@ window.rebuildCustomCreaturesInRegistries = function(opts = {}) {
             delete compendiumCategoryDescriptions[cat];
         }
     });
+
+    // Purge previously injected custom Anthropoid races
+    if (typeof racialData !== "undefined") {
+        Object.keys(racialData).forEach(rKey => {
+            if (racialData[rKey]?.isCustomRace) delete racialData[rKey];
+        });
+    }
+    if (window.racialSkillsMap) {
+        window._customRaceSkillKeys.forEach(rKey => delete window.racialSkillsMap[rKey]);
+        window._customRaceSkillKeys.clear();
+    }
+    const raceSelectEl = document.getElementById("char-race");
+    const prevSelectedRace = raceSelectEl ? raceSelectEl.value : "";
+    if (raceSelectEl) {
+        raceSelectEl.querySelectorAll("option.custom-anthropoid-race-opt").forEach(o => o.remove());
+    }
 
     // 2. Remove previously injected custom encounter entries
     window._injectedCustomEncounters.forEach(({ region, tier, name }) => {
@@ -38109,7 +38130,82 @@ window.rebuildCustomCreaturesInRegistries = function(opts = {}) {
                 description: c.description || "A custom mount of the Crystal Sphere."
             };
         }
+
+        // Register custom Anthropoids into the Race dropdown, racialData, and racialSkillsMap
+        if ((c.category || "").toLowerCase() === "anthropoid") {
+            const COMPENDIUM_BASELINE = 5; // Matches all built-in LM races in racialData (change to 3 if desired)
+            const calcMod = (val) => (typeof val === "number" && !isNaN(val))
+                ? Math.max(-2, val - COMPENDIUM_BASELINE)
+                : 0;
+            const asp = c.aspects || {};
+            const paceMatch = String(c.pace || "8").match(/\d+/);
+            const parsedPace = paceMatch ? parseInt(paceMatch[0], 10) : 8;
+
+            if (typeof racialData !== "undefined" && !racialData[c.name]) {
+                racialData[c.name] = {
+                    size: c.size || "B",
+                    pace: parsedPace,
+                    dex: calcMod(asp.dex),
+                    hel: calcMod(asp.hel),
+                    str: calcMod(asp.str),
+                    act: calcMod(asp.act),
+                    int: calcMod(asp.int),
+                    ver: calcMod(asp.ver),
+                    hap: typeof asp.hap === "number" ? calcMod(asp.hap) : 0,
+                    isCustomRace: true
+                };
+            }
+
+            if (window.racialSkillsMap && !window.racialSkillsMap[c.name]) {
+                const skillKeys = [];
+                const pushTraitKeys = (arr, suffix) => {
+                    (arr || []).forEach(label => {
+                        const raw = suffix ? `${label} ${suffix}` : label;
+                        const tKey = typeof window.getAbilityTooltipKey === "function"
+                            ? window.getAbilityTooltipKey(raw)
+                            : raw.toLowerCase().replace(/[^a-z0-9]+/g, "_");
+                        if (tKey && !skillKeys.includes(tKey)) {
+                            if (typeof tooltipRegistry !== "undefined" && !tooltipRegistry[tKey]) {
+                                tooltipRegistry[tKey] = {
+                                    title: raw.split(/[:\[]/)[0].trim(),
+                                    description: raw
+                                };
+                            }
+                            skillKeys.push(tKey);
+                        }
+                    });
+                };
+                pushTraitKeys(c.abilities, "");
+                pushTraitKeys(c.immunities, "Immunity");
+                pushTraitKeys(c.resistances, "Resistance");
+                pushTraitKeys(c.vulnerabilities, "Vulnerability");
+                pushTraitKeys(c.aversions, "Aversion");
+
+                window.racialSkillsMap[c.name] = skillKeys;
+                window._customRaceSkillKeys.add(c.name);
+            }
+
+            if (raceSelectEl && !Array.from(raceSelectEl.options).some(o => o.value === c.name)) {
+                const opt = document.createElement("option");
+                opt.value = c.name;
+                opt.textContent = c.name;
+                opt.className = "custom-anthropoid-race-opt";
+
+                const optsArr = Array.from(raceSelectEl.options);
+                const dividerIdx = optsArr.findIndex(o => o.disabled && o.textContent.includes("LM / Other Anthropoids"));
+                const startSearch = dividerIdx !== -1 ? dividerIdx + 1 : 0;
+                const insertBeforeOpt = optsArr.slice(startSearch).find(o =>
+                    !o.disabled && o.textContent.localeCompare(c.name, undefined, { sensitivity: "base" }) > 0
+                );
+                if (insertBeforeOpt) raceSelectEl.insertBefore(opt, insertBeforeOpt);
+                else raceSelectEl.appendChild(opt);
+            }
+        }
     });
+
+    if (raceSelectEl && prevSelectedRace && Array.from(raceSelectEl.options).some(o => o.value === prevSelectedRace)) {
+        raceSelectEl.value = prevSelectedRace;
+    }
 
     if (opts.skipUiRefresh) return;
 
