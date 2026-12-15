@@ -28279,16 +28279,33 @@ if (data.checkboxes) {
         });
     }
 
-    // 5.5. Re-render dynamic UI components and sync table states
+    // 5.5. Render Rank 3+ XP inputs first so Step 6 can populate mastery skill XP fields
     if (typeof renderRank3Cards === "function") renderRank3Cards();
+
+    // 6. Restore remaining dependent inputs (Skill XPs, etc.) BEFORE syncing ET/Mastery limits
+    if (data.inputs) {
+        Object.entries(data.inputs).forEach(([id, val]) => {
+            const el = document.getElementById(id);
+            if (el) el.value = val;
+        });
+    }
+
+    // 6.5. Reset prior character's checkboxes, then re-render dynamic UI components and sync table states
+    document.querySelectorAll('.extra-training-box input[type="checkbox"]').forEach(cb => {
+        cb.checked = false;
+        cb.disabled = false;
+    });
+    document.querySelectorAll('.extra-training-box .aspect-select').forEach(sel => {
+        sel.selectedIndex = 0;
+    });
     if (typeof renderCustomSkillsManager === "function") renderCustomSkillsManager();
     if (typeof refreshCustomSkillRows === "function") refreshCustomSkillRows();
-    if (typeof renderDynamicActiveTreesFeed === "function") renderDynamicActiveTreesFeed();
     if (typeof syncExtraTrainingDomFromState === "function") syncExtraTrainingDomFromState();
+    if (typeof renderDynamicActiveTreesFeed === "function") renderDynamicActiveTreesFeed();
     if (typeof syncExtraTrainingTalentsToBoxes === "function") syncExtraTrainingTalentsToBoxes();
     if (typeof syncMasteryTalentsToBoxes === "function") syncMasteryTalentsToBoxes();
 
-    // 5.6. Restore UI Toggle State (Skills Overview collapsed state)
+    // 6.6. Restore UI Toggle State (Skills Overview collapsed state)
     if (data.uiState) {
         const overviewCard = document.getElementById("skills-overview-card");
         if (overviewCard) {
@@ -28298,14 +28315,6 @@ if (data.checkboxes) {
                 overviewCard.classList.remove("collapsed");
             }
         }
-    }
-
-    // 6. Restore remaining dependent inputs (Skill XPs, etc.)
-    if (data.inputs) {
-        Object.entries(data.inputs).forEach(([id, val]) => {
-            const el = document.getElementById(id);
-            if (el) el.value = val;
-        });
     }
 
     // 7. Restore Inventories & Laria
