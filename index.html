@@ -1595,6 +1595,7 @@ body:is(.theme-aizenfestung, .theme-barrowlands, .theme-bel-agor, .theme-bel-ina
     & #custom-skill-tree-creator-panel,
     & #custom-creature-creator-panel,
     & #custom-ethnos-creator-panel,
+    & #custom-deity-creator-panel,
     & #house-rules-editor-panel {
         background-color: var(--t-bg-card) !important;
         border-color: var(--theme-border) !important;
@@ -1604,6 +1605,7 @@ body:is(.theme-aizenfestung, .theme-barrowlands, .theme-bel-agor, .theme-bel-ina
     & #custom-skill-tree-creator-form,
     & #custom-creature-creator-form,
     & #custom-ethnos-creator-form,
+    & #custom-deity-creator-form,
     & #house-rules-editor-form {
         background-color: var(--t-bg-card) !important;
         border-color: var(--theme-border) !important;
@@ -1625,6 +1627,7 @@ body:is(.theme-aizenfestung, .theme-barrowlands, .theme-bel-agor, .theme-bel-ina
 
     & #creature-party-status-banner,
     & #ethnos-party-status-banner,
+    & #deity-party-status-banner,
     & #house-rules-party-status-banner {
         background-color: var(--t-bg-elevated) !important;
         border-color: var(--theme-border) !important;
@@ -4934,7 +4937,10 @@ body.auth-locked #party-chat-dock {
           </select> 
         </div> 
 <div class="form-group span-6"> 
-          <label for="char-deity">Select Patron Deity</label> 
+          <label for="char-deity" style="display: flex; justify-content: space-between; align-items: baseline;">
+            <span>Select Patron Deity</span>
+            <button type="button" id="toggle-custom-deity-creator-btn" class="pnp-edit-btn" onclick="window.toggleCustomDeityCreator()" style="font-size: 0.72rem; font-weight: normal; text-transform: none; opacity: 0.75;">+ Custom Deity</button>
+          </label> 
           <select id="char-deity" onchange="characterChoicesState.patronDeity = this.value; calculateSheet();">
             <option value="None" selected disabled>Select Patron Deity...</option>
             <option value="None / Secular">None / Secular</option>
@@ -5008,6 +5014,24 @@ body.auth-locked #party-chat-dock {
           </select>
         </div>
         <div id="custom-ethnos-creator-form" class="builder-panel" style="display: block;"></div>
+      </div>
+
+    <!-- Create Custom Deity (Hidden until "+ Custom Deity" is clicked) -->
+      <div id="custom-deity-creator-panel" class="aspect-card" style="display: none; margin-top: 15px; padding: 15px; background: #fffcf7; border: 1px solid #d97706; text-align: left;">
+        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-light); padding-bottom: 5px; margin-bottom: 10px;">
+          <h3 style="margin: 0; color: var(--primary-red);">Create Custom Deity</h3>
+          <div style="display: flex; gap: 8px; align-items: center;">
+            <button type="button" class="pnp-edit-btn" onclick="window.clearCustomDeityCreator()" style="background: none; border: 1px solid #7c6f64; color: #7c6f64; padding: 2px 8px; border-radius: 3px; cursor: pointer; font-size: 0.75rem;">New / Clear</button>
+            <button type="button" class="pnp-edit-btn" onclick="window.toggleCustomDeityCreator(false)" style="background: none; border: 1px solid #7c6f64; color: #7c6f64; padding: 2px 8px; border-radius: 3px; cursor: pointer; font-size: 0.75rem;">Close</button>
+          </div>
+        </div>
+        <div class="builder-group" id="cd-existing-group" style="margin-bottom: 10px; display: none;">
+          <label>Edit Existing Custom Deity</label>
+          <select id="cd-existing-select" onchange="window.loadExistingCustomDeity(this.value)">
+            <option value="None">-- Create New --</option>
+          </select>
+        </div>
+        <div id="custom-deity-creator-form" class="builder-panel" style="display: block;"></div>
       </div>
 
     </div> <!-- Close section-content -->
@@ -22510,7 +22534,18 @@ else if (tree.key === "guild: temple") {
         "Commune"
     ];
 
-if (characterChoicesState.patronDeity !== "None") {
+let customWrathTooltipKey = "";
+    const customDeity = (typeof window.getCustomDeityByName === "function")
+        ? window.getCustomDeityByName(characterChoicesState.patronDeity)
+        : null;
+
+    if (customDeity) {
+        templeSkillsBase[4] = customDeity.wrath?.name || "Divine Wrath";
+        customWrathTooltipKey = `cd_${customDeity.id}_wrath`;
+        if (typeof tooltipRegistry !== "undefined" && tooltipRegistry["guild_temple_5"]) {
+            tooltipRegistry["guild_temple_5"].includes = [customWrathTooltipKey];
+        }
+    } else if (characterChoicesState.patronDeity !== "None") {
         const wrathMapping = {
             "Day": "Blinding Presence", "Night": "Pall of Darkness", "Ver": "True Lightning",
             "Aestas": "Pillar of Flame", "Autumnus": "Thunderous Roar", "Hiems": "Blizzard",
@@ -22526,12 +22561,12 @@ if (characterChoicesState.patronDeity !== "None") {
             "Ver": "true_lightning",
             "Aestas": "pillar_of_flame",
             "Autumnus": "thunderous_roar",
-            "Hiems": "hiems_blizzard",
+            "Hiems": "blizzard",
             "Sea Lord": "drown",
             "Fire God": "immolate",
             "Earth Goddess": "entomb",
             "Wind Goddess": "tornado",
-            "Shadow King": "shadow_king_enshadow"
+            "Shadow King": "enshadow"
         };
         const targetKey = deityTooltipKeys[characterChoicesState.patronDeity];
         if (targetKey && typeof tooltipRegistry !== "undefined" && tooltipRegistry["guild_temple_5"]) {
@@ -22542,7 +22577,7 @@ if (characterChoicesState.patronDeity !== "None") {
         if (typeof tooltipRegistry !== "undefined" && tooltipRegistry["guild_temple_5"]) {
             tooltipRegistry["guild_temple_5"].includes = [
                 "blinding_presence", "pall_of_darkness", "true_lightning", "pillar_of_flame", 
-                "thunderous_roar", "hiems_blizzard", "drown", "immolate", "entomb", 
+                "thunderous_roar", "blizzard", "drown", "immolate", "entomb", 
                 "tornado", "enshadow"
             ];
         }
@@ -22551,7 +22586,8 @@ if (characterChoicesState.patronDeity !== "None") {
    const targetLoopLevel = tree.level;
 
     for (let i = 0; i < targetLoopLevel; i++) {
-        itemsListHtml += `<li style="margin-bottom: 4px; font-size: 0.88rem; color: #4e3e33; font-weight: 500; list-style-type: square;"><span style="color: #7d3c1b; font-weight: bold; font-size: 0.75rem; margin-right: 4px;">[Lvl ${i + 1}]</span> ${templeSkillsBase[i]}</li>`;
+        const tipAttr = (i === 4 && customWrathTooltipKey) ? `data-tooltip="${customWrathTooltipKey}"` : "";
+        itemsListHtml += `<li ${tipAttr} style="margin-bottom: 4px; font-size: 0.88rem; color: #4e3e33; font-weight: 500; list-style-type: square;"><span style="color: #7d3c1b; font-weight: bold; font-size: 0.75rem; margin-right: 4px;">[Lvl ${i + 1}]</span> ${escapeHtml(templeSkillsBase[i])}</li>`;
     }
 }
 
@@ -22624,7 +22660,16 @@ if (characterChoicesState.patronDeity !== "None") {
         // ==========================================
         else if (tree.key === "mastery: deific boon") {
             let boonName = "Deific Boon";
-            if (characterChoicesState.patronDeity !== "None") {
+            let customBoonTooltipKey = "";
+            const customDeityForBoon = (typeof window.getCustomDeityByName === "function")
+                ? window.getCustomDeityByName(characterChoicesState.patronDeity)
+                : null;
+
+            if (customDeityForBoon) {
+                const resolvedBoon = window.resolveCustomDeityBoonInfo(customDeityForBoon);
+                boonName = resolvedBoon.name;
+                customBoonTooltipKey = resolvedBoon.tooltipKey;
+            } else if (characterChoicesState.patronDeity !== "None") {
                 const boonMapping = {
                     "Day": "Daylight", "Night": "True Darkness", "Ver": "Vernal Warrior",
                     "Aestas": "Æstival Warrior", "Autumnus": "Autumnal Warrior", "Hiems": "Brumal Warrior",
@@ -22635,7 +22680,8 @@ if (characterChoicesState.patronDeity !== "None") {
             }
             const boonSkills = [boonName, "Break Curse"];
             for (let i = 0; i < tree.level; i++) {
-                itemsListHtml += `<li style="margin-bottom: 4px; font-size: 0.88rem; color: #4e3e33; font-weight: 500; list-style-type: square;"><span style="color: #7d3c1b; font-weight: bold; font-size: 0.75rem; margin-right: 4px;">[Lvl ${i + 1}]</span> ${boonSkills[i]}</li>`;
+                const tipAttr = (i === 0 && customBoonTooltipKey) ? `data-tooltip="${customBoonTooltipKey}"` : "";
+                itemsListHtml += `<li ${tipAttr} style="margin-bottom: 4px; font-size: 0.88rem; color: #4e3e33; font-weight: 500; list-style-type: square;"><span style="color: #7d3c1b; font-weight: bold; font-size: 0.75rem; margin-right: 4px;">[Lvl ${i + 1}]</span> ${escapeHtml(boonSkills[i])}</li>`;
             }
         }
 
@@ -23655,8 +23701,14 @@ document.addEventListener("DOMContentLoaded", () => {
             if (typeof tooltipRegistry !== "undefined" && tooltipRegistry["deific_boon"]) {
                 const entryCopy = { ...tooltipRegistry["deific_boon"] };
                 const patron = (characterChoicesState && characterChoicesState.patronDeity) || "None";
-                
-                if (patron !== "None") {
+                const customDeity = (typeof window.getCustomDeityByName === "function")
+                    ? window.getCustomDeityByName(patron)
+                    : null;
+
+                if (customDeity) {
+                    const resolved = window.resolveCustomDeityBoonInfo(customDeity);
+                    if (resolved.tooltipKey) entryCopy.includes = [resolved.tooltipKey];
+                } else if (patron !== "None") {
                     const boonMapping = {
                         "Day": "daylight",
                         "Night": "true_darkness",
@@ -25414,60 +25466,79 @@ const finalDexVal = parseInt(document.getElementById("total-dex")?.value) || 3;
     if (getLvl("guild-temple") >= 5) {
       let localWrath = "Divine Wrath";
       const patron = characterChoicesState?.patronDeity;
+      const customDeity = (typeof window.getCustomDeityByName === "function")
+          ? window.getCustomDeityByName(patron)
+          : null;
 
-    if (patron && patron !== "None") {
-      const localMapping = {
-      "Day": "Blinding Presence",
-      "Night": "Pall of Darkness",
-      "Ver": "True Lightning",
-      "Aestas": "Pillar of Flame",
-      "Autumnus": "Thunderous Roar",
-      "Hiems": "Blizzard",
-      "Sea Lord": "Drown",
-      "Fire God": "Immolate",
-      "Earth Goddess": "Entomb",
-      "Wind Goddess": "Tornado",
-      "Shadow King": "Enshadow"
-    };
-    localWrath = localMapping[patron] || "Divine Wrath";
-    
-const bonusOffensiveSpellsMap = {
-  "Day": ["Arrow of Light"],
-  "Night": ["Umbral Blade", "Malignant Shade"],
-  "Ver": ["Static Discharge", "Static Aura"],
-  "Aestas": ["Fire Sting", "Fire Corona"],
-  "Autumnus": ["Transient Noise", "Shroud of Thunder"],
-  "Hiems": ["Frostbite", "Frostshield", "Icicle"],
-  "Sea Lord": ["Jetstream"], // Fixed space
-  "Fire God": ["Fire Sting", "Fire Corona"],
-  "Earth Goddess": ["Stone Fist", "Rend Earth"],
-  "Wind Goddess": ["Down Draft", "Gust of Wind"],
-  "Shadow King": ["Umbral Blade", "Malignant Shade"]
-};
+      if (customDeity) {
+          const wrathObj = {
+              name: customDeity.wrath?.name || "Divine Wrath",
+              tag: customDeity.name,
+              tooltip: `cd_${customDeity.id}_wrath`
+          };
+          const wCat = customDeity.wrath?.combatWriteIn || "Offensive";
+          if (wCat === "Offensive" || wCat === "Both") attacks.push(wrathObj);
+          if (wCat === "Defensive" || wCat === "Both") defenses.push(wrathObj);
 
-const bonusDefensiveSpellsMap = {
-  "Hiems": ["Ice Armor"],
-  "Sea Lord": ["Water Shield"]
-};
+          (customDeity.bonusSpells || []).forEach((bs, idx) => {
+              const info = window.resolveCustomDeityBonusSpellInfo(customDeity, bs, idx);
+              if (!info.name) return;
+              const obj = { name: info.name, tag: "Bonus Spell", tooltip: info.tooltipKey };
+              if (bs.combatWriteIn === "Offensive" || bs.combatWriteIn === "Both") attacks.push(obj);
+              if (bs.combatWriteIn === "Defensive" || bs.combatWriteIn === "Both") defenses.push(obj);
+          });
+      } else {
+          if (patron && patron !== "None") {
+              const localMapping = {
+                  "Day": "Blinding Presence",
+                  "Night": "Pall of Darkness",
+                  "Ver": "True Lightning",
+                  "Aestas": "Pillar of Flame",
+                  "Autumnus": "Thunderous Roar",
+                  "Hiems": "Blizzard",
+                  "Sea Lord": "Drown",
+                  "Fire God": "Immolate",
+                  "Earth Goddess": "Entomb",
+                  "Wind Goddess": "Tornado",
+                  "Shadow King": "Enshadow"
+              };
+              localWrath = localMapping[patron] || "Divine Wrath";
 
-// 1. Process Offensive Spells -> attacks
-const bonusOffensiveSpells = bonusOffensiveSpellsMap[patron];
-if (bonusOffensiveSpells) {
-  bonusOffensiveSpells.forEach(spell => attacks.push(spell));
-}
+              const bonusOffensiveSpellsMap = {
+                  "Day": ["Arrow of Light"],
+                  "Night": ["Umbral Blade", "Malignant Shade"],
+                  "Ver": ["Static Discharge", "Static Aura"],
+                  "Aestas": ["Fire Sting", "Fire Corona"],
+                  "Autumnus": ["Transient Noise", "Shroud of Thunder"],
+                  "Hiems": ["Frostbite", "Frostshield", "Icicle"],
+                  "Sea Lord": ["Jetstream"],
+                  "Fire God": ["Fire Sting", "Fire Corona"],
+                  "Earth Goddess": ["Stone Fist", "Rend Earth"],
+                  "Wind Goddess": ["Down Draft", "Gust of Wind"],
+                  "Shadow King": ["Umbral Blade", "Malignant Shade"]
+              };
 
-// 2. Process Defensive Spells -> defenses
-const bonusDefensiveSpells = bonusDefensiveSpellsMap[patron];
-if (bonusDefensiveSpells) {
-  bonusDefensiveSpells.forEach(spell => defenses.push(spell));
+              const bonusDefensiveSpellsMap = {
+                  "Hiems": ["Ice Armor"],
+                  "Sea Lord": ["Water Shield"]
+              };
+
+              const bonusOffensiveSpells = bonusOffensiveSpellsMap[patron];
+              if (bonusOffensiveSpells) {
+                  bonusOffensiveSpells.forEach(spell => attacks.push(spell));
+              }
+
+              const bonusDefensiveSpells = bonusDefensiveSpellsMap[patron];
+              if (bonusDefensiveSpells) {
+                  bonusDefensiveSpells.forEach(spell => defenses.push(spell));
+              }
+          }
+
+          if (localWrath) {
+              attacks.push(localWrath);
+          }
+      }
     }
-}
-
-// 3. Push localWrath once
-if (localWrath) {
-  attacks.push(localWrath);
-    }
-}
 
     if (getLvl("abjuration") >= 1) defenses.push("Arcane Armor");
     if (getLvl("abjuration") >= 3) defenses.push("Sanctum");
@@ -25691,27 +25762,38 @@ const deificBoonLevel = getLvl("mastery-deific-boon");
     if (deificBoonLevel >= 1) {
       let localBoon = "Deific Boon";
       const patron = characterChoicesState?.patronDeity;
+      const customDeityBoon = (typeof window.getCustomDeityByName === "function")
+          ? window.getCustomDeityByName(patron)
+          : null;
 
-    if (patron && patron !== "None" && patron !== "Choose Deity...") {
-    const boonMapping = {
-      "Day": "Daylight",
-      "Night": "True Darkness",
-      "Ver": "Vernal Warrior",
-      "Aestas": "Æstival Warrior",
-      "Autumnus": "Autumnal Warrior",
-      "Hiems": "Brumal Warrior",
-      "Sea Lord": "Salt-sprayed Warrior",
-      "Fire God": "Burning Warrior",
-      "Earth Goddess": "Stonefist Warrior",
-      "Wind Goddess": "Wind-favored Warrior",
-      "Shadow King": "Umbral Warrior"
-    };
-    localBoon = boonMapping[patron] || "Deific Boon";
-  }
+      if (customDeityBoon) {
+          const resolved = window.resolveCustomDeityBoonInfo(customDeityBoon);
+          const boonObj = { name: resolved.name, tag: "Deific Boon", tooltip: resolved.tooltipKey };
+          const bCat = customDeityBoon.deificBoon?.combatWriteIn || "Both";
+          if (bCat === "Offensive" || bCat === "Both") attacks.push(boonObj);
+          if (bCat === "Defensive" || bCat === "Both") defenses.push(boonObj);
+      } else {
+          if (patron && patron !== "None" && patron !== "Choose Deity...") {
+              const boonMapping = {
+                  "Day": "Daylight",
+                  "Night": "True Darkness",
+                  "Ver": "Vernal Warrior",
+                  "Aestas": "Æstival Warrior",
+                  "Autumnus": "Autumnal Warrior",
+                  "Hiems": "Brumal Warrior",
+                  "Sea Lord": "Salt-sprayed Warrior",
+                  "Fire God": "Burning Warrior",
+                  "Earth Goddess": "Stonefist Warrior",
+                  "Wind Goddess": "Wind-favored Warrior",
+                  "Shadow King": "Umbral Warrior"
+              };
+              localBoon = boonMapping[patron] || "Deific Boon";
+          }
 
-  attacks.push(localBoon);
-  defenses.push(localBoon);
-}
+          attacks.push(localBoon);
+          defenses.push(localBoon);
+      }
+    }
 
     if (getLvl("mastery-druidism") >= 1) attacks.push("Beast Whisperer");
 
@@ -28158,6 +28240,15 @@ inputIds.forEach(id => {
         });
     }
 
+    data.customDeities = {};
+    if (window.customDeitiesRegistry) {
+        Object.entries(window.customDeitiesRegistry).forEach(([k, v]) => {
+            if (v && (includePartyCustom || !v.isPartyCustom)) {
+                data.customDeities[k] = v;
+            }
+        });
+    }
+
     data.houseRules = Array.isArray(window.houseRulesData)
         ? window.houseRulesData.filter(sec => sec && (includePartyCustom || !sec.isPartyCustom))
         : [];
@@ -28278,6 +28369,19 @@ if (typeof toggleBarkskinSurge === "function") toggleBarkskinSurge();
         }
     }
 
+    if (window.customDeitiesRegistry) {
+        Object.keys(window.customDeitiesRegistry).forEach(k => {
+            if (!window.customDeitiesRegistry[k]?.isPartyCustom) {
+                delete window.customDeitiesRegistry[k];
+            }
+        });
+        if (data.customDeities) {
+            Object.entries(data.customDeities).forEach(([k, v]) => {
+                window.customDeitiesRegistry[k] = JSON.parse(JSON.stringify(v));
+            });
+        }
+    }
+
     if (Array.isArray(window.houseRulesData)) {
         const partySections = window.houseRulesData.filter(sec => sec && sec.isPartyCustom);
         const localSections = Array.isArray(data.houseRules)
@@ -28289,6 +28393,9 @@ if (typeof toggleBarkskinSurge === "function") toggleBarkskinSurge();
     if (typeof window.applyPartyCustomItemsToRegistries === "function") {
         window.applyPartyCustomItemsToRegistries();
     } else {
+        if (typeof window.rebuildCustomDeitiesInRegistries === "function") {
+            window.rebuildCustomDeitiesInRegistries({ skipSheetRecalc: true });
+        }
         if (typeof window.rebuildCustomEthnosInRegistries === "function") {
             window.rebuildCustomEthnosInRegistries({ skipSheetRecalc: true });
         }
@@ -39495,6 +39602,580 @@ window.deleteCustomEncounterChart = function(regionName) {
     if (typeof window.onSheetChanged === "function") {
         window.onSheetChanged();
     }
+};
+
+// =========================================================================
+// ✨ CUSTOM DEITIES CREATOR ENGINE (DIVINE WRATH, BONUS SPELLS, DEIFIC BOON)
+// =========================================================================
+window.customDeitiesRegistry = window.customDeitiesRegistry || {};
+window._builtinDeityNames = window._builtinDeityNames || [
+    "None / Secular", "Day", "Night", "Ver", "Aestas", "Autumnus", "Hiems",
+    "Sea Lord", "Fire God", "Earth Goddess", "Wind Goddess", "Shadow King"
+];
+window._builtinDeificBoonOptions = [
+    { key: "daylight", name: "Daylight" },
+    { key: "true_darkness", name: "True Darkness" },
+    { key: "vernal_warrior", name: "Vernal Warrior" },
+    { key: "aestival_warrior", name: "Æstival Warrior" },
+    { key: "autumnal_warrior", name: "Autumnal Warrior" },
+    { key: "brumal_warrior", name: "Brumal Warrior" },
+    { key: "salt_sprayed_warrior", name: "Salt-sprayed Warrior" },
+    { key: "burning_warrior", name: "Burning Warrior" },
+    { key: "stonefist_warrior", name: "Stonefist Warrior" },
+    { key: "wind_favored_warrior", name: "Wind-favored Warrior" },
+    { key: "umbral_warrior", name: "Umbral Warrior" }
+];
+let _cdDraft = null;
+
+function createEmptyDeityDraft() {
+    return {
+        id: `cd_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        isCustom: true,
+        name: "",
+        description: "",
+        wrath: {
+            name: "",
+            actionType: "Cast; Attack",
+            combatWriteIn: "Offensive",
+            description: "",
+            extras: []
+        },
+        bonusSpells: [],
+        deificBoon: {
+            mode: "custom",
+            existingKey: "daylight",
+            name: "",
+            actionType: "None",
+            combatWriteIn: "Both",
+            description: "",
+            extras: []
+        }
+    };
+}
+
+window.getCustomDeityByName = function(deityName) {
+    if (!deityName || deityName === "None" || !window.customDeitiesRegistry) return null;
+    const norm = String(deityName).trim().toLowerCase();
+    return Object.values(window.customDeitiesRegistry).find(
+        d => d && d.name && d.name.trim().toLowerCase() === norm
+    ) || null;
+};
+
+window.resolveCustomDeityBonusSpellInfo = function(deity, bs, idx) {
+    if (!bs) return { name: "", tooltipKey: "" };
+    if (bs.mode === "existing") {
+        const match = (typeof window.getAllCastSpellOptions === "function" ? window.getAllCastSpellOptions() : [])
+            .find(o => o.name === bs.existingName || o.key === bs.existingKey);
+        return {
+            name: bs.existingName || match?.name || "",
+            tooltipKey: bs.existingKey || match?.key || ""
+        };
+    }
+    return {
+        name: bs.name || "",
+        tooltipKey: `cd_${deity.id}_bs_${idx}`
+    };
+};
+
+window.resolveCustomDeityBoonInfo = function(deity) {
+    const boon = deity?.deificBoon || {};
+    if (boon.mode === "existing") {
+        const opt = window._builtinDeificBoonOptions.find(o => o.key === boon.existingKey);
+        return {
+            name: opt ? opt.name : "Deific Boon",
+            tooltipKey: boon.existingKey || "deific_boon"
+        };
+    }
+    return {
+        name: boon.name || "Deific Boon",
+        tooltipKey: `cd_${deity.id}_boon`
+    };
+};
+
+window.toggleCustomDeityCreator = function(forceOpen) {
+    const panel = document.getElementById("custom-deity-creator-panel");
+    if (!panel) return;
+    const shouldOpen = typeof forceOpen === "boolean"
+        ? forceOpen
+        : (panel.style.display === "none" || panel.style.display === "");
+    panel.style.display = shouldOpen ? "block" : "none";
+    if (shouldOpen) {
+        if (!_cdDraft) _cdDraft = createEmptyDeityDraft();
+        window.renderCustomDeityCreatorForm();
+    }
+};
+
+window.clearCustomDeityCreator = function() {
+    _cdDraft = createEmptyDeityDraft();
+    const sel = document.getElementById("cd-existing-select");
+    if (sel) sel.value = "None";
+    window.renderCustomDeityCreatorForm("None");
+};
+
+window.refreshCustomDeityExistingDropdown = function(selectedId = "None") {
+    const group = document.getElementById("cd-existing-group");
+    const sel = document.getElementById("cd-existing-select");
+    if (!group || !sel) return;
+
+    const allowPartyCustom = typeof window.isUserPartyLoreMaster === "function" && window.isUserPartyLoreMaster();
+    const entries = Object.values(window.customDeitiesRegistry || {})
+        .filter(d => d && d.name && (!d.isPartyCustom || allowPartyCustom))
+        .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
+
+    if (entries.length === 0) {
+        group.style.display = "none";
+        sel.innerHTML = '<option value="None">-- Create New --</option>';
+    } else {
+        group.style.display = "flex";
+        sel.innerHTML = '<option value="None">-- Create New --</option>' +
+            entries.map(d => `<option value="${d.id}" ${selectedId === d.id ? "selected" : ""}>${escapeHtml(d.name)}</option>`).join("");
+    }
+};
+
+window.loadExistingCustomDeity = function(deityId) {
+    if (!deityId || deityId === "None") {
+        _cdDraft = createEmptyDeityDraft();
+        window.renderCustomDeityCreatorForm("None");
+        return;
+    }
+    const existing = window.customDeitiesRegistry?.[deityId];
+    if (existing) {
+        _cdDraft = JSON.parse(JSON.stringify(existing));
+        window.renderCustomDeityCreatorForm(deityId);
+    }
+};
+
+window.syncCustomDeityDraftFromDom = function() {
+    if (!_cdDraft) return;
+    _cdDraft.name = document.getElementById("cd-name")?.value.trim() || "";
+    _cdDraft.description = document.getElementById("cd-desc")?.value || "";
+
+    const readExtras = (selector) => {
+        const list = [];
+        document.querySelectorAll(selector).forEach(row => {
+            list.push({
+                label: row.querySelector(".cd-ex-label")?.value || "",
+                text: row.querySelector(".cd-ex-text")?.value || ""
+            });
+        });
+        return list;
+    };
+
+    _cdDraft.wrath = {
+        name: document.getElementById("cd-wrath-name")?.value.trim() || "",
+        actionType: document.getElementById("cd-wrath-action")?.value.trim() || "Cast",
+        combatWriteIn: document.getElementById("cd-wrath-combat")?.value || "Offensive",
+        description: document.getElementById("cd-wrath-desc")?.value || "",
+        extras: readExtras("#cd-wrath-extras .cd-extra-row")
+    };
+
+    const bonusSpells = [];
+    document.querySelectorAll("#cd-bonus-spells-container .cd-bs-card").forEach(card => {
+        const mode = card.querySelector(".cd-bs-mode")?.value || "existing";
+        const combatWriteIn = card.querySelector(".cd-bs-combat")?.value || "Offensive";
+        if (mode === "existing") {
+            const sel = card.querySelector(".cd-bs-existing-sel");
+            const opt = sel?.options[sel.selectedIndex];
+            bonusSpells.push({
+                mode: "existing",
+                existingKey: sel?.value || "",
+                existingName: opt?.dataset?.spellName || opt?.textContent || "",
+                combatWriteIn
+            });
+        } else {
+            const extras = [];
+            card.querySelectorAll(".cd-bs-extras .cd-extra-row").forEach(row => {
+                extras.push({
+                    label: row.querySelector(".cd-ex-label")?.value || "",
+                    text: row.querySelector(".cd-ex-text")?.value || ""
+                });
+            });
+            bonusSpells.push({
+                mode: "custom",
+                name: card.querySelector(".cd-bs-name")?.value.trim() || "",
+                actionType: card.querySelector(".cd-bs-action")?.value.trim() || "Cast",
+                combatWriteIn,
+                description: card.querySelector(".cd-bs-desc")?.value || "",
+                extras
+            });
+        }
+    });
+    _cdDraft.bonusSpells = bonusSpells;
+
+    const boonMode = document.getElementById("cd-boon-mode")?.value || "custom";
+    _cdDraft.deificBoon = {
+        mode: boonMode,
+        existingKey: document.getElementById("cd-boon-existing")?.value || "daylight",
+        name: document.getElementById("cd-boon-name")?.value.trim() || "",
+        actionType: document.getElementById("cd-boon-action")?.value.trim() || "None",
+        combatWriteIn: document.getElementById("cd-boon-combat")?.value || "Both",
+        description: document.getElementById("cd-boon-desc")?.value || "",
+        extras: readExtras("#cd-boon-extras .cd-extra-row")
+    };
+};
+
+function renderCdExtrasHtml(extras, removeFnPrefix) {
+    return (extras || []).map((ex, i) => `
+        <div class="cd-extra-row" style="display: grid; grid-template-columns: 1fr 2fr auto; gap: 6px; align-items: center; margin-bottom: 4px;">
+            <input type="text" class="cd-ex-label" value="${escapeHtml(ex.label || "")}" placeholder="Label (e.g. Surge)">
+            <input type="text" class="cd-ex-text" value="${escapeHtml(ex.text || "")}" placeholder="Effect / details...">
+            <button type="button" class="pnp-edit-btn" onclick="${removeFnPrefix}(${i})" style="color: #b82c2c; font-size: 1rem; font-weight: bold;">&times;</button>
+        </div>
+    `).join("");
+}
+
+window.renderCustomDeityCreatorForm = function(editingId = null) {
+    const form = document.getElementById("custom-deity-creator-form");
+    if (!form) return;
+    if (!_cdDraft) _cdDraft = createEmptyDeityDraft();
+
+    const isEditing = editingId ? (editingId !== "None") : Boolean(window.customDeitiesRegistry?.[_cdDraft.id]);
+    const effectiveEditingId = editingId || (isEditing ? _cdDraft.id : "None");
+    window.refreshCustomDeityExistingDropdown(effectiveEditingId);
+
+    const castSpells = typeof window.getAllCastSpellOptions === "function" ? window.getAllCastSpellOptions() : [];
+    const writeInOpts = (val) => ["Offensive", "Defensive", "Both", "None"]
+        .map(c => `<option value="${c}" ${val === c ? "selected" : ""}>${c}</option>`).join("");
+
+    const bonusSpellsHtml = (_cdDraft.bonusSpells || []).map((bs, idx) => {
+        const isExisting = (bs.mode || "existing") === "existing";
+        const spellOpts = `<option value="">-- Select Cast Spell --</option>` + castSpells.map(sp => {
+            const sel = (bs.existingKey && bs.existingKey === sp.key) || (bs.existingName && bs.existingName === sp.name);
+            return `<option value="${escapeHtml(sp.key)}" data-spell-name="${escapeHtml(sp.name)}" ${sel ? "selected" : ""}>${escapeHtml(sp.name)}</option>`;
+        }).join("");
+
+        return `
+            <div class="cd-bs-card cc-sub-card" style="border: 1px dotted var(--border-dark); border-radius: 4px; padding: 8px; margin-bottom: 6px;">
+                <div style="display: grid; grid-template-columns: 1fr 1fr auto; gap: 6px; align-items: center; margin-bottom: 6px;">
+                    <select class="cd-bs-mode" onchange="window.syncCustomDeityDraftFromDom(); window.renderCustomDeityCreatorForm();">
+                        <option value="existing" ${isExisting ? "selected" : ""}>Existing Spell</option>
+                        <option value="custom" ${!isExisting ? "selected" : ""}>Custom Spell</option>
+                    </select>
+                    <select class="cd-bs-combat" title="Combat Tab Write-in">
+                        ${writeInOpts(bs.combatWriteIn || "Offensive")}
+                    </select>
+                    <button type="button" class="pnp-edit-btn" onclick="window.removeCdBonusSpell(${idx})" style="color: #b82c2c; font-size: 1rem; font-weight: bold;">&times;</button>
+                </div>
+                ${isExisting ? `
+                    <select class="cd-bs-existing-sel" style="width: 100%;">${spellOpts}</select>
+                ` : `
+                    <div style="display: grid; grid-template-columns: 1.5fr 1fr; gap: 6px; margin-bottom: 6px;">
+                        <input type="text" class="cd-bs-name" value="${escapeHtml(bs.name || "")}" placeholder="Custom Spell Name *">
+                        <input type="text" class="cd-bs-action" list="cd-action-presets" value="${escapeHtml(bs.actionType || "Cast")}" placeholder="Action Type">
+                    </div>
+                    <textarea class="cd-bs-desc" rows="2" style="width: 100%; padding: 5px; font-size: 0.8rem; box-sizing: border-box; resize: vertical; font-family: inherit; margin-bottom: 4px;" placeholder="Custom spell description *">${escapeHtml(bs.description || "")}</textarea>
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                        <span style="font-size: 0.7rem; color: var(--accent-gold); font-weight: bold;">EXTRA LINES</span>
+                        <button type="button" class="pnp-edit-btn" onclick="window.addCdBonusSpellExtra(${idx})">+ Add Extra Line</button>
+                    </div>
+                    <div class="cd-bs-extras">${renderCdExtrasHtml(bs.extras || [], `window.removeCdBonusSpellExtra.bind(null, ${idx})`)}</div>
+                `}
+            </div>
+        `;
+    }).join("");
+
+    const boon = _cdDraft.deificBoon || { mode: "custom", existingKey: "daylight", combatWriteIn: "Both" };
+    const isBoonExisting = boon.mode === "existing";
+
+    form.innerHTML = `
+        <datalist id="cd-action-presets">
+            <option value="None">
+            <option value="Cast">
+            <option value="Cast; Attack">
+            <option value="Cast; Skill Check [Verve]">
+        </datalist>
+
+        <div style="display: grid; grid-template-columns: 1fr 2fr; gap: 8px; margin-bottom: 10px;">
+            <div class="builder-group" style="margin-bottom: 0;">
+                <label>Deity Name <span style="color: var(--danger-red);">*</span></label>
+                <input type="text" id="cd-name" value="${escapeHtml(_cdDraft.name || "")}" placeholder="e.g. Solarius">
+            </div>
+            <div class="builder-group" style="margin-bottom: 0;">
+                <label>Domain / Lore Notes (Optional)</label>
+                <input type="text" id="cd-desc" value="${escapeHtml(_cdDraft.description || "")}" placeholder="Portfolio, tenets, or worship details...">
+            </div>
+        </div>
+
+        <!-- Divine Wrath (Temple Lvl 5) -->
+        <div class="cc-sub-card" style="border: 1px solid var(--border-warm); border-radius: 6px; padding: 10px; margin-bottom: 10px;">
+            <div style="font-weight: bold; font-size: 0.82rem; color: var(--primary-red); margin-bottom: 6px;">Divine Wrath (Guild: Temple Level 5)</div>
+            <div style="display: grid; grid-template-columns: 1.5fr 1fr 1fr; gap: 6px; margin-bottom: 6px;">
+                <div class="builder-group" style="margin-bottom: 0;"><label>Wrath Name <span style="color: var(--danger-red);">*</span></label><input type="text" id="cd-wrath-name" value="${escapeHtml(_cdDraft.wrath?.name || "")}" placeholder="e.g. Solar Flare"></div>
+                <div class="builder-group" style="margin-bottom: 0;"><label>Action Type</label><input type="text" id="cd-wrath-action" list="cd-action-presets" value="${escapeHtml(_cdDraft.wrath?.actionType || "Cast; Attack")}"></div>
+                <div class="builder-group" style="margin-bottom: 0;"><label>Combat Write-in</label><select id="cd-wrath-combat">${writeInOpts(_cdDraft.wrath?.combatWriteIn || "Offensive")}</select></div>
+            </div>
+            <div class="builder-group" style="margin-bottom: 6px;">
+                <label>Description <span style="color: var(--danger-red);">*</span></label>
+                <textarea id="cd-wrath-desc" rows="2" style="width: 100%; padding: 6px; font-size: 0.82rem; box-sizing: border-box; resize: vertical; font-family: inherit;" placeholder="Describe the Divine Wrath effect...">${escapeHtml(_cdDraft.wrath?.description || "")}</textarea>
+            </div>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                <label style="font-size: 0.72rem; color: var(--accent-gold); font-weight: bold; margin: 0;">EXTRA LINES (Bonus Spells auto-added)</label>
+                <button type="button" class="pnp-edit-btn" onclick="window.addCdWrathExtra()">+ Add Extra Line</button>
+            </div>
+            <div id="cd-wrath-extras">${renderCdExtrasHtml(_cdDraft.wrath?.extras || [], "window.removeCdWrathExtra") || '<div class="hint">No extra lines.</div>'}</div>
+        </div>
+
+        <!-- Bonus Spells -->
+        <div class="cc-sub-card" style="border: 1px solid var(--border-warm); border-radius: 6px; padding: 10px; margin-bottom: 10px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                <strong style="font-size: 0.82rem; color: var(--primary-red);">Bonus Spells (Granted at Temple Level 5)</strong>
+                <div style="display: flex; gap: 6px;">
+                    <button type="button" class="btn-sm" onclick="window.addCdBonusSpell('existing')" style="padding: 2px 8px; font-size: 0.72rem;">+ Existing Spell</button>
+                    <button type="button" class="btn-sm" onclick="window.addCdBonusSpell('custom')" style="padding: 2px 8px; font-size: 0.72rem;">+ Custom Spell</button>
+                </div>
+            </div>
+            <div id="cd-bonus-spells-container">${bonusSpellsHtml || '<div class="hint">No bonus spells added.</div>'}</div>
+        </div>
+
+        <!-- Deific Boon (Mastery: Deific Boon Lvl 1) -->
+        <div class="cc-sub-card" style="border: 1px solid var(--border-warm); border-radius: 6px; padding: 10px; margin-bottom: 10px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; gap: 8px; flex-wrap: wrap;">
+                <strong style="font-size: 0.82rem; color: var(--primary-red);">Deific Boon (Mastery: Deific Boon Level 1)</strong>
+                <div style="display: flex; gap: 6px; align-items: center;">
+                    <select id="cd-boon-mode" onchange="window.syncCustomDeityDraftFromDom(); window.renderCustomDeityCreatorForm();" style="font-size: 0.78rem; height: 26px;">
+                        <option value="custom" ${!isBoonExisting ? "selected" : ""}>Custom Deific Boon</option>
+                        <option value="existing" ${isBoonExisting ? "selected" : ""}>Existing Deific Boon</option>
+                    </select>
+                    <select id="cd-boon-combat" title="Combat Tab Write-in" style="font-size: 0.78rem; height: 26px;">
+                        ${writeInOpts(boon.combatWriteIn || "Both")}
+                    </select>
+                </div>
+            </div>
+            ${isBoonExisting ? `
+                <div class="builder-group" style="margin-bottom: 0;">
+                    <label>Select Existing Boon</label>
+                    <select id="cd-boon-existing">
+                        ${window._builtinDeificBoonOptions.map(o => `<option value="${o.key}" ${boon.existingKey === o.key ? "selected" : ""}>${escapeHtml(o.name)}</option>`).join("")}
+                    </select>
+                </div>
+            ` : `
+                <div style="display: grid; grid-template-columns: 1.5fr 1fr; gap: 6px; margin-bottom: 6px;">
+                    <div class="builder-group" style="margin-bottom: 0;"><label>Boon Name <span style="color: var(--danger-red);">*</span></label><input type="text" id="cd-boon-name" value="${escapeHtml(boon.name || "")}" placeholder="e.g. Sunforged Warrior"></div>
+                    <div class="builder-group" style="margin-bottom: 0;"><label>Action Type</label><input type="text" id="cd-boon-action" list="cd-action-presets" value="${escapeHtml(boon.actionType || "None")}"></div>
+                </div>
+                <div class="builder-group" style="margin-bottom: 6px;">
+                    <label>Boon Description <span style="color: var(--danger-red);">*</span></label>
+                    <textarea id="cd-boon-desc" rows="2" style="width: 100%; padding: 6px; font-size: 0.82rem; box-sizing: border-box; resize: vertical; font-family: inherit;" placeholder="Describe the Deific Boon effect...">${escapeHtml(boon.description || "")}</textarea>
+                </div>
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                    <label style="font-size: 0.72rem; color: var(--accent-gold); font-weight: bold; margin: 0;">EXTRA LINES</label>
+                    <button type="button" class="pnp-edit-btn" onclick="window.addCdBoonExtra()">+ Add Extra Line</button>
+                </div>
+                <div id="cd-boon-extras">${renderCdExtrasHtml(boon.extras || [], "window.removeCdBoonExtra") || '<div class="hint">No extra lines.</div>'}</div>
+            `}
+        </div>
+
+        <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; border-top: 1px dashed var(--border-warm); padding-top: 10px;">
+            ${isEditing ? `<button type="button" class="builder-btn" onclick="window.deleteCustomDeity('${effectiveEditingId}')" style="background:#7a1f1f; color:#fff;">Delete</button>` : ""}
+            <button type="button" class="builder-btn builder-btn-cancel" onclick="window.clearCustomDeityCreator(); window.toggleCustomDeityCreator(false);">Cancel</button>
+            <button type="button" class="builder-btn builder-btn-save" onclick="window.saveCustomDeity()">Save</button>
+        </div>
+    `;
+};
+
+window.addCdWrathExtra = function() {
+    window.syncCustomDeityDraftFromDom();
+    _cdDraft.wrath.extras.push({ label: "", text: "" });
+    window.renderCustomDeityCreatorForm();
+};
+window.removeCdWrathExtra = function(idx) {
+    window.syncCustomDeityDraftFromDom();
+    _cdDraft.wrath.extras.splice(idx, 1);
+    window.renderCustomDeityCreatorForm();
+};
+window.addCdBonusSpell = function(mode) {
+    window.syncCustomDeityDraftFromDom();
+    _cdDraft.bonusSpells.push(mode === "existing"
+        ? { mode: "existing", existingKey: "", existingName: "", combatWriteIn: "Offensive" }
+        : { mode: "custom", name: "", actionType: "Cast", combatWriteIn: "Offensive", description: "", extras: [] }
+    );
+    window.renderCustomDeityCreatorForm();
+};
+window.removeCdBonusSpell = function(idx) {
+    window.syncCustomDeityDraftFromDom();
+    _cdDraft.bonusSpells.splice(idx, 1);
+    window.renderCustomDeityCreatorForm();
+};
+window.addCdBonusSpellExtra = function(bsIdx) {
+    window.syncCustomDeityDraftFromDom();
+    _cdDraft.bonusSpells[bsIdx].extras.push({ label: "", text: "" });
+    window.renderCustomDeityCreatorForm();
+};
+window.removeCdBonusSpellExtra = function(bsIdx, exIdx) {
+    window.syncCustomDeityDraftFromDom();
+    _cdDraft.bonusSpells[bsIdx].extras.splice(exIdx, 1);
+    window.renderCustomDeityCreatorForm();
+};
+window.addCdBoonExtra = function() {
+    window.syncCustomDeityDraftFromDom();
+    _cdDraft.deificBoon.extras.push({ label: "", text: "" });
+    window.renderCustomDeityCreatorForm();
+};
+window.removeCdBoonExtra = function(idx) {
+    window.syncCustomDeityDraftFromDom();
+    _cdDraft.deificBoon.extras.splice(idx, 1);
+    window.renderCustomDeityCreatorForm();
+};
+
+window.rebuildCustomDeitiesInRegistries = function(opts = {}) {
+    // 1. Purge previous custom deity tooltip entries
+    if (typeof tooltipRegistry !== "undefined") {
+        Object.keys(tooltipRegistry).forEach(k => {
+            if (tooltipRegistry[k]?.isCustomDeityTooltip) delete tooltipRegistry[k];
+        });
+    }
+
+    // 2. Purge previously injected #char-deity options while preserving selection
+    const deitySelect = document.getElementById("char-deity");
+    const prevDeity = deitySelect ? deitySelect.value : (characterChoicesState.patronDeity || "None");
+    if (deitySelect) {
+        deitySelect.querySelectorAll("option.custom-deity-opt").forEach(o => o.remove());
+    }
+
+    const customList = Object.values(window.customDeitiesRegistry || {})
+        .filter(d => d && d.name)
+        .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
+
+    customList.forEach(d => {
+        // Register custom Bonus Spells in tooltipRegistry
+        const bsNames = [];
+        (d.bonusSpells || []).forEach((bs, idx) => {
+            const info = window.resolveCustomDeityBonusSpellInfo(d, bs, idx);
+            if (info.name) bsNames.push(info.name);
+            if (bs.mode === "custom" && bs.name && typeof tooltipRegistry !== "undefined") {
+                tooltipRegistry[`cd_${d.id}_bs_${idx}`] = {
+                    title: bs.name,
+                    actionType: (bs.actionType && bs.actionType !== "None") ? bs.actionType : null,
+                    description: bs.description || "",
+                    extras: (bs.extras || []).filter(e => e && (e.label || e.text)),
+                    isCustomDeityTooltip: true
+                };
+            }
+        });
+
+        // Register custom Divine Wrath in tooltipRegistry
+        if (typeof tooltipRegistry !== "undefined" && d.wrath?.name) {
+            const wrathExtras = [...(d.wrath.extras || []).filter(e => e && (e.label || e.text))];
+            if (bsNames.length > 0) {
+                wrathExtras.push({ label: "Bonus Spells", text: bsNames.join("; ") });
+            }
+            tooltipRegistry[`cd_${d.id}_wrath`] = {
+                title: d.wrath.name,
+                actionType: (d.wrath.actionType && d.wrath.actionType !== "None") ? d.wrath.actionType : null,
+                description: d.wrath.description || "",
+                extras: wrathExtras,
+                isCustomDeityTooltip: true
+            };
+        }
+
+        // Register custom Deific Boon in tooltipRegistry
+        if (typeof tooltipRegistry !== "undefined" && d.deificBoon?.mode !== "existing" && d.deificBoon?.name) {
+            tooltipRegistry[`cd_${d.id}_boon`] = {
+                title: d.deificBoon.name,
+                actionType: (d.deificBoon.actionType && d.deificBoon.actionType !== "None") ? d.deificBoon.actionType : null,
+                description: d.deificBoon.description || "",
+                extras: (d.deificBoon.extras || []).filter(e => e && (e.label || e.text)),
+                isCustomDeityTooltip: true
+            };
+        }
+
+        // Insert alphabetically into #char-deity (after "None / Secular")
+        if (deitySelect && !Array.from(deitySelect.options).some(o => o.value === d.name)) {
+            const opt = document.createElement("option");
+            opt.value = d.name;
+            opt.textContent = d.name;
+            opt.className = "custom-deity-opt";
+
+            const optsArr = Array.from(deitySelect.options);
+            const insertBeforeOpt = optsArr.slice(2).find(o =>
+                !o.disabled && o.textContent.localeCompare(d.name, undefined, { sensitivity: "base" }) > 0
+            );
+            if (insertBeforeOpt) deitySelect.insertBefore(opt, insertBeforeOpt);
+            else deitySelect.appendChild(opt);
+        }
+    });
+
+    if (deitySelect && prevDeity && Array.from(deitySelect.options).some(o => o.value === prevDeity)) {
+        deitySelect.value = prevDeity;
+    }
+
+    if (!opts.skipSheetRecalc && typeof calculateSheet === "function") {
+        calculateSheet();
+    }
+};
+
+window.saveCustomDeity = function() {
+    if (!_cdDraft) _cdDraft = createEmptyDeityDraft();
+    window.syncCustomDeityDraftFromDom();
+
+    if (!_cdDraft.name) {
+        alert("Please enter a Deity Name.");
+        document.getElementById("cd-name")?.focus();
+        return;
+    }
+    if (window._builtinDeityNames.some(b => b.toLowerCase() === _cdDraft.name.toLowerCase())) {
+        alert(`A built-in deity named "${_cdDraft.name}" already exists. Please choose a different name.`);
+        document.getElementById("cd-name")?.focus();
+        return;
+    }
+    if (!_cdDraft.wrath.name || !_cdDraft.wrath.description.trim()) {
+        alert("Please enter a Name and Description for Divine Wrath.");
+        return;
+    }
+    const invalidCustomSpell = (_cdDraft.bonusSpells || []).findIndex(
+        bs => bs.mode === "custom" && (!bs.name || !bs.description.trim())
+    );
+    if (invalidCustomSpell !== -1) {
+        alert(`Please enter a Name and Description for Custom Bonus Spell #${invalidCustomSpell + 1}.`);
+        return;
+    }
+    if (_cdDraft.deificBoon.mode === "custom" && (!_cdDraft.deificBoon.name || !_cdDraft.deificBoon.description.trim())) {
+        alert("Please enter a Name and Description for the custom Deific Boon (or switch to Existing Deific Boon).");
+        return;
+    }
+
+    _cdDraft.bonusSpells = (_cdDraft.bonusSpells || []).filter(bs =>
+        bs.mode === "custom" ? Boolean(bs.name) : Boolean(bs.existingKey || bs.existingName)
+    );
+
+    const savedId = _cdDraft.id;
+    const prevName = window.customDeitiesRegistry[savedId]?.name;
+    window.customDeitiesRegistry[savedId] = JSON.parse(JSON.stringify(_cdDraft));
+
+    window.rebuildCustomDeitiesInRegistries({ skipSheetRecalc: true });
+
+    const deitySelect = document.getElementById("char-deity");
+    if (deitySelect && (prevName === deitySelect.value || deitySelect.value === "None")) {
+        deitySelect.value = _cdDraft.name;
+        characterChoicesState.patronDeity = _cdDraft.name;
+    }
+
+    if (typeof calculateSheet === "function") calculateSheet();
+    if (typeof window.onCustomDeitySaved === "function") {
+        window.onCustomDeitySaved(savedId);
+    }
+
+    window.clearCustomDeityCreator();
+    window.toggleCustomDeityCreator(false);
+};
+
+window.deleteCustomDeity = function(deityId) {
+    if (!deityId || deityId === "None" || !window.customDeitiesRegistry?.[deityId]) return;
+    const name = window.customDeitiesRegistry[deityId].name;
+    if (!confirm(`Delete custom Deity "${name}"?`)) return;
+
+    delete window.customDeitiesRegistry[deityId];
+    if (characterChoicesState.patronDeity === name) {
+        characterChoicesState.patronDeity = "None";
+    }
+    window.rebuildCustomDeitiesInRegistries();
+
+    if (typeof window.onCustomDeityDeleted === "function") {
+        window.onCustomDeityDeleted(deityId);
+    }
+
+    window.clearCustomDeityCreator();
+    window.toggleCustomDeityCreator(false);
 };
 
 window.CSCSBridge = {
