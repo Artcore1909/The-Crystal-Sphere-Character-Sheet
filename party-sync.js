@@ -848,8 +848,8 @@ function selectActiveParty(partyId) {
                         newlyAddedTrees.push(val.entry?.name || d.id);
                     } else if (val.registryType === "creature") {
                         newlyAddedCreatures.push(val.entry?.name || d.id);
-                    } else if (val.registryType === "ethnos") {
-                        newlyAddedEthnos.push(val.entry?.name || d.id);
+                    } else if (val.registryType === "encounter_chart") {
+                        newlyAddedCreatures.push(`Chart: ${val.entry?.regionName || d.id}`);
                     } else {
                         newlyAddedItems.push(val.entry?.name || d.id);
                     }
@@ -1325,6 +1325,12 @@ window.applyPartyCustomItemsToRegistries = function () {
         });
     }
 
+    const encChartReg = window.customEncounterChartsRegistry;
+    if (encChartReg) {
+        Object.keys(encChartReg).forEach(k => {
+            if (encChartReg[k]?.isPartyCustom) delete encChartReg[k];
+        });
+    }
     const ethnosReg = window.customEthnosRegistry;
     if (ethnosReg) {
         Object.keys(ethnosReg).forEach(k => {
@@ -1353,6 +1359,17 @@ window.applyPartyCustomItemsToRegistries = function () {
         if (docData.registryType === "creature") {
             if (creatureReg) {
                 creatureReg[key] = {
+                    ...cloneClean(docData.entry),
+                    isCustom: true,
+                    isPartyCustom: true
+                };
+            }
+            return;
+        }
+
+        if (docData.registryType === "encounter_chart") {
+            if (encChartReg && docData.entry?.regionName) {
+                encChartReg[docData.entry.regionName] = {
                     ...cloneClean(docData.entry),
                     isCustom: true,
                     isPartyCustom: true
@@ -1407,6 +1424,9 @@ window.applyPartyCustomItemsToRegistries = function () {
     }
     if (typeof window.rebuildCustomEthnosInRegistries === "function") {
         window.rebuildCustomEthnosInRegistries({ skipSheetRecalc: true });
+    }
+    if (typeof window.rebuildCustomEncounterChartsInRegistries === "function") {
+        window.rebuildCustomEncounterChartsInRegistries({ skipCreatureSync: true, skipUiRefresh: true });
     }
     if (typeof window.rebuildCustomCreaturesInRegistries === "function") {
         window.rebuildCustomCreaturesInRegistries({ skipUiRefresh: true });
@@ -1591,6 +1611,39 @@ window.onCustomCreatureDeleted = async function (creatureId) {
 
     await deleteDoc(doc(db, "parties", party.id, "customItems", creatureId));
     showToast("Removed custom creature from party.");
+};
+
+window.onCustomEncounterChartSaved = async function (regionName) {
+    const party = getActiveParty();
+    if (!party || !window.isUserPartyLoreMaster()) return;
+
+    const chart = window.customEncounterChartsRegistry?.[regionName];
+    if (!chart) return;
+
+    chart.isPartyCustom = true;
+    const docKey = `enc_chart_${regionName.toLowerCase().replace(/[^a-z0-9]+/g, "_")}`;
+    await setDoc(doc(db, "parties", party.id, "customItems", docKey), {
+        key: docKey,
+        registryType: "encounter_chart",
+        creatorKind: "encounter_chart",
+        entry: cloneClean(chart),
+        pushedByUid: currentUser.uid,
+        pushedByName: currentProfile?.displayName || "Lore Master",
+        updatedAt: serverTimestamp()
+    });
+
+    showToast(`Pushed Encounter Chart "${regionName}" to ${party.name}!`);
+};
+
+window.onCustomEncounterChartDeleted = async function (regionName) {
+    const party = getActiveParty();
+    if (!party || !window.isUserPartyLoreMaster()) return;
+
+    const docKey = `enc_chart_${regionName.toLowerCase().replace(/[^a-z0-9]+/g, "_")}`;
+    if (!partyCustomItemsMap.has(docKey)) return;
+
+    await deleteDoc(doc(db, "parties", party.id, "customItems", docKey));
+    showToast(`Removed custom Encounter Chart "${regionName}" from party.`);
 };
 
 window.onCustomEthnosSaved = async function (ethnosId) {
