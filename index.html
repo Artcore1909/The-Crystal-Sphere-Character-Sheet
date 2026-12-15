@@ -23716,6 +23716,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
             if (Array.isArray(item.includes)) {
                 const extras = [];
+                if (item.rarity !== undefined && item.rarity !== null && item.rarity !== "") {
+                    extras.push({ label: "Rarity", text: String(item.rarity) });
+                }
                 if (item.cost !== undefined) {
                     extras.push({ label: "Cost", text: typeof item.cost === 'string' ? item.cost : `£${item.cost}` });
                 }
@@ -23757,6 +23760,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
             const extras = [];
             
+            if (item.rarity !== undefined && item.rarity !== null && item.rarity !== "") {
+                extras.push({ label: "Rarity", text: String(item.rarity) });
+            }
             if (item.cost !== undefined) {
                 extras.push({ label: "Cost", text: typeof item.cost === 'string' ? item.cost : `£${item.cost}` });
             }
@@ -24858,6 +24864,9 @@ const categories = {
 
             if (matchedCats.length > 0) {
                 let metaParts = [];
+                if (item.rarity !== undefined && item.rarity !== null && item.rarity !== "") {
+                    metaParts.push(`Rarity ${item.rarity}`);
+                }
                 if (item.cost !== undefined) {
                     metaParts.push(`£${item.cost}`);
                 }
@@ -24913,10 +24922,17 @@ const categories = {
     // 5. Parse Enchantments (Virtues)
     if (typeof enchantmentRegistry !== "undefined") {
         Object.entries(enchantmentRegistry).forEach(([key, enchant]) => {
+            const vMeta = [];
+            if (enchant.rarity !== undefined && enchant.rarity !== null && enchant.rarity !== "") {
+                vMeta.push(`Rarity ${enchant.rarity}`);
+            }
+            if (enchant.cost) {
+                vMeta.push(`£${enchant.cost}`);
+            }
             categories["Virtues"].push({
                 key: `enchant_${key}`,
                 name: enchant.name,
-                meta: enchant.cost ? `£${enchant.cost}` : "Virtue"
+                meta: vMeta.length > 0 ? vMeta.join(" | ") : "Virtue"
             });
         });
     }
