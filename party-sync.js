@@ -25,7 +25,8 @@ import {
     where,
     arrayUnion,
     arrayRemove,
-    serverTimestamp
+    serverTimestamp,
+    collectionGroup
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 // =========================================================================
@@ -60,6 +61,12 @@ const db = getFirestore(app);
         else if (el.parentElement !== document.body) document.body.appendChild(el);
     });
 
+    const libraryModals = Array.from(document.querySelectorAll("#library-manager-modal"));
+    libraryModals.forEach((el, idx) => {
+        if (idx > 0) el.remove();
+        else if (el.parentElement !== document.body) document.body.appendChild(el);
+    });
+    
     const chatDocks = Array.from(document.querySelectorAll("#party-chat-dock"));
     chatDocks.forEach((el, idx) => {
         if (idx > 0) el.remove();
@@ -105,6 +112,19 @@ let unsubCustomItems = null;
 let unsubChatParty = null;
 let unsubChatDM = null;
 let unsubInspectSheet = null;
+let unsubMyLibrary = null;
+let myLibraryEntries = [];
+let publicLibraryIndex = [];
+let publicLibraryEntries = [];
+let libraryActiveTab = "browse";
+let librarySearchTerm = "";
+let libraryKindFilter = "all";
+let libraryAuthorFilter = "all";
+let libraryBrowseView = "entries";
+let librarySelectedEntryIds = new Set();
+let libraryPublishSelectedKeys = new Set();
+let libraryConflictQueue = null;
+let libraryPushToPartyOnImport = true;
 let syncDebounceTimer = null;
 let customItemsInitialLoad = true;
 
@@ -312,6 +332,26 @@ window.promptEditDisplayName = async function () {
             console.warn("Member name update skipped for party", p.id, err);
         }
     }
+
+    try {
+        const libRef = doc(db, "libraries", currentUser.uid);
+        const libSnap = await getDoc(libRef);
+        if (libSnap.exists()) {
+            await updateDoc(libRef, {
+                ownerName: clean,
+                ownerNameLower: clean.toLowerCase(),
+                updatedAt: serverTimestamp()
+            });
+        }
+        for (const entry of myLibraryEntries) {
+            await updateDoc(doc(db, "libraries", currentUser.uid, "entries", entry.id), {
+                ownerName: clean
+            });
+        }
+    } catch (err) {
+        console.warn("Library author name update skipped:", err);
+    }
+    
     updateAccountBarUI();
     showToast(`Display name updated to "${clean}"`);
 };
@@ -327,6 +367,7 @@ function cleanupListeners() {
     if (unsubChatParty) { unsubChatParty(); unsubChatParty = null; }
     if (unsubChatDM) { unsubChatDM(); unsubChatDM = null; }
     if (unsubInspectSheet) { unsubInspectSheet(); unsubInspectSheet = null; }
+    if (unsubMyLibrary) { unsubMyLibrary(); unsubMyLibrary = null; }
 }
 
 onAuthStateChanged(auth, async (user) => {
@@ -349,6 +390,11 @@ onAuthStateChanged(auth, async (user) => {
         document.body.classList.remove("lm-inspecting-mode");
         document.body.classList.add("auth-locked");
         if (gate) gate.style.display = "flex";
+        myLibraryEntries = [];
+        publicLibraryIndex = [];
+        publicLibraryEntries = [];
+        libraryConflictQueue = null;
+        window.closeLibraryManager?.();
         partyMessagesGeneral = [];
         partyMessagesDM = [];
         activeChatThread = "party";
@@ -385,6 +431,7 @@ onAuthStateChanged(auth, async (user) => {
     installCloudCharacterOverrides();
     subscribeToUserCharacters();
     subscribeToUserParties();
+    subscribeToMyLibrary();
     renderPartyChatUI();
     updateAccountBarUI();
 
@@ -2380,3 +2427,1111 @@ function updateAccountBarUI() {
     }
     renderPartyChatUI();
 }
+// =========================================================================
+// 12. PRIVATE / PUBLIC CUSTOM REGISTRY LIBRARY ENGINE
+// =========================================================================
+const LIBRARY_KIND_LABELS = {
+    item: "Items & Gear",
+    material: "Materials",
+    maker: "Makers",
+    quality: "Qualities",
+    enchantment: "Virtues",
+    special_quality: "Special Qualities",
+    skill_tree: "Skill Trees",
+    creature: "Creatures",
+    ethnos: "Ethnoses",
+    deity: "Deities",
+    encounter_chart: "Encounter Charts",
+    house_rules: "House Rules"
+};
+
+function canonicalizeValue(val) {
+    if (Array.isArray(val)) return val.map(canonicalizeValue);
+    if (val && typeof val === "object") {
+        const out = {};
+        Object.keys(val).sort().forEach(k => {
+            if (val[k] !== undefined) out[k] = canonicalizeValue(val[k]);
+        });
+        return out;
+    }
+    return val;
+}
+
+function stripVolatileFields(obj, stripKeys) {
+    const copy = cloneClean(obj || {});
+    stripKeys.forEach(k => delete copy[k]);
+    return copy;
+}
+
+function computeCanonicalPayload(kind, entry, subProfiles = {}) {
+    const volatile = [
+        "id", "isCustom", "isPartyCustom", "isCustomTree", "isCustomCreature",
+        "isCustomEthnos", "isCustomRace", "isCustomDeityTooltip", "isCustomSubProfile",
+        "importedFrom", "contentHash", "updatedAtMs", "pushedByUid", "pushedByName"
+    ];
+    const clean = stripVolatileFields(entry, volatile);
+
+    if (kind === "item" && Array.isArray(clean.includes)) {
+        clean._resolvedProfiles = clean.includes
+            .map(subKey => stripVolatileFields(subProfiles?.[subKey] || getRegistries().item?.[subKey] || {}, volatile));
+        delete clean.includes;
+    }
+    if (kind === "house_rules" && Array.isArray(clean.rules)) {
+        clean.rules = clean.rules.map(r => stripVolatileFields(r, ["id"]));
+    }
+    return clean;
+}
+
+function computeContentHash(kind, entry, subProfiles = {}) {
+    const str = `${kind}::${JSON.stringify(canonicalizeValue(computeCanonicalPayload(kind, entry, subProfiles)))}`;
+    let h1 = 0x811c9dc5;
+    let h2 = 0x811c9dc5;
+    for (let i = 0; i < str.length; i++) {
+        const c = str.charCodeAt(i);
+        h1 ^= c;
+        h1 = Math.imul(h1, 0x01000193) >>> 0;
+        h2 ^= (c + i) & 0xff;
+        h2 = Math.imul(h2, 0x01000193) >>> 0;
+    }
+    return `${h1.toString(16).padStart(8, "0")}${h2.toString(16).padStart(8, "0")}_${str.length}`;
+}
+
+function getLocalCustomExportables() {
+    const regs = getRegistries();
+    const list = [];
+
+    if (regs.item) {
+        Object.entries(regs.item).forEach(([key, entry]) => {
+            if (!entry || entry.isCustomSubProfile || !key.startsWith("custom_entry_")) return;
+            const subProfiles = {};
+            if (Array.isArray(entry.includes)) {
+                entry.includes.forEach(sk => {
+                    if (regs.item[sk]) subProfiles[sk] = cloneClean(regs.item[sk]);
+                });
+            }
+            list.push({
+                localKey: `item::${key}`,
+                sourceKey: key,
+                kind: "item",
+                creatorKind: entry.creatorKind || "item",
+                title: entry.name || key,
+                summary: entry.description || entry.summary || "",
+                payload: cloneClean(entry),
+                subProfiles,
+                contentHash: computeContentHash("item", entry, subProfiles)
+            });
+        });
+    }
+
+    const simpleModRegs = [
+        ["material", regs.material],
+        ["maker", regs.maker],
+        ["quality", regs.quality],
+        ["enchantment", regs.enchantment],
+        ["special_quality", regs.special_quality]
+    ];
+    simpleModRegs.forEach(([kind, reg]) => {
+        if (!reg) return;
+        Object.entries(reg).forEach(([key, entry]) => {
+            if (!entry || !entry.isCustom) return;
+            list.push({
+                localKey: `${kind}::${key}`,
+                sourceKey: key,
+                kind,
+                creatorKind: kind,
+                title: entry.name || key,
+                summary: entry.description || "",
+                payload: cloneClean(entry),
+                subProfiles: {},
+                contentHash: computeContentHash(kind, entry)
+            });
+        });
+    });
+
+    Object.entries(window.customSkillTreesRegistry || {}).forEach(([key, tree]) => {
+        if (!tree || !tree.name) return;
+        list.push({
+            localKey: `skill_tree::${key}`,
+            sourceKey: key,
+            kind: "skill_tree",
+            creatorKind: tree.kind || "common",
+            title: tree.name,
+            summary: `${(tree.skills || []).length} level(s) — ${tree.description || ""}`,
+            payload: cloneClean(tree),
+            subProfiles: {},
+            contentHash: computeContentHash("skill_tree", tree)
+        });
+    });
+
+    Object.entries(window.customCreaturesRegistry || {}).forEach(([key, c]) => {
+        if (!c || !c.name) return;
+        list.push({
+            localKey: `creature::${key}`,
+            sourceKey: key,
+            kind: "creature",
+            creatorKind: c.category || "Beast",
+            title: c.name,
+            summary: `[${c.category || "Custom"}] Size ${c.size || "B"} — ${c.description || ""}`,
+            payload: cloneClean(c),
+            subProfiles: {},
+            contentHash: computeContentHash("creature", c)
+        });
+    });
+
+    Object.entries(window.customEthnosRegistry || {}).forEach(([key, e]) => {
+        if (!e || !e.name) return;
+        list.push({
+            localKey: `ethnos::${key}`,
+            sourceKey: key,
+            kind: "ethnos",
+            creatorKind: e.tier || "non_native",
+            title: e.name,
+            summary: `Native: ${e.nativeLanguage || e.name}${e.description ? ` — ${e.description}` : ""}`,
+            payload: cloneClean(e),
+            subProfiles: {},
+            contentHash: computeContentHash("ethnos", e)
+        });
+    });
+
+    Object.entries(window.customDeitiesRegistry || {}).forEach(([key, d]) => {
+        if (!d || !d.name) return;
+        list.push({
+            localKey: `deity::${key}`,
+            sourceKey: key,
+            kind: "deity",
+            creatorKind: "deity",
+            title: d.name,
+            summary: `Wrath: ${d.wrath?.name || "None"} — ${d.description || ""}`,
+            payload: cloneClean(d),
+            subProfiles: {},
+            contentHash: computeContentHash("deity", d)
+        });
+    });
+
+    Object.entries(window.customEncounterChartsRegistry || {}).forEach(([regionKey, chart]) => {
+        if (!chart || !chart.regionName) return;
+        list.push({
+            localKey: `encounter_chart::${regionKey}`,
+            sourceKey: regionKey,
+            kind: "encounter_chart",
+            creatorKind: "encounter_chart",
+            title: chart.regionName,
+            summary: "Custom/Modified Region Encounter Chart",
+            payload: cloneClean(chart),
+            subProfiles: {},
+            contentHash: computeContentHash("encounter_chart", chart)
+        });
+    });
+
+    (window.houseRulesData || []).forEach(sec => {
+        if (!sec || !sec.title) return;
+        const secKey = sec.id || sec.title;
+        list.push({
+            localKey: `house_rules::${secKey}`,
+            sourceKey: secKey,
+            kind: "house_rules",
+            creatorKind: "house_rules",
+            title: sec.title,
+            summary: `${(sec.rules || []).length} rule(s)${sec.description ? ` — ${sec.description}` : ""}`,
+            payload: cloneClean(sec),
+            subProfiles: {},
+            contentHash: computeContentHash("house_rules", sec)
+        });
+    });
+
+    return list.sort((a, b) => a.title.localeCompare(b.title, undefined, { sensitivity: "base" }));
+}
+
+function getExistingLocalRecordsForKind(kind) {
+    const regs = getRegistries();
+    const bridge = window.CSCSBridge || {};
+    const hashes = new Set();
+    const names = new Set();
+
+    const addCustomHash = (entry, subProfiles = {}) => {
+        if (entry?.importedFrom?.contentHash) hashes.add(entry.importedFrom.contentHash);
+        hashes.add(computeContentHash(kind, entry, subProfiles));
+    };
+
+    if (kind === "item" && regs.item) {
+        Object.entries(regs.item).forEach(([k, v]) => {
+            if (!v || v.isCustomSubProfile) return;
+            if (k === "custom_armor" || k === "custom_shield" || /^custom_weapon_[012](_profile_\d+)?$/.test(k)) return;
+            if (v.name) names.add(v.name.trim().toLowerCase());
+            if (k.startsWith("custom_entry_")) {
+                const subs = {};
+                (v.includes || []).forEach(sk => { if (regs.item[sk]) subs[sk] = regs.item[sk]; });
+                addCustomHash(v, subs);
+            }
+        });
+    } else if (["material", "maker", "quality", "enchantment", "special_quality"].includes(kind)) {
+        const reg = regs[kind];
+        if (reg) {
+            Object.values(reg).forEach(v => {
+                if (!v) return;
+                if (v.name) names.add(v.name.trim().toLowerCase());
+                if (v.isCustom) addCustomHash(v);
+            });
+        }
+    } else if (kind === "skill_tree") {
+        const lists = bridge.treeLists || {};
+        [lists.common, lists.guild_cast, lists.rank3].forEach(arr => {
+            if (Array.isArray(arr)) arr.forEach(n => names.add(String(n).trim().toLowerCase()));
+        });
+        Object.values(window.customSkillTreesRegistry || {}).forEach(t => {
+            if (t?.name) names.add(t.name.trim().toLowerCase());
+            addCustomHash(t);
+        });
+    } else if (kind === "creature") {
+        Object.values(bridge.compendium || {}).forEach(arr => {
+            if (Array.isArray(arr)) arr.forEach(c => { if (c?.name) names.add(c.name.trim().toLowerCase()); });
+        });
+        Object.values(window.customCreaturesRegistry || {}).forEach(c => {
+            if (c?.name) names.add(c.name.trim().toLowerCase());
+            addCustomHash(c);
+        });
+    } else if (kind === "ethnos") {
+        Object.keys(bridge.ethnosLanguages || {}).forEach(k => names.add(k.trim().toLowerCase()));
+        Object.values(window.customEthnosRegistry || {}).forEach(e => {
+            if (e?.name) names.add(e.name.trim().toLowerCase());
+            addCustomHash(e);
+        });
+    } else if (kind === "deity") {
+        (window._builtinDeityNames || []).forEach(n => names.add(n.trim().toLowerCase()));
+        Object.values(window.customDeitiesRegistry || {}).forEach(d => {
+            if (d?.name) names.add(d.name.trim().toLowerCase());
+            addCustomHash(d);
+        });
+    } else if (kind === "encounter_chart") {
+        Object.keys(bridge.encounterCharts || {}).forEach(k => names.add(k.trim().toLowerCase()));
+        Object.keys(bridge.skillEncounterCharts || {}).forEach(k => names.add(k.trim().toLowerCase()));
+        Object.values(window.customEncounterChartsRegistry || {}).forEach(ch => {
+            if (ch?.regionName) names.add(ch.regionName.trim().toLowerCase());
+            addCustomHash(ch);
+        });
+    } else if (kind === "house_rules") {
+        (window.houseRulesData || []).forEach(sec => {
+            if (sec?.title) names.add(sec.title.trim().toLowerCase());
+            addCustomHash(sec);
+        });
+    }
+
+    return { hashes, names };
+}
+
+function getEntryStatusAgainstLocal(libEntry) {
+    const existing = getExistingLocalRecordsForKind(libEntry.kind);
+    const hash = libEntry.contentHash || computeContentHash(libEntry.kind, libEntry.payload, libEntry.subProfiles);
+    if (existing.hashes.has(hash)) return "exact";
+    const normTitle = (libEntry.title || "").trim().toLowerCase();
+    if (normTitle && existing.names.has(normTitle)) return "conflict";
+    return "new";
+}
+
+function subscribeToMyLibrary() {
+    if (!currentUser) return;
+    if (unsubMyLibrary) { unsubMyLibrary(); unsubMyLibrary = null; }
+    unsubMyLibrary = onSnapshot(collection(db, "libraries", currentUser.uid, "entries"), (snap) => {
+        myLibraryEntries = snap.docs
+            .map(d => ({ id: d.id, ...d.data() }))
+            .sort((a, b) => (b.updatedAtMs || 0) - (a.updatedAtMs || 0));
+        const modal = document.getElementById("library-manager-modal");
+        if (modal && modal.style.display === "flex") {
+            renderLibraryManagerBody();
+        }
+    });
+}
+
+async function syncMyLibraryIndexDoc() {
+    if (!currentUser) return;
+    const ownerName = currentProfile?.displayName || currentUser.displayName || "Adventurer";
+    const publicCount = myLibraryEntries.filter(e => e.visibility === "public").length;
+    await setDoc(doc(db, "libraries", currentUser.uid), {
+        ownerUid: currentUser.uid,
+        ownerName,
+        ownerNameLower: ownerName.toLowerCase(),
+        publicCount,
+        totalCount: myLibraryEntries.length,
+        updatedAtMs: Date.now(),
+        updatedAt: serverTimestamp()
+    }, { merge: true });
+}
+
+window.refreshPublicLibraries = async function () {
+    if (!currentUser) return;
+    try {
+        const [libSnap, entriesSnap] = await Promise.all([
+            getDocs(query(collection(db, "libraries"), where("publicCount", ">", 0))),
+            getDocs(query(collectionGroup(db, "entries"), where("visibility", "==", "public")))
+        ]);
+
+        publicLibraryIndex = libSnap.docs
+            .map(d => ({ uid: d.id, ...d.data() }))
+            .sort((a, b) => (a.ownerName || "").localeCompare(b.ownerName || "", undefined, { sensitivity: "base" }));
+
+        publicLibraryEntries = entriesSnap.docs
+            .map(d => ({ id: d.id, ...d.data() }))
+            .sort((a, b) => (a.title || "").localeCompare(b.title || "", undefined, { sensitivity: "base" }));
+
+        renderLibraryManagerBody();
+    } catch (err) {
+        console.error("Failed to fetch public libraries:", err);
+        showToast("Failed to load public libraries: " + err.message);
+    }
+};
+
+window.openLibraryManager = function () {
+    const modal = document.getElementById("library-manager-modal");
+    if (!modal) return;
+    if (modal.parentElement !== document.body) {
+        document.body.appendChild(modal);
+    }
+    libraryConflictQueue = null;
+    modal.style.display = "flex";
+    renderLibraryManagerBody();
+    window.refreshPublicLibraries();
+};
+
+window.closeLibraryManager = function () {
+    const modal = document.getElementById("library-manager-modal");
+    if (modal) modal.style.display = "none";
+    libraryConflictQueue = null;
+};
+
+window.switchLibraryTab = function (tab) {
+    libraryActiveTab = tab;
+    libraryConflictQueue = null;
+    renderLibraryManagerBody();
+};
+
+window.setLibraryBrowseView = function (view) {
+    libraryBrowseView = view;
+    renderLibraryManagerBody();
+};
+
+window.filterLibraryByAuthor = function (uid) {
+    libraryAuthorFilter = uid || "all";
+    libraryBrowseView = "entries";
+    renderLibraryManagerBody();
+};
+
+window.toggleLibrarySelectEntry = function (entryKey, checked) {
+    if (checked) librarySelectedEntryIds.add(entryKey);
+    else librarySelectedEntryIds.delete(entryKey);
+};
+
+window.toggleLibrarySelectAllVisible = function (checked) {
+    const visible = getFilteredBrowseEntries();
+    visible.forEach(e => {
+        const compositeKey = `${e.ownerUid}::${e.id}`;
+        if (checked && getEntryStatusAgainstLocal(e) !== "exact") {
+            librarySelectedEntryIds.add(compositeKey);
+        } else if (!checked) {
+            librarySelectedEntryIds.delete(compositeKey);
+        }
+    });
+    renderLibraryManagerBody();
+};
+
+window.togglePublishSelectKey = function (localKey, checked) {
+    if (checked) libraryPublishSelectedKeys.add(localKey);
+    else libraryPublishSelectedKeys.delete(localKey);
+};
+
+window.togglePublishSelectAll = function (checked) {
+    const exportables = getLocalCustomExportables();
+    libraryPublishSelectedKeys.clear();
+    if (checked) exportables.forEach(ex => libraryPublishSelectedKeys.add(ex.localKey));
+    renderLibraryManagerBody();
+};
+
+function getFilteredBrowseEntries() {
+    const poolMap = new Map();
+    if (libraryAuthorFilter === currentUser?.uid) {
+        myLibraryEntries.forEach(e => poolMap.set(`${e.ownerUid}::${e.id}`, e));
+    } else if (libraryAuthorFilter === "my_library") {
+        myLibraryEntries.forEach(e => poolMap.set(`${e.ownerUid}::${e.id}`, e));
+    } else {
+        publicLibraryEntries.forEach(e => poolMap.set(`${e.ownerUid}::${e.id}`, e));
+        if (libraryAuthorFilter === "all") {
+            myLibraryEntries.forEach(e => poolMap.set(`${e.ownerUid}::${e.id}`, e));
+        }
+    }
+
+    const q = librarySearchTerm.trim().toLowerCase();
+    return Array.from(poolMap.values()).filter(e => {
+        if (libraryKindFilter !== "all" && e.kind !== libraryKindFilter) return false;
+        if (libraryAuthorFilter !== "all" && libraryAuthorFilter !== "my_library" && e.ownerUid !== libraryAuthorFilter) return false;
+        if (q) {
+            const hay = `${e.title || ""} ${e.ownerName || ""} ${LIBRARY_KIND_LABELS[e.kind] || e.kind}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+        }
+        return true;
+    }).sort((a, b) => (a.title || "").localeCompare(b.title || "", undefined, { sensitivity: "base" }));
+}
+
+function renderLibraryManagerBody() {
+    const body = document.getElementById("library-manager-body");
+    if (!body) return;
+
+    if (libraryConflictQueue) {
+        renderLibraryConflictModal(body);
+        return;
+    }
+
+    const tabBar = `
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px;">
+            <div style="display: flex; gap: 6px;">
+                <button type="button" class="btn-sm ${libraryActiveTab === "browse" ? "btn-primary" : ""}" onclick="window.switchLibraryTab('browse')" style="padding: 5px 12px;">Browse &amp; Import</button>
+                <button type="button" class="btn-sm ${libraryActiveTab === "publish" ? "btn-primary" : ""}" onclick="window.switchLibraryTab('publish')" style="padding: 5px 12px;">My Library (${myLibraryEntries.length})</button>
+            </div>
+            <div style="display: flex; gap: 6px;">
+                <button type="button" class="btn-sm" onclick="window.exportLibraryBundleJSON()" style="padding: 4px 10px;">⬇ Export Local Custom JSON</button>
+                <button type="button" class="btn-sm" onclick="document.getElementById('library-json-import-input').click()" style="padding: 4px 10px;">⬆ Import Library JSON</button>
+                <input type="file" id="library-json-import-input" accept=".json" style="display: none;" onchange="window.importLibraryBundleJSON(event)">
+            </div>
+        </div>
+    `;
+
+    if (libraryActiveTab === "publish") {
+        body.innerHTML = tabBar + renderMyLibraryTabHtml();
+    } else {
+        body.innerHTML = tabBar + renderBrowseLibraryTabHtml();
+    }
+}
+
+function renderBrowseLibraryTabHtml() {
+    const kindOpts = `<option value="all">All Categories</option>` +
+        Object.entries(LIBRARY_KIND_LABELS).map(([k, label]) =>
+            `<option value="${k}" ${libraryKindFilter === k ? "selected" : ""}>${escapeHtml(label)}</option>`
+        ).join("");
+
+    const authorOpts = [
+        `<option value="all" ${libraryAuthorFilter === "all" ? "selected" : ""}>All Public + My Library</option>`,
+        `<option value="my_library" ${libraryAuthorFilter === "my_library" ? "selected" : ""}>My Library Only (${myLibraryEntries.length})</option>`,
+        ...publicLibraryIndex
+            .filter(u => u.uid !== currentUser?.uid)
+            .map(u => `<option value="${u.uid}" ${libraryAuthorFilter === u.uid ? "selected" : ""}>${escapeHtml(u.ownerName || "Adventurer")} (${u.publicCount || 0})</option>`)
+    ].join("");
+
+    const controlsHtml = `
+        <div class="party-panel-box" style="margin-bottom: 12px;">
+            <div style="display: grid; grid-template-columns: 2fr 1.2fr 1.2fr auto; gap: 8px; align-items: end; margin-bottom: 8px;">
+                <div class="builder-group" style="margin-bottom: 0;">
+                    <label>Search Titles or User Names</label>
+                    <input type="text" id="library-search-input" value="${escapeHtml(librarySearchTerm)}" oninput="librarySearchTerm = this.value; renderLibraryBrowseResultsOnly();" placeholder="Keyword or author name...">
+                </div>
+                <div class="builder-group" style="margin-bottom: 0;">
+                    <label>Category</label>
+                    <select onchange="libraryKindFilter = this.value; renderLibraryManagerBody();">${kindOpts}</select>
+                </div>
+                <div class="builder-group" style="margin-bottom: 0;">
+                    <label>User Library</label>
+                    <select onchange="libraryAuthorFilter = this.value; renderLibraryManagerBody();">${authorOpts}</select>
+                </div>
+                <button type="button" class="btn-sm" onclick="window.refreshPublicLibraries()" style="height: 30px; padding: 0 10px;">Refresh</button>
+            </div>
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+                <div style="display: flex; gap: 6px;">
+                    <button type="button" class="btn-sm ${libraryBrowseView === "entries" ? "btn-primary" : ""}" onclick="window.setLibraryBrowseView('entries')">Entries View</button>
+                    <button type="button" class="btn-sm ${libraryBrowseView === "users" ? "btn-primary" : ""}" onclick="window.setLibraryBrowseView('users')">Users View (${publicLibraryIndex.length})</button>
+                </div>
+                ${window.isUserPartyLoreMaster() ? `
+                    <label style="display: inline-flex; align-items: center; gap: 6px; margin: 0; font-size: 0.78rem; cursor: pointer;">
+                        <input type="checkbox" ${libraryPushToPartyOnImport ? "checked" : ""} onchange="libraryPushToPartyOnImport = this.checked;">
+                        <span>Push imported entries to active party (LM)</span>
+                    </label>
+                ` : ""}
+            </div>
+        </div>
+    `;
+
+    return controlsHtml + `<div id="library-browse-results">${buildBrowseResultsInnerHtml()}</div>`;
+}
+
+window.renderLibraryBrowseResultsOnly = function () {
+    const el = document.getElementById("library-browse-results");
+    if (el) el.innerHTML = buildBrowseResultsInnerHtml();
+};
+
+function buildBrowseResultsInnerHtml() {
+    if (libraryBrowseView === "users") {
+        const q = librarySearchTerm.trim().toLowerCase();
+        const users = publicLibraryIndex.filter(u => !q || (u.ownerName || "").toLowerCase().includes(q));
+        if (users.length === 0) {
+            return `<div class="hint" style="padding: 16px; text-align: center;">No matching public user libraries found.</div>`;
+        }
+        return `
+            <ul class="char-list" style="border: 1px solid var(--border-warm); border-radius: 4px; max-height: 360px; overflow-y: auto;">
+                ${users.map(u => `
+                    <li class="char-list-item" style="gap: 8px; flex-wrap: wrap;">
+                        <div>
+                            <strong>${escapeHtml(u.ownerName || "Adventurer")}</strong>
+                            ${u.uid === currentUser?.uid ? ` <span class="party-badge">You</span>` : ""}
+                            <div style="font-size: 0.75rem; color: var(--text-muted);">${u.publicCount || 0} public entr${u.publicCount === 1 ? "y" : "ies"}</div>
+                        </div>
+                        <div class="char-actions">
+                            <button type="button" class="btn-sm" onclick="window.filterLibraryByAuthor('${u.uid}')">Browse Entries</button>
+                            <button type="button" class="btn-sm btn-primary" onclick="window.importWholeUserLibrary('${u.uid}')">Import All</button>
+                        </div>
+                    </li>
+                `).join("")}
+            </ul>
+        `;
+    }
+
+    const entries = getFilteredBrowseEntries();
+    if (entries.length === 0) {
+        return `<div class="hint" style="padding: 16px; text-align: center;">No library entries match your filters.</div>`;
+    }
+
+    const rowsHtml = entries.map(e => {
+        const compositeKey = `${e.ownerUid}::${e.id}`;
+        const status = getEntryStatusAgainstLocal(e);
+        const isExact = status === "exact";
+        const isConflict = status === "conflict";
+        const checked = !isExact && librarySelectedEntryIds.has(compositeKey);
+        const visBadge = e.visibility === "private"
+            ? `<span class="party-badge" style="margin-left: 4px;">Private</span>`
+            : "";
+        const statusBadge = isExact
+            ? `<span class="party-badge" style="margin-left: 6px;">Already Imported</span>`
+            : (isConflict
+                ? `<span class="party-badge lm" style="margin-left: 6px;">Same Name (Will Prompt Rename)</span>`
+                : "");
+
+        const desc = e.payload?.description || e.payload?.summary || "";
+        return `
+            <li class="char-list-item" style="gap: 8px; align-items: flex-start;">
+                <input type="checkbox" ${checked ? "checked" : ""} ${isExact ? "disabled" : ""} onchange="window.toggleLibrarySelectEntry('${compositeKey}', this.checked)" style="margin-top: 4px;">
+                <div style="flex: 1; min-width: 0;">
+                    <div style="display: flex; align-items: center; flex-wrap: wrap; gap: 4px;">
+                        <strong>${escapeHtml(e.title)}</strong>
+                        <span class="party-badge">${escapeHtml(LIBRARY_KIND_LABELS[e.kind] || e.kind)}</span>
+                        ${visBadge}
+                        ${statusBadge}
+                    </div>
+                    <div style="font-size: 0.74rem; color: var(--text-muted); margin-top: 2px;">
+                        By <strong>${escapeHtml(e.ownerName || "Adventurer")}</strong>${desc ? ` — ${escapeHtml(desc.slice(0, 120))}${desc.length > 120 ? "..." : ""}` : ""}
+                    </div>
+                </div>
+                <div class="char-actions" style="flex-shrink: 0;">
+                    <button type="button" class="btn-sm ${isExact ? "" : "btn-primary"}" ${isExact ? "disabled" : ""} onclick="window.importSingleLibraryEntry('${e.ownerUid}', '${e.id}')">
+                        ${isExact ? "Imported" : "Import"}
+                    </button>
+                </div>
+            </li>
+        `;
+    }).join("");
+
+    return `
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; flex-wrap: wrap; gap: 8px;">
+            <label style="display: inline-flex; align-items: center; gap: 6px; margin: 0; font-size: 0.8rem; cursor: pointer;">
+                <input type="checkbox" onchange="window.toggleLibrarySelectAllVisible(this.checked)">
+                <span>Select all importable (${entries.filter(e => getEntryStatusAgainstLocal(e) !== "exact").length} new / ${entries.length} shown)</span>
+            </label>
+            <div style="display: flex; gap: 6px;">
+                <button type="button" class="btn-sm btn-primary" onclick="window.importSelectedLibraryEntries()">Import Selected</button>
+                <button type="button" class="btn-sm" onclick="window.importAllVisibleLibraryEntries()">Import All Shown</button>
+            </div>
+        </div>
+        <ul class="char-list" style="border: 1px solid var(--border-warm); border-radius: 4px; max-height: 350px; overflow-y: auto;">
+            ${rowsHtml}
+        </ul>
+    `;
+}
+
+function renderMyLibraryTabHtml() {
+    const localExportables = getLocalCustomExportables();
+    const myHashes = new Set(myLibraryEntries.map(e => e.contentHash));
+
+    const localRowsHtml = localExportables.length === 0
+        ? `<li class="char-list-item" style="justify-content: center; font-style: italic; color: var(--text-muted);">No local custom entries found on your sheet.</li>`
+        : localExportables.map(ex => {
+            const alreadyInCloud = myHashes.has(ex.contentHash);
+            const checked = libraryPublishSelectedKeys.has(ex.localKey);
+            return `
+                <li class="char-list-item" style="gap: 8px;">
+                    <input type="checkbox" ${checked ? "checked" : ""} onchange="window.togglePublishSelectKey('${escapeHtml(ex.localKey)}', this.checked)">
+                    <div style="flex: 1; min-width: 0;">
+                        <strong>${escapeHtml(ex.title)}</strong>
+                        <span class="party-badge" style="margin-left: 4px;">${escapeHtml(LIBRARY_KIND_LABELS[ex.kind] || ex.kind)}</span>
+                        ${alreadyInCloud ? `<span class="party-badge" style="margin-left: 4px;">In Cloud Library</span>` : ""}
+                        <div style="font-size: 0.72rem; color: var(--text-muted);">${escapeHtml(ex.summary.slice(0, 100))}</div>
+                    </div>
+                </li>
+            `;
+        }).join("");
+
+    const cloudRowsHtml = myLibraryEntries.length === 0
+        ? `<li class="char-list-item" style="justify-content: center; font-style: italic; color: var(--text-muted);">Your cloud library is empty.</li>`
+        : myLibraryEntries.map(e => `
+            <li class="char-list-item" style="gap: 8px; flex-wrap: wrap;">
+                <div style="flex: 1; min-width: 180px;">
+                    <strong>${escapeHtml(e.title)}</strong>
+                    <span class="party-badge" style="margin-left: 4px;">${escapeHtml(LIBRARY_KIND_LABELS[e.kind] || e.kind)}</span>
+                    <span class="party-badge ${e.visibility === "public" ? "lm" : ""}" style="margin-left: 4px;">${e.visibility === "public" ? "Public" : "Private"}</span>
+                </div>
+                <div class="char-actions">
+                    <button type="button" class="btn-sm" onclick="window.toggleMyLibraryEntryVisibility('${e.id}')">Make ${e.visibility === "public" ? "Private" : "Public"}</button>
+                    <button type="button" class="btn-sm btn-danger" onclick="window.deleteMyLibraryEntry('${e.id}')">Delete</button>
+                </div>
+            </li>
+        `).join("");
+
+    return `
+        <div class="party-panel-box" style="margin-bottom: 12px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 8px;">
+                <strong style="color: var(--primary-red);">Export / Publish Local Custom Entries (${localExportables.length})</strong>
+                <div style="display: flex; gap: 6px; align-items: center;">
+                    <select id="library-publish-visibility" style="padding: 3px 6px; font-size: 0.8rem;">
+                        <option value="public">Public (Visible to all players)</option>
+                        <option value="private">Private (Only me)</option>
+                    </select>
+                    <button type="button" class="btn-sm btn-primary" onclick="window.publishSelectedToLibrary()">Export Selected</button>
+                    <button type="button" class="btn-sm" onclick="window.publishAllToLibrary()">Export All</button>
+                </div>
+            </div>
+            <label style="display: inline-flex; align-items: center; gap: 6px; margin-bottom: 6px; font-size: 0.78rem; cursor: pointer;">
+                <input type="checkbox" onchange="window.togglePublishSelectAll(this.checked)">
+                <span>Select all local custom entries</span>
+            </label>
+            <ul class="char-list" style="border: 1px solid var(--border-warm); border-radius: 4px; max-height: 170px; overflow-y: auto;">
+                ${localRowsHtml}
+            </ul>
+        </div>
+
+        <div class="party-panel-box">
+            <div style="font-weight: bold; color: var(--primary-red); margin-bottom: 6px;">
+                Saved in My Cloud Library (${myLibraryEntries.length})
+            </div>
+            <ul class="char-list" style="border: 1px solid var(--border-warm); border-radius: 4px; max-height: 200px; overflow-y: auto;">
+                ${cloudRowsHtml}
+            </ul>
+        </div>
+    `;
+}
+
+async function publishExportablesList(exportables, visibility) {
+    if (!currentUser || exportables.length === 0) return;
+    const ownerName = currentProfile?.displayName || currentUser.displayName || "Adventurer";
+    let uploaded = 0;
+    let skipped = 0;
+
+    for (const ex of exportables) {
+        const dup = myLibraryEntries.find(m => m.contentHash === ex.contentHash);
+        if (dup) {
+            skipped++;
+            continue;
+        }
+        const sameName = myLibraryEntries.find(m =>
+            m.kind === ex.kind && (m.title || "").trim().toLowerCase() === ex.title.trim().toLowerCase()
+        );
+        let finalTitle = ex.title;
+        if (sameName) {
+            const renamed = prompt(
+                `Your cloud library already has a ${LIBRARY_KIND_LABELS[ex.kind]} named "${ex.title}" with different stats.\nEnter a new name to publish both (or Cancel to skip):`,
+                `${ex.title} (v2)`
+            );
+            if (!renamed || !renamed.trim()) {
+                skipped++;
+                continue;
+            }
+            finalTitle = renamed.trim();
+        }
+
+        const entryId = `lib_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+        const payload = cloneClean(ex.payload);
+        if (ex.kind === "encounter_chart") payload.regionName = finalTitle;
+        else if (ex.kind === "house_rules") payload.title = finalTitle;
+        else payload.name = finalTitle;
+
+        const contentHash = computeContentHash(ex.kind, payload, ex.subProfiles);
+        await setDoc(doc(db, "libraries", currentUser.uid, "entries", entryId), {
+            entryId,
+            ownerUid: currentUser.uid,
+            ownerName,
+            visibility,
+            kind: ex.kind,
+            creatorKind: ex.creatorKind,
+            title: finalTitle,
+            titleLower: finalTitle.toLowerCase(),
+            sourceKey: ex.sourceKey,
+            contentHash,
+            payload,
+            subProfiles: cloneClean(ex.subProfiles || {}),
+            updatedAtMs: Date.now(),
+            updatedAt: serverTimestamp()
+        });
+        uploaded++;
+    }
+
+    await syncMyLibraryIndexDoc();
+    showToast(`Library export complete: ${uploaded} published, ${skipped} exact duplicate(s) skipped.`);
+}
+
+window.publishSelectedToLibrary = async function () {
+    const visibility = document.getElementById("library-publish-visibility")?.value || "public";
+    const selected = getLocalCustomExportables().filter(ex => libraryPublishSelectedKeys.has(ex.localKey));
+    if (selected.length === 0) {
+        alert("Select at least one entry to export.");
+        return;
+    }
+    await publishExportablesList(selected, visibility);
+    libraryPublishSelectedKeys.clear();
+};
+
+window.publishAllToLibrary = async function () {
+    const visibility = document.getElementById("library-publish-visibility")?.value || "public";
+    const all = getLocalCustomExportables();
+    if (all.length === 0) {
+        alert("No local custom entries found to export.");
+        return;
+    }
+    await publishExportablesList(all, visibility);
+};
+
+window.toggleMyLibraryEntryVisibility = async function (entryId) {
+    if (!currentUser) return;
+    const entry = myLibraryEntries.find(e => e.id === entryId);
+    if (!entry) return;
+    const nextVis = entry.visibility === "public" ? "private" : "public";
+    await updateDoc(doc(db, "libraries", currentUser.uid, "entries", entryId), {
+        visibility: nextVis,
+        updatedAtMs: Date.now(),
+        updatedAt: serverTimestamp()
+    });
+    entry.visibility = nextVis;
+    await syncMyLibraryIndexDoc();
+    showToast(`"${entry.title}" is now ${nextVis}.`);
+};
+
+window.deleteMyLibraryEntry = async function (entryId) {
+    if (!currentUser) return;
+    const entry = myLibraryEntries.find(e => e.id === entryId);
+    if (!entry || !confirm(`Delete "${entry.title}" from your cloud library?`)) return;
+    await deleteDoc(doc(db, "libraries", currentUser.uid, "entries", entryId));
+    myLibraryEntries = myLibraryEntries.filter(e => e.id !== entryId);
+    await syncMyLibraryIndexDoc();
+    showToast(`Deleted "${entry.title}" from library.`);
+};
+
+// =========================================================================
+// 13. IMPORT PIPELINE (EXACT DEDUP + SAME-NAME RENAME PROMPT)
+// =========================================================================
+window.importSingleLibraryEntry = function (ownerUid, entryId) {
+    const allPool = [...publicLibraryEntries, ...myLibraryEntries];
+    const target = allPool.find(e => e.ownerUid === ownerUid && e.id === entryId);
+    if (!target) return;
+    beginLibraryImportBatch([target]);
+};
+
+window.importSelectedLibraryEntries = function () {
+    const visible = getFilteredBrowseEntries();
+    const chosen = visible.filter(e => librarySelectedEntryIds.has(`${e.ownerUid}::${e.id}`));
+    if (chosen.length === 0) {
+        alert("Check one or more entries to import.");
+        return;
+    }
+    beginLibraryImportBatch(chosen);
+};
+
+window.importAllVisibleLibraryEntries = function () {
+    const visible = getFilteredBrowseEntries();
+    if (visible.length === 0) return;
+    beginLibraryImportBatch(visible);
+};
+
+window.importWholeUserLibrary = function (ownerUid) {
+    const entries = (ownerUid === currentUser?.uid ? myLibraryEntries : publicLibraryEntries)
+        .filter(e => e.ownerUid === ownerUid);
+    if (entries.length === 0) {
+        alert("No entries found in this user's library.");
+        return;
+    }
+    beginLibraryImportBatch(entries);
+};
+
+function beginLibraryImportBatch(rawEntries) {
+    const batchSeenHashes = new Set();
+    const batchSeenNamesByKind = {};
+    const readyEntries = [];
+    const conflicts = [];
+    let skippedExact = 0;
+
+    rawEntries.forEach(entry => {
+        const hash = entry.contentHash || computeContentHash(entry.kind, entry.payload, entry.subProfiles);
+        const existing = getExistingLocalRecordsForKind(entry.kind);
+
+        if (existing.hashes.has(hash) || batchSeenHashes.has(hash)) {
+            skippedExact++;
+            return;
+        }
+        batchSeenHashes.add(hash);
+
+        if (!batchSeenNamesByKind[entry.kind]) batchSeenNamesByKind[entry.kind] = new Set();
+        const normName = (entry.title || "").trim().toLowerCase();
+        const hasNameConflict = existing.names.has(normName) || batchSeenNamesByKind[entry.kind].has(normName);
+
+        if (hasNameConflict) {
+            conflicts.push({
+                entry,
+                hash,
+                suggestedName: `${entry.title} (${entry.ownerName || "Copy"})`,
+                skip: false
+            });
+        } else {
+            batchSeenNamesByKind[entry.kind].add(normName);
+            readyEntries.push({ entry, hash, finalTitle: entry.title });
+        }
+    });
+
+    if (readyEntries.length === 0 && conflicts.length === 0) {
+        showToast(`Skipped ${skippedExact} entry(ies) — already imported.`);
+        return;
+    }
+
+    if (conflicts.length > 0) {
+        libraryConflictQueue = { readyEntries, conflicts, skippedExact };
+        renderLibraryManagerBody();
+        return;
+    }
+
+    executeLibraryImportCommit(readyEntries, skippedExact);
+}
+
+function renderLibraryConflictModal(body) {
+    const { readyEntries, conflicts, skippedExact } = libraryConflictQueue;
+    body.innerHTML = `
+        <div class="party-panel-box">
+            <h4 style="margin-top: 0; color: var(--primary-red);">Name Conflicts Detected (${conflicts.length})</h4>
+            <p class="hint" style="margin-bottom: 10px;">
+                The entries below have the same name as existing entries on your sheet (with different stats/content).
+                Rename each entry to import it alongside your existing entries, or check Skip.
+                ${readyEntries.length > 0 ? `<br><strong>${readyEntries.length}</strong> non-conflicting entry(ies) are ready to import.` : ""}
+            </p>
+            <ul class="char-list" style="border: 1px solid var(--border-warm); border-radius: 4px; max-height: 320px; overflow-y: auto; margin-bottom: 12px;">
+                ${conflicts.map((c, idx) => `
+                    <li class="char-list-item" style="gap: 8px; flex-wrap: wrap;">
+                        <div style="flex: 1; min-width: 180px;">
+                            <strong>${escapeHtml(c.entry.title)}</strong>
+                            <span class="party-badge" style="margin-left: 4px;">${escapeHtml(LIBRARY_KIND_LABELS[c.entry.kind] || c.entry.kind)}</span>
+                            <div style="font-size: 0.72rem; color: var(--text-muted);">From ${escapeHtml(c.entry.ownerName || "Library")}</div>
+                        </div>
+                        <input type="text" id="lib-conflict-rename-${idx}" value="${escapeHtml(c.suggestedName)}" style="flex: 1.4; min-width: 180px; padding: 4px 6px; font-size: 0.82rem;">
+                        <label style="display: inline-flex; align-items: center; gap: 4px; margin: 0; font-size: 0.78rem; cursor: pointer;">
+                            <input type="checkbox" id="lib-conflict-skip-${idx}"> Skip
+                        </label>
+                    </li>
+                `).join("")}
+            </ul>
+            <div style="display: flex; justify-content: flex-end; gap: 8px;">
+                <button type="button" class="btn-sm" onclick="libraryConflictQueue = null; renderLibraryManagerBody();">Cancel</button>
+                <button type="button" class="btn-sm btn-primary" onclick="window.confirmLibraryConflictResolutions(${skippedExact})">Confirm &amp; Import</button>
+            </div>
+        </div>
+    `;
+}
+
+window.confirmLibraryConflictResolutions = async function (skippedExact) {
+    if (!libraryConflictQueue) return;
+    const { readyEntries, conflicts } = libraryConflictQueue;
+    const finalized = [...readyEntries];
+
+    const usedNamesByKind = {};
+    finalized.forEach(item => {
+        if (!usedNamesByKind[item.entry.kind]) usedNamesByKind[item.entry.kind] = new Set();
+        usedNamesByKind[item.entry.kind].add((item.finalTitle || "").trim().toLowerCase());
+    });
+
+    for (let i = 0; i < conflicts.length; i++) {
+        const c = conflicts[i];
+        const skip = document.getElementById(`lib-conflict-skip-${i}`)?.checked;
+        if (skip) continue;
+
+        const newName = document.getElementById(`lib-conflict-rename-${i}`)?.value.trim() || "";
+        if (!newName) {
+            alert(`Please enter a new name for "${c.entry.title}" or check Skip.`);
+            return;
+        }
+        const norm = newName.toLowerCase();
+        const existing = getExistingLocalRecordsForKind(c.entry.kind);
+        if (!usedNamesByKind[c.entry.kind]) usedNamesByKind[c.entry.kind] = new Set();
+
+        if (existing.names.has(norm) || usedNamesByKind[c.entry.kind].has(norm)) {
+            alert(`"${newName}" is still already in use for ${LIBRARY_KIND_LABELS[c.entry.kind]}. Please choose a unique name.`);
+            return;
+        }
+        usedNamesByKind[c.entry.kind].add(norm);
+        finalized.push({ entry: c.entry, hash: c.hash, finalTitle: newName });
+    }
+
+    libraryConflictQueue = null;
+    await executeLibraryImportCommit(finalized, skippedExact);
+};
+
+async function executeLibraryImportCommit(itemsToImport, skippedExact) {
+    const regs = getRegistries();
+    const shouldPushToParty = window.isUserPartyLoreMaster() && libraryPushToPartyOnImport;
+    let importedCount = 0;
+
+    for (const { entry, hash, finalTitle } of itemsToImport) {
+        const kind = entry.kind;
+        const payload = cloneClean(entry.payload || {});
+        const stamp = `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+        const meta = { ownerUid: entry.ownerUid || "", ownerName: entry.ownerName || "", entryId: entry.id || "", contentHash: hash };
+
+        if (kind === "item" && regs.item) {
+            const newKey = `custom_entry_${stamp}`;
+            payload.name = finalTitle;
+            payload.isCustom = true;
+            payload.importedFrom = meta;
+            if (Array.isArray(payload.includes)) {
+                const newIncludes = [];
+                payload.includes.forEach((oldSubKey, idx) => {
+                    const newSubKey = `${newKey}_profile_${idx}`;
+                    const subObj = cloneClean(entry.subProfiles?.[oldSubKey] || {});
+                    subObj.isCustomSubProfile = true;
+                    regs.item[newSubKey] = subObj;
+                    newIncludes.push(newSubKey);
+                });
+                payload.includes = newIncludes;
+            }
+            regs.item[newKey] = payload;
+            if (shouldPushToParty && typeof window.onCustomRegistryEntrySaved === "function") {
+                await window.onCustomRegistryEntrySaved(payload.creatorKind || "item", newKey);
+            }
+        } else if (["material", "maker", "quality", "enchantment", "special_quality"].includes(kind)) {
+            const targetReg = regs[kind];
+            if (!targetReg) continue;
+            const newKey = `custom_entry_${stamp}`;
+            payload.name = finalTitle;
+            payload.isCustom = true;
+            payload.importedFrom = meta;
+            targetReg[newKey] = payload;
+            if (shouldPushToParty && typeof window.onCustomRegistryEntrySaved === "function") {
+                await window.onCustomRegistryEntrySaved(kind, newKey);
+            }
+        } else if (kind === "skill_tree") {
+            const newId = `cst_${stamp}`;
+            payload.id = newId;
+            payload.name = finalTitle;
+            payload.isCustom = true;
+            payload.importedFrom = meta;
+            window.customSkillTreesRegistry[newId] = payload;
+            if (shouldPushToParty && typeof window.onCustomSkillTreeSaved === "function") {
+                await window.onCustomSkillTreeSaved(newId);
+            }
+        } else if (kind === "creature") {
+            const newId = `cc_${stamp}`;
+            payload.id = newId;
+            payload.name = finalTitle;
+            payload.isCustom = true;
+            payload.importedFrom = meta;
+            window.customCreaturesRegistry[newId] = payload;
+            if (shouldPushToParty && typeof window.onCustomCreatureSaved === "function") {
+                await window.onCustomCreatureSaved(newId);
+            }
+        } else if (kind === "ethnos") {
+            const newId = `ce_${stamp}`;
+            payload.id = newId;
+            payload.name = finalTitle;
+            payload.isCustom = true;
+            payload.importedFrom = meta;
+            window.customEthnosRegistry[newId] = payload;
+            if (shouldPushToParty && typeof window.onCustomEthnosSaved === "function") {
+                await window.onCustomEthnosSaved(newId);
+            }
+        } else if (kind === "deity") {
+            const newId = `cd_${stamp}`;
+            payload.id = newId;
+            payload.name = finalTitle;
+            payload.isCustom = true;
+            payload.importedFrom = meta;
+            window.customDeitiesRegistry[newId] = payload;
+            if (shouldPushToParty && typeof window.onCustomDeitySaved === "function") {
+                await window.onCustomDeitySaved(newId);
+            }
+        } else if (kind === "encounter_chart") {
+            payload.id = `enc_${stamp}`;
+            payload.regionName = finalTitle;
+            payload.isCustom = true;
+            payload.importedFrom = meta;
+            window.customEncounterChartsRegistry[finalTitle] = payload;
+            if (shouldPushToParty && typeof window.onCustomEncounterChartSaved === "function") {
+                await window.onCustomEncounterChartSaved(finalTitle);
+            }
+        } else if (kind === "house_rules") {
+            if (!Array.isArray(window.houseRulesData)) window.houseRulesData = [];
+            payload.id = `sec_${stamp}`;
+            payload.title = finalTitle;
+            payload.isPartyCustom = shouldPushToParty;
+            payload.importedFrom = meta;
+            window.houseRulesData.push(payload);
+            if (shouldPushToParty && typeof window.onHouseRulesSaved === "function") {
+                await window.onHouseRulesSaved();
+            }
+        }
+        importedCount++;
+    }
+
+    if (typeof window.rebuildCustomSkillTreesInRegistries === "function") window.rebuildCustomSkillTreesInRegistries({ skipSheetRecalc: true });
+    if (typeof window.rebuildCustomEthnosInRegistries === "function") window.rebuildCustomEthnosInRegistries({ skipSheetRecalc: true });
+    if (typeof window.rebuildCustomDeitiesInRegistries === "function") window.rebuildCustomDeitiesInRegistries({ skipSheetRecalc: true });
+    if (typeof window.rebuildCustomEncounterChartsInRegistries === "function") window.rebuildCustomEncounterChartsInRegistries({ skipCreatureSync: true, skipUiRefresh: true });
+    if (typeof window.rebuildCustomCreaturesInRegistries === "function") window.rebuildCustomCreaturesInRegistries();
+    if (typeof window.renderHouseRulesAccordion === "function") window.renderHouseRulesAccordion();
+    refreshBazaarAndGearUI();
+    window.onSheetChanged?.();
+
+    librarySelectedEntryIds.clear();
+    renderLibraryManagerBody();
+    showToast(`Imported ${importedCount} entry(ies)${skippedExact ? ` (${skippedExact} duplicate skipped)` : ""}.`);
+}
+
+window.exportLibraryBundleJSON = function () {
+    const ownerName = currentProfile?.displayName || currentUser?.displayName || "Library";
+    const entries = getLocalCustomExportables().map(ex => ({
+        id: ex.sourceKey,
+        ownerUid: currentUser?.uid || "local",
+        ownerName,
+        kind: ex.kind,
+        creatorKind: ex.creatorKind,
+        title: ex.title,
+        payload: ex.payload,
+        subProfiles: ex.subProfiles,
+        contentHash: ex.contentHash
+    }));
+    if (entries.length === 0) {
+        alert("No custom entries found to export.");
+        return;
+    }
+    const bundle = { type: "cscs_library_bundle", version: 1, ownerName, exportedAt: Date.now(), entries };
+    const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(bundle, null, 2));
+    const a = document.createElement("a");
+    a.setAttribute("href", dataStr);
+    a.setAttribute("download", `${ownerName.replace(/[^a-z0-9_-]+/gi, "_")}_library.json`);
+    a.click();
+};
+
+window.importLibraryBundleJSON = function (event) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+        try {
+            const parsed = JSON.parse(e.target.result);
+            const entries = Array.isArray(parsed?.entries) ? parsed.entries : [];
+            if (entries.length === 0) {
+                alert("No library entries found in this JSON file.");
+                return;
+            }
+            beginLibraryImportBatch(entries);
+        } catch (err) {
+            alert("Failed to parse library JSON: " + err.message);
+        } finally {
+            event.target.value = "";
+        }
+    };
+    reader.readAsText(file);
+};
