@@ -1818,7 +1818,9 @@ body:is(.theme-aizenfestung, .theme-barrowlands, .theme-bel-agor, .theme-bel-ina
     }
 
     & #party-manager-modal .party-panel-box,
-    & #party-manager-body div[style*="var(--bg-cream)"] {
+    & #party-manager-body div[style*="var(--bg-cream)"],
+    & #library-manager-modal .party-panel-box,
+    & #library-manager-body div[style*="var(--bg-cream)"] {
         background-color: var(--theme-bg-card) !important;
         border-color: var(--theme-border) !important;
         color: var(--theme-text) !important;
@@ -4725,6 +4727,7 @@ body.auth-locked #party-chat-dock {
     <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
         <button type="button" class="btn-sm btn-primary" onclick="window.openPartyManager()" style="padding: 4px 10px;">Parties</button>
         <button type="button" class="btn-sm" onclick="openCharacterManager()" style="padding: 4px 10px;">Characters</button>
+        <button type="button" class="btn-sm" onclick="window.openLibraryManager()" style="padding: 4px 10px;">Library</button>
         <button type="button" class="btn-sm" id="cloud-sync-now-btn" onclick="window.syncActiveSheetNow()" style="padding: 4px 10px; display: none;">Sync Now</button>
         <button type="button" class="btn-sm btn-danger" onclick="window.signOutUser()" style="padding: 4px 10px;">Sign Out</button>
     </div>
@@ -40188,6 +40191,16 @@ window.CSCSBridge = {
         quality: qualityRegistry,
         enchantment: enchantmentRegistry,
         special_quality: specialQualitiesRegistry
+    },
+    skillAbilities: skillAbilitiesRegistry,
+    ethnosLanguages: ethnosLanguages,
+    compendium: compendiumRegistry,
+    encounterCharts: encounterChartsRegistry,
+    skillEncounterCharts: skillEncounterChartsRegistry,
+    treeLists: {
+        common: creationSkillTrees,
+        guild_cast: specializedMagicGuildTrees,
+        rank3: restrictedPostCreationTrees
     }
 };
 
@@ -40240,6 +40253,17 @@ window.CSCSBridge = {
             <button type="button" onclick="window.closePartyManager()" style="background: transparent; border: none; font-size: 1.2rem; cursor: pointer; color: var(--text-muted);">&times;</button>
         </div>
         <div id="party-manager-body"></div>
+    </div>
+</div>
+
+<!-- Custom Library Manager Modal -->
+<div id="library-manager-modal" class="modal-overlay" onclick="if (event.target === this) window.closeLibraryManager();">
+    <div class="char-modal" style="width: 820px; max-width: 96%;">
+        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--primary-red); padding-bottom: 10px; margin-bottom: 12px;">
+            <h3 style="margin: 0; border: none; padding: 0; color: var(--primary-red);">Custom Content Library</h3>
+            <button type="button" onclick="window.closeLibraryManager()" style="background: transparent; border: none; font-size: 1.2rem; cursor: pointer; color: var(--text-muted);">&times;</button>
+        </div>
+        <div id="library-manager-body"></div>
     </div>
 </div>
 
