@@ -398,7 +398,7 @@ onAuthStateChanged(auth, async (user) => {
         partyMessagesGeneral = [];
         partyMessagesDM = [];
         activeChatThread = "party";
-        t?.(false);
+        window.togglePartyChat?.(false);
         renderPartyChatUI();
         updateAccountBarUI();
         return;
@@ -2760,17 +2760,20 @@ async function syncMyLibraryIndexDoc() {
 window.refreshPublicLibraries = async function () {
     if (!currentUser) return;
     try {
-        const [libSnap, entriesSnap] = await Promise.all([
-            getDocs(query(collection(db, "libraries"), where("publicCount", ">", 0))),
-            getDocs(query(collectionGroup(db, "entries"), where("visibility", "==", "public")))
-        ]);
+        const libSnap = await getDocs(query(collection(db, "libraries"), where("publicCount", ">", 0)));
 
         publicLibraryIndex = libSnap.docs
             .map(d => ({ uid: d.id, ...d.data() }))
             .sort((a, b) => (a.ownerName || "").localeCompare(b.ownerName || "", undefined, { sensitivity: "base" }));
 
-        publicLibraryEntries = entriesSnap.docs
-            .map(d => ({ id: d.id, ...d.data() }))
+        const entrySnaps = await Promise.all(
+            publicLibraryIndex.map(lib =>
+                getDocs(query(collection(db, "libraries", lib.uid, "entries"), where("visibility", "==", "public")))
+            )
+        );
+
+        publicLibraryEntries = entrySnaps
+            .flatMap(snap => snap.docs.map(d => ({ id: d.id, ...d.data() })))
             .sort((a, b) => (a.title || "").localeCompare(b.title || "", undefined, { sensitivity: "base" }));
 
         renderLibraryManagerBody();
