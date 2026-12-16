@@ -9981,7 +9981,6 @@ const itemRegistry = {
         type: "adventuring_gear",
         itemSlot: "Cart",
         cost: 36,
-        rarity: 1,
         description: "Deals 6d damage and immobilizes target. TN 5 Strength Save to pry off."
     },
     "enchanted_purse": {
@@ -10077,7 +10076,6 @@ const itemRegistry = {
         type: "adventuring_gear",
         itemSlot: "Cart",
         cost: 360,
-        rarity: 3,
         description: "Extremely heavy chest that blocks all magical effects from entering or escaping. Measures 3’x2’x1’."
     },
     "magic_camp": {
@@ -32739,6 +32737,11 @@ const skillEncounterChartsRegistry = {
         moderate: [],
         major: []
     },
+    "Imperial roads": {
+        minor: ["Alchemical Ingredient [Low Value]", "Difficulty Gathering Food & Water", "Hunting Snare", "Inclement Weather [Light]", "Informative Scat/Tracks", "Item/Coins [Low Value]", "Obscured/Obstructed Trail", "Scavenger [Small Game]", "Small Band of Travelers", "Stranded Traveler", "Suspicious Noises", "Thief", "Traveling Merchant [Rarity Prohibited]"],
+        moderate: ["Alchemical Ingredient [Moderate Value]", "Bounty Hunter(s)", "Company of Mercenaries", "Contaminated Water Supply", "Creature Sighting", "Fresh Kill [Creature]", "Fugitive [General Bounty]", "Inclement Weather [Moderate]", "Interesting Trail", "Item/Coins [Moderate Value]", "Large-game Trap", "Spoiled Rations", "Traveling Merchant [Disadvantage on Rarity Check]", "Wounded Traveler"],
+        major: ["Alchemical Ingredient [High Value]", "Bandit Trap", "Burrow/Den", "Corpse [Anthropoid]", "Fugitive [Named Bounty]", "Glyph", "Important/Famous Person", "Inclement Weather [Heavy]", "Item/Coins [Major Value]", "Military Patrol", "Scavenger [Large Game]", "Traveling Merchant"]
+    },
     "Imperial rolling plains": {
         minor: [],
         moderate: [],
@@ -33995,7 +33998,7 @@ function renderEncounterChartsUI() {
                 <!-- Minor Skill Check (Skill + Skill) -->
                 <div style="background: #faf7f2; border: 1px solid #decdaf; border-radius: 6px; padding: 10px;">
                     <div style="font-weight: bold; font-size: 0.85rem; color: #1b6b55; border-bottom: 1px dashed #decdaf; padding-bottom: 4px; margin-bottom: 6px; text-transform: uppercase; display: flex; justify-content: space-between; align-items: center;">
-                        <span>Minor Skill (TN 3)</span>
+                        <span>Minor Skill Encounter</span>
                         <div style="display: flex; gap: 3px; align-items: center;">
                             <img src="images/Skillenc.png" alt="Skill" style="height: 1.3em; width: auto;">
                             <img src="images/Skillenc.png" alt="Skill" style="height: 1.3em; width: auto;">
@@ -34009,7 +34012,7 @@ function renderEncounterChartsUI() {
                 <!-- Moderate Skill Check (Skill + Hit) -->
                 <div style="background: #faf7f2; border: 1px solid #decdaf; border-radius: 6px; padding: 10px;">
                     <div style="font-weight: bold; font-size: 0.85rem; color: #b7791f; border-bottom: 1px dashed #decdaf; padding-bottom: 4px; margin-bottom: 6px; text-transform: uppercase; display: flex; justify-content: space-between; align-items: center;">
-                        <span>Moderate Skill (TN 5)</span>
+                        <span>Moderate Skill Encounter</span>
                         <div style="display: flex; gap: 3px; align-items: center;">
                             <img src="images/Skillenc.png" alt="Skill" style="height: 1.3em; width: auto;">
                             <img src="images/Hitenc.png" alt="Hit" style="height: 1.3em; width: auto;">
@@ -34023,7 +34026,7 @@ function renderEncounterChartsUI() {
                 <!-- Major Skill Check (Skill + Crit) -->
                 <div style="background: #faf7f2; border: 1px solid #decdaf; border-radius: 6px; padding: 10px;">
                     <div style="font-weight: bold; font-size: 0.85rem; color: #b82c2c; border-bottom: 1px dashed #decdaf; padding-bottom: 4px; margin-bottom: 6px; text-transform: uppercase; display: flex; justify-content: space-between; align-items: center;">
-                        <span>Major Skill (TN 7)</span>
+                        <span>Major Skill Encounter</span>
                         <div style="display: flex; gap: 3px; align-items: center;">
                             <img src="images/Skillenc.png" alt="Skill" style="height: 1.3em; width: auto;">
                             <img src="images/Critenc.png" alt="Crit" style="height: 1.3em; width: auto;">
