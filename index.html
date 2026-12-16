@@ -1105,6 +1105,7 @@ body:is(.theme-aizenfestung, .theme-barrowlands, .theme-bel-agor, .theme-bel-ina
     }
 
     /* 2. Cards, Items, & Components (Pop Layer) */
+    & .char-info-card,
     & .aspect-card,
     & .enchant-group-box,
     & .inventory-column-card,
@@ -1394,8 +1395,13 @@ body:is(.theme-aizenfestung, .theme-barrowlands, .theme-bel-agor, .theme-bel-ina
         box-shadow: var(--theme-shadow-btn) !important;
     }
 
+    & .char-info-card input:not([readonly]),
+    & .char-info-card select {
+        background-color: var(--t-bg-input) !important;
+    }
+
     & #conditional-modifiers:not(:empty) {
-        background-color: var(--t-bg-card) !important;
+        background-color: var(--t-bg-panel-nested) !important;
         border-color: var(--theme-border) !important;
     }
 
@@ -1986,6 +1992,20 @@ html body.no-theme-bg {
     #conditional-modifiers .form-group {
         grid-column: span 12 !important; /* Stacks vertically on small mobile screens */
     }
+}
+
+.char-info-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-warm);
+    border-radius: 8px;
+    padding: 18px 20px;
+    box-sizing: border-box;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+    margin-bottom: 10px;
+}
+
+.char-info-card .form-group {
+    margin-bottom: 0;
 }
 
 /* =========================================================================
@@ -4757,7 +4777,7 @@ body.auth-locked #party-chat-dock {
 <!-- Collapsible Section: Character Information -->
   <details open class="collapsible-section">
     <summary class="section-header">Character Information</summary> 
-    <div class="section-content" style="padding: 10px 0;">
+    <div class="section-content char-info-card">
       
 <div class="form-grid"> 
         <!-- Row 1: Core Identity -->
