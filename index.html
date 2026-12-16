@@ -27001,8 +27001,13 @@ window.saveEquipment = function(slotId) {
 
     // SAFE VALUE LOOKUPS: Protects against fatal type errors if dropdowns return null
     const itemEl = document.getElementById(`build-select-item-${slotId}`);
-    const itemId = itemEl ? itemEl.value : "None";
+    const makerEl = document.getElementById(`build-select-maker-${slotId}`);
+    const qualityEl = document.getElementById(`build-select-quality-${slotId}`);
+    const enchant1El = document.getElementById(`build-select-enchantment-${slotId}`);
+    const enchant2El = document.getElementById(`build-select-enchantment2-${slotId}`);
+    const enchant3El = document.getElementById(`build-select-enchantment3-${slotId}`);
 
+    const itemId = itemEl ? itemEl.value : "None";
     const makerId = makerEl ? makerEl.value : "None";
     const qualityId = qualityEl ? qualityEl.value : "None";
     
