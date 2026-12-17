@@ -9348,10 +9348,12 @@ const itemRegistry = {
     "wizards_staff": {
         name: "Wizard’s Staff",
         modTags: ["common", "pugil", "weapon", "wood_weapon", "metal_weapon", "hide_weapon", "weapon_2h", "specialized"],
-        governingSkill: "Common Weapons or Pugil Strike",
+        governingSkill: "Var.",
+        damageType: "Magic",
+        bonusDamageText: "4",
         cost: 720,
         specialQualities: ["sweep"],
-        summary: "A robust two-handed staff that can be used for martial arts. A wizard’s staff grants +4 to any spell cast through it.",
+        description: "A robust two-handed staff that can be used for martial arts. A wizard’s staff grants +4 to any spell cast through it.",
         includes: ["wizards_staff_cast", "quarterstaff_close", "quarterstaff_half_staff"]
     },
     "wizards_wand": {
@@ -9359,7 +9361,7 @@ const itemRegistry = {
         modTags: ["weapon", "wood_weapon"],
         governingSkill: "Var.",
         governingAspect: "VER + RANK",
-        damageType: "Var.",
+        damageType: "Magic",
         bonusDamageText: "2",
         range: "Afar",
         cost: 360,
@@ -11504,6 +11506,7 @@ const makerRegistry = {
 const materialRegistry = {
     "flint": {
         name: "Flint",
+        rarity: 0,
         costMultiplier: 0.25,
         allowedTags: ["small_blade", "arrow", "bolt", "long_dart"],
         bonus: "-1cc",
@@ -11520,6 +11523,7 @@ const materialRegistry = {
     },
     "obsidian": {
         name: "Obsidian",
+        rarity: 1,
         costMultiplier: 0.5,
         allowedTags: ["small_blade", "arrow", "bolt", "long_dart"],
         bonus: "+1cc",
@@ -11651,6 +11655,7 @@ const materialRegistry = {
 const qualityRegistry = {
     "crude": {
         name: "Crude",
+        rarity: 0,
         costMultiplier: 1/4,
         allowedTags: ["any"],
         penalty: "-2d; -24 hex Arrow Range",
@@ -11658,6 +11663,7 @@ const qualityRegistry = {
     },
     "novice": {
         name: "Novice",
+        rarity: 0,
         costMultiplier: 1/2,
         allowedTags: ["any"],
         penalty: "-1d; -6 hex Arrow Range",
@@ -11732,6 +11738,13 @@ const enchantmentRegistry = {
         cost: 6000,
         rarity: 3,
         description: "This virtue grants the wearer resistance to thunder."
+    },
+    "aetheric_impedence": {
+        name: "Aetheric Impedence",
+        allowedTags: ["armor", "shield", "ring", "torso", "back"],
+        cost: 18000,
+        rarity: 4,
+        description: "This virtue cause all spells targeting the wearer to be made at Disadvantage."
     },
     "apotropaic": {
         name: "Apotropaic",
