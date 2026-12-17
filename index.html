@@ -6715,7 +6715,7 @@ body.auth-locked #party-chat-dock {
         <tr>
             <td><strong>Gentry</strong></td>
             <td>You are of the gentry. Your birth grants you ₤6,000, a family heirloom, and letters of introduction to begin your adventure, but your starting EXP. is reduced to 108.</td>
-            <td><strong>Interlocution:</strong> Etiquette<br><span class="hint">(Requires Hap 7+)</span></td>
+            <td><strong>Interlocution:</strong> Etiquette</td>
         </tr>
         <tr>
             <td><strong>Outsider</strong></td>
@@ -7159,7 +7159,7 @@ body.auth-locked #party-chat-dock {
                 <br>
                 <strong>Shopping & Rarity:</strong>
                 <ul>
-                    <li> Once per phase while shopping, players roll a Hap Save to facilitate finding rare items and specifications. The combined rarity of all items and their specifications cannot exceed the results of the roll, although all players spending the phase to shop may choose to add their roll to a collective pool.</li>
+                    <li> Once per phase while shopping, players roll a Hap Save as an Attack to facilitate finding rare items and specifications; rolls made in Bel Agor are made at advantage. The combined rarity of all items and their specifications cannot exceed the results of the roll, although all players spending the phase to shop may choose to add their roll to a collective pool.</li>
 <br>
                     <li>Items with no rarity are always available.</li>
                 </ul>
@@ -7702,7 +7702,7 @@ const alternateSurfaceKeywords = ["head", "shaft", "blade", "grip", "butt", "pom
             "rural": { "background": 5 },   // Grants Butcher, Drive Cart, Handle Domestic, Survival, Use & Make Rope (5 free levels)
             "tribal": { "background": 4 },  // Grants Fish, Handle Wild, Hunt & Forage, Survival (4 free levels)
             "urban": { "background": 1 },    // Grants Street Smarts (1 free level)
-            "wild": { "pugilism": 1 }    // Grants Hunt (1 free level)
+            "wild": { "pugilism": 2, "defense": 1, "background": 1 }    // Grants Hunt (1 free level)
         },
         upbringing: {
             "laborer": { "background": 1 },  // FIXED: Added missing entry to grant 1 free level to Laborer!
@@ -7715,7 +7715,7 @@ const alternateSurfaceKeywords = ["head", "shaft", "blade", "grip", "butt", "pom
             "thief": { "stealth": 1, "interlocution": 1 }, 
             "tradesman": { "background": 1 }, 
             "troupe neophyte": { "interlocution": 2 },
-            "wild": { "pugilism": 1, "defense": 1 } 
+            "wild": {} 
         }
     };
 
