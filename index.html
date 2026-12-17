@@ -6764,7 +6764,9 @@ body.auth-locked #party-chat-dock {
         </tr>
         <tr>
             <td><strong>Wild</strong></td>
-            <td><strong>Pugilism:</strong> Pugil Weapons<br><span class="hint">(Also grants Hunt if Background is trained)</span></td>
+            <td><strong>Background:</strong> Hunt</td>
+            <td><strong>Defense:</strong> Avoidance, Total Defense, Positioning, & Shield Bash</td>
+            <td><strong>Pugilism:</strong> Pugil Weapons & Quickness of Body</td>
         </tr>
     </tbody>
 </table>
@@ -9408,95 +9410,76 @@ const itemRegistry = {
     },
 
     // ── ARMOR ────────────────────────────────────────────────────────────
-    "tengpai": {
-        name: "Tengpai",
+
+    "zhǐjiǎ": {
+        name: "Zhǐjiǎ",
         modTags: ["armor", "wood_armor", "cloth_armor"],
-        avoidanceBonus: 3,
+        avoidanceBonus: 6,
         critCount: 2,
         cost: 72,
         donTime: "1 Pulse",
-        specialQualities: ["heavy_2", "flexible", "slash_resistance", "inflamable"],
-        description: "A light chest wrap of woven rattan and organic fibers. Breathable and buoyant, but highly flammable if exposed to open flame. Grants resistance to Slash damage, but has vulnerability to Fire damage."
-    },
-    "gambeson": {
-        name: "Gambeson",
-        modTags: ["armor", "cloth_armor"],
-        avoidanceBonus: 3,
-        critCount: 2,
-        cost: 144,
-        donTime: "1 Pulse",
-        specialQualities: ["heavy_3", "flexible", "bash_resistance", "crush_resistance", "inflamable"],
-        description: "Dozen of layers of quilted linen stuffed with scrap wool. It is the primary defense against blunt trauma and kinetic shock. Grants resistance to Bash and Crush damage."
-    },
-    "cuir_bouilli": {
-        name: "Cuir Bouilli",
-        modTags: ["armor", "hide_armor"],
-        avoidanceBonus: 4,
-        critCount: 2,
-        cost: 216,
-        donTime: "1 Pulse",
-        specialQualities: ["heavy_3", "tailor_fit", "slash_resistance"],
-        description: "Thick ox-hide boiled in wax or oil and molded into a rigid, protective torso shell. Grants resistance to Slash damage."
-    },
-    "tatami_do": {
-        name: "Tatami-do",
-        modTags: ["armor", "metal_armor", "hide_armor", "cloth_armor"],
-        avoidanceBonus: 5,
-        critCount: 2,
-        cost: 360,
-        donTime: "1 Pulse",
-        specialQualities: ["heavy_4", "flexible", "slash_resistance", "inflamable"],
-        description: "Lightweight rectangular plates stitched to a fabric backing and linked by mail. It can be collapsed into a compact bundle for travel. Grants resistance to Slash damage."
-    },
-    "lorica_segmentata": {
-        name: "Lorica Segmentata",
-        modTags: ["armor", "metal_armor"],
-        avoidanceBonus: 10,
-        critCount: 2,
-        cost: 1080,
-        donTime: "1 Pulse",
-        specialQualities: ["heavy_6", "slash_resistance", "thrust_resistance"],
-        description: "A classic infantry harness of overlapping iron bands. It offers high vital protection but leaves the limbs relatively exposed. Grants resistance to Slash and Thrust damage."
-    },
-    "mail_hauberk": {
-        name: "Mail Hauberk",
-        modTags: ["armor", "metal_armor"],
-        avoidanceBonus: 7,
-        critCount: 3,
-        cost: 1440,
-        donTime: "2 Pulses",
-        specialQualities: ["heavy_5", "flexible", "slash_resistance"],
-        description: "A shirt of hand-riveted interlocking steel rings worn over light padding. Excellent against edges, but provides no structure against blunt force. Grants resistance to Slash damage."
+        specialQualities: ["heavy_2", "flexible", "bash_resistance", "slash_resistance", "inflamable"],
+        description: ""
     },
     "shanwenjia": {
         name: "Shanwenjia",
         modTags: ["armor", "metal_armor", "fitted"],
-        avoidanceBonus: 8,
+        avoidanceBonus: 10,
         critCount: 2,
         cost: 2160,
         donTime: "2 Pulses",
         specialQualities: ["heavy_5", "tailor_fit", "slash_resistance", "thrust_resistance"],
-        description: "Elite Star-pattern mail consisting of non-riveted interlocking 'mountain' plates. A complex defense that deflects points with high efficiency. Grants resistance to Slash and Thrust damage."
-    },
-    "lacquered_lamellar": {
-        name: "Lacquered Lamellar",
-        modTags: ["armor", "metal_armor", "hide_armor", "bone_armor"],
-        avoidanceBonus: 8,
-        critCount: 3,
-        cost: 1800,
-        donTime: "2 Pulses",
-        specialQualities: ["heavy_5", "tailor_fit", "slash_resistance", "thrust_resistance"],
-        description: "Hundreds of small iron scales laced together with silk cords and lacquered heavily to prevent rust in damp or cave environments. Grants resistance to Slash and Thrust damage."
+        description: ""
     },
     "dingjia": {
         name: "Dingjia",
         modTags: ["armor", "metal_armor", "cloth_armor", "hide_armor"],
-        avoidanceBonus: 9,
+        avoidanceBonus: 11,
         critCount: 3,
         cost: 2880,
         donTime: "2 Pulses",
         specialQualities: ["heavy_5", "tailor_fit", "slash_resistance", "thrust_resistance"],
-        description: "A robust harness of heavy steel plates riveted to the inside of a premium reinforced fabric or silk jacket. Grants resistance to Slash and Thrust damage."
+        description: ""
+    },
+    "quantiejia": {
+        name: "Quantiejia",
+        modTags: ["armor", "metal_armor", "fitted"],
+        avoidanceBonus: 13,
+        critCount: 4,
+        cost: 5760,
+        donTime: "3 Pulses",
+        specialQualities: ["heavy_6", "tailor_fit", "bash_resistance", "slash_resistance", "thrust_resistance"],
+        description: ""
+    },
+    "gambeson": {
+        name: "Gambeson",
+        modTags: ["armor", "cloth_armor"],
+        avoidanceBonus: 6,
+        critCount: 2,
+        cost: 144,
+        donTime: "1 Pulse",
+        specialQualities: ["heavy_3", "flexible", "bash_resistance"],
+        description: ""
+    },
+    "cuir_bouilli": {
+        name: "Boiled Leather",
+        modTags: ["armor", "hide_armor"],
+        avoidanceBonus: 8,
+        critCount: 2,
+        cost: 216,
+        donTime: "1 Pulse",
+        specialQualities: ["heavy_3", "tailor_fit", "slash_resistance"],
+        description: ""
+    },
+    "mail_hauberk": {
+        name: "Mail Hauberk",
+        modTags: ["armor", "metal_armor"],
+        avoidanceBonus: 10,
+        critCount: 3,
+        cost: 1440,
+        donTime: "2 Pulses",
+        specialQualities: ["heavy_5", "flexible", "slash_resistance"],
+        description: ""
     },
     "gothic_plate": {
         name: "Gothic Plate Harness",
@@ -9505,8 +9488,8 @@ const itemRegistry = {
         critCount: 4,
         cost: 5760,
         donTime: "3 Pulses",
-        specialQualities: ["heavy_6", "tailor_fit", "slash_resistance", "thrust_resistance", "frost_resistance"],
-        description: "Fully articulated, fluted steel plates over mail voiders. The pinnacle of late medieval anatomical defense. Grants resistance to Slash, Thrust, and Frost damage, but has vulnerability to Lightning damage."
+        specialQualities: ["heavy_6", "tailor_fit", "slash_resistance", "thrust_resistance"],
+        description: ""
     },
     "maximilian_plate": {
         name: "Maximilian Plate Harness",
@@ -9514,9 +9497,119 @@ const itemRegistry = {
         avoidanceBonus: 14,
         critCount: 4,
         cost: 8640,
-        donTime: "3 Pulse with assistance",
-        specialQualities: ["heavy_7", "tailor_fit", "slash_resistance", "thrust_resistance", "bash_resistance", "frost_resistance"],
-        description: "Heavily rounded Renaissance plates featuring close fluting designed to disperse blunt impact and deflect even the most precise thrusts. Grants resistance to Slash, Thrust, Bash, and Frost damage, but has vulnerability to Lightning damage."
+        donTime: "3 Pulses with assistance",
+        specialQualities: ["heavy_7", "tailor_fit", "bash_resistance", "slash_resistance", "thrust_resistance"],
+        description: ""
+    },
+    "linothorax": {
+        name: "Linothorax",
+        modTags: ["armor", "cloth_armor"],
+        avoidanceBonus: 6,
+        critCount: 2,
+        cost: 216,
+        donTime: "1 Pulse",
+        specialQualities: ["heavy_3", "flexible", "slash_resistance", "thrust_resistance"],
+        description: ""
+    },
+    "lorica_hamata": {
+        name: "Lorica Hamata",
+        modTags: ["armor", "metal_armor"],
+        avoidanceBonus: 8,
+        critCount: 3,
+        cost: 720,
+        donTime: "2 Pulses",
+        specialQualities: ["heavy_4", "flexible", "slash_resistance"],
+        description: ""
+    },
+    "lorica_squamata": {
+        name: "Lorica Squamata",
+        modTags: ["armor", "metal_armor", "cloth_armor"],
+        avoidanceBonus: 10,
+        critCount: 2,
+        cost: 1080,
+        donTime: "2 Pulses",
+        specialQualities: ["heavy_5", "tailor_fit", "slash_resistance", "thrust_resistance"],
+        description: ""
+    },
+    "lorica_segmentata": {
+        name: "Lorica Segmentata",
+        modTags: ["armor", "metal_armor"],
+        avoidanceBonus: 12,
+        critCount: 3,
+        cost: 1800,
+        donTime: "1 Pulse",
+        specialQualities: ["heavy_6", "slash_resistance", "thrust_resistance"],
+        description: ""
+    },
+    "lorica_musculata": {
+        name: "Lorica Musculata",
+        modTags: ["armor", "metal_armor", "fitted"],
+        avoidanceBonus: 14,
+        critCount: 4,
+        cost: 6480,
+        donTime: "3 Pulses",
+        specialQualities: ["heavy_6", "tailor_fit", "bash_resistance", "slash_resistance", "thrust_resistance"],
+        description: ""
+    },
+    "kikko": {
+        name: "Kikko",
+        modTags: ["armor", "cloth_armor", "metal_armor"],
+        avoidanceBonus: 5,
+        critCount: 2,
+        cost: 144,
+        donTime: "1 Pulse",
+        specialQualities: ["heavy_2", "flexible", "slash_resistance"],
+        description: ""
+    },
+    "haraate": {
+        name: "Haraate",
+        modTags: ["armor", "metal_armor", "cloth_armor"],
+        avoidanceBonus: 7,
+        critCount: 2,
+        cost: 288,
+        donTime: "1 Pulse",
+        specialQualities: ["heavy_3", "flexible", "slash_resistance"],
+        description: ""
+    },
+    "tatami_do": {
+        name: "Tatami-do",
+        modTags: ["armor", "metal_armor", "hide_armor", "cloth_armor"],
+        avoidanceBonus: 8,
+        critCount: 2,
+        cost: 360,
+        donTime: "1 Pulse",
+        specialQualities: ["heavy_4", "flexible", "slash_resistance", "inflamable"],
+        description: ""
+    },
+    "lacquered_lamellar": {
+        name: "Lacquered Lamellar",
+        modTags: ["armor", "metal_armor", "hide_armor", "bone_armor"],
+        avoidanceBonus: 10,
+        critCount: 3,
+        cost: 1800,
+        donTime: "2 Pulses",
+        specialQualities: ["heavy_5", "tailor_fit", "slash_resistance", "thrust_resistance"],
+        description: ""
+    },
+    "do_maru": {
+        name: "Do-maru",
+        modTags: ["armor", "metal_armor", "hide_armor"],
+        avoidanceBonus: 12,
+        critCount: 3,
+        cost: 3600,
+        donTime: "2 Pulses",
+        specialQualities: ["heavy_5", "tailor_fit", "slash_resistance", "thrust_resistance"],
+        description: ""
+    },
+    "tosei_gusoku": {
+        name: "Tosei-gusoku",
+        modTags: ["armor", "metal_armor", "fitted"],
+        avoidanceBonus: 14,
+        critCount: 4,
+        cost: 7200,
+        donTime: "3 Pulses",
+        specialQualities: ["heavy_6", "tailor_fit", "bash_resistance", "slash_resistance", "thrust_resistance"],
+        description: ""
     },
 
     // ── BUCKLER ──────────────────────────────────────────────────────────
@@ -11411,7 +11504,6 @@ const makerRegistry = {
 const materialRegistry = {
     "flint": {
         name: "Flint",
-        rarity: 0,
         costMultiplier: 0.25,
         allowedTags: ["small_blade", "arrow", "bolt", "long_dart"],
         bonus: "-1cc",
@@ -11420,7 +11512,7 @@ const materialRegistry = {
     },
     "steel": {
         name: "Steel",
-        rarity: 2,
+        rarity: 1,
         costMultiplier: 2,
         allowedTags: ["metal_armor", "metal_shield", "metal_weapon", "ammunition"],
         bonus: "+1; +2d Avoidance; -1 Heaviness",
@@ -11428,7 +11520,6 @@ const materialRegistry = {
     },
     "obsidian": {
         name: "Obsidian",
-        rarity: 1,
         costMultiplier: 0.5,
         allowedTags: ["small_blade", "arrow", "bolt", "long_dart"],
         bonus: "+1cc",
@@ -11560,7 +11651,6 @@ const materialRegistry = {
 const qualityRegistry = {
     "crude": {
         name: "Crude",
-        rarity: 1,
         costMultiplier: 1/4,
         allowedTags: ["any"],
         penalty: "-2d; -24 hex Arrow Range",
@@ -11568,7 +11658,6 @@ const qualityRegistry = {
     },
     "novice": {
         name: "Novice",
-        rarity: 1,
         costMultiplier: 1/2,
         allowedTags: ["any"],
         penalty: "-1d; -6 hex Arrow Range",
