@@ -9349,13 +9349,9 @@ const itemRegistry = {
         name: "Wizard’s Staff",
         modTags: ["common", "pugil", "weapon", "wood_weapon", "metal_weapon", "hide_weapon", "weapon_2h", "specialized"],
         governingSkill: "Var.",
-        governingAspect: "VER + RANK",
-        damageType: "Magic",
-        bonusDamageText: "4",
-        range: "Afar",
         cost: 720,
         specialQualities: ["sweep"],
-        description: "A robust two-handed staff that can be used for martial arts. A wizard’s staff grants +4 to any spell cast through it.",
+        summary: "A robust two-handed staff that can be used for martial arts. A wizard’s staff grants +4 to any spell cast through it.",
         includes: ["wizards_staff_cast", "quarterstaff_close", "quarterstaff_half_staff"]
     },
     "wizards_wand": {
@@ -23939,14 +23935,15 @@ document.addEventListener("DOMContentLoaded", () => {
                     extras.push({ label: "Additional Critical Effects", text: item.additionalCritEffects });
                 }
                 const modSummary = formatModsList(item.mods);
-            if (modSummary) extras.push({ label: "Automated Bonuses", text: modSummary });
+                if (modSummary) extras.push({ label: "Automated Bonuses", text: modSummary });
 
-            return {
-                title: item.name,
-                actionType: null,
-                description: item.description || "",
-                extras: extras
-            };
+                return {
+                    title: item.name,
+                    actionType: null,
+                    summary: item.summary || item.description || "",
+                    extras: extras,
+                    includes: item.includes
+                };
             }
 
             const extras = [];
