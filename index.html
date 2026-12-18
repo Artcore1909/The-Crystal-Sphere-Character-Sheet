@@ -23690,6 +23690,11 @@ document.addEventListener("DOMContentLoaded", () => {
     padding-top: 6px;
     border-top: 1px dotted rgba(125, 60, 27, 0.55);
 }
+.tcs-extra.tcs-extra-plain {
+    margin-top: 4px;
+    padding-top: 0;
+    border-top: none !important;
+}
 .tcs-extra strong {
     color: #decdaf;
     text-transform: uppercase;
@@ -24193,12 +24198,13 @@ function formatTextContent(text) {
         }
         
         if (Array.isArray(entry.extras)) {
+            const extraCls = entry.description ? "tcs-extra" : "tcs-extra tcs-extra-plain";
             for (const ex of entry.extras) {
                 if (!ex || !ex.text) continue;
                 if (ex.label) {
-                    parts.push(`<span class="tcs-extra"><strong>${escapeHtml(ex.label)}:</strong>${formatTextContent(ex.text)}</span>`);
+                    parts.push(`<span class="${extraCls}"><strong>${escapeHtml(ex.label)}:</strong>${formatTextContent(ex.text)}</span>`);
                 } else {
-                    parts.push(`<span class="tcs-extra">${formatTextContent(ex.text)}</span>`);
+                    parts.push(`<span class="${extraCls}">${formatTextContent(ex.text)}</span>`);
                 }
             }
         }
@@ -24217,13 +24223,14 @@ function formatTextContent(text) {
             parts.push(`<span class="tcs-desc">${formatTextContent(entry.summary)}</span>`);
         }
         
-        if (Array.isArray(entry.extras)) {
+       if (Array.isArray(entry.extras)) {
+            const extraCls = entry.summary ? "tcs-extra" : "tcs-extra tcs-extra-plain";
             for (const ex of entry.extras) {
                 if (!ex || !ex.text) continue;
                 if (ex.label) {
-                    parts.push(`<span class="tcs-extra"><strong>${escapeHtml(ex.label)}:</strong>${formatTextContent(ex.text)}</span>`);
+                    parts.push(`<span class="${extraCls}"><strong>${escapeHtml(ex.label)}:</strong>${formatTextContent(ex.text)}</span>`);
                 } else {
-                    parts.push(`<span class="tcs-extra">${formatTextContent(ex.text)}</span>`);
+                    parts.push(`<span class="${extraCls}">${formatTextContent(ex.text)}</span>`);
                 }
             }
         }
