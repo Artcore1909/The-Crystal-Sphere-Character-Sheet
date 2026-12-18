@@ -111,6 +111,7 @@ let unsubMembers = null;
 let unsubCustomItems = null;
 let unsubChatParty = null;
 let unsubChatDM = null;
+let unsubChatGroups = null;
 let unsubInspectSheet = null;
 let unsubMyLibrary = null;
 let myLibraryEntries = [];
@@ -132,9 +133,10 @@ let partyChatOpen = false;
 let activeChatThread = "party";
 let partyMessagesGeneral = [];
 let partyMessagesDM = [];
+let partyChatGroups = [];
+let chatGroupEditorState = null;
 let chatPartyInitialLoad = true;
 let chatDMInitialLoad = true;
-
 // =========================================================================
 // 3. UTILITIES
 // =========================================================================
@@ -366,6 +368,7 @@ function cleanupListeners() {
     if (unsubCustomItems) { unsubCustomItems(); unsubCustomItems = null; }
     if (unsubChatParty) { unsubChatParty(); unsubChatParty = null; }
     if (unsubChatDM) { unsubChatDM(); unsubChatDM = null; }
+    if (unsubChatGroups) { unsubChatGroups(); unsubChatGroups = null; }
     if (unsubInspectSheet) { unsubInspectSheet(); unsubInspectSheet = null; }
     if (unsubMyLibrary) { unsubMyLibrary(); unsubMyLibrary = null; }
 }
@@ -397,6 +400,8 @@ onAuthStateChanged(auth, async (user) => {
         window.closeLibraryManager?.();
         partyMessagesGeneral = [];
         partyMessagesDM = [];
+        partyChatGroups = [];
+        chatGroupEditorState = null;
         activeChatThread = "party";
         window.togglePartyChat?.(false);
         renderPartyChatUI();
@@ -830,9 +835,12 @@ function clearActivePartySubscriptions() {
     if (unsubCustomItems) { unsubCustomItems(); unsubCustomItems = null; }
     if (unsubChatParty) { unsubChatParty(); unsubChatParty = null; }
     if (unsubChatDM) { unsubChatDM(); unsubChatDM = null; }
+    if (unsubChatGroups) { unsubChatGroups(); unsubChatGroups = null; }
     partyMembers = [];
     partyMessagesGeneral = [];
     partyMessagesDM = [];
+    partyChatGroups = [];
+    chatGroupEditorState = null;
     activeChatThread = "party";
     partyCustomItemsMap.clear();
     window.applyPartyCustomItemsToRegistries();
@@ -861,7 +869,7 @@ function selectActiveParty(partyId) {
 
     unsubMembers = onSnapshot(collection(db, "parties", activePartyId, "members"), (snapshot) => {
         partyMembers = snapshot.docs.map(d => ({ uid: d.id, ...d.data() }));
-        if (activeChatThread !== "party") {
+        if (activeChatThread.startsWith("dm_")) {
             const targetStillPresent = partyMembers.some(m => getDmThreadId(currentUser.uid, m.uid) === activeChatThread);
             if (!targetStillPresent) activeChatThread = "party";
         }
@@ -1230,6 +1238,8 @@ window.deleteActiveParty = async function () {
 
     const msgsSnap = await getDocs(collection(db, "parties", partyId, "messages")).catch(() => ({ docs: [] }));
     for (const d of msgsSnap.docs) await deleteDoc(d.ref).catch(() => {});
+    const groupsSnap = await getDocs(collection(db, "parties", partyId, "chatGroups")).catch(() => ({ docs: [] }));
+    for (const d of groupsSnap.docs) await deleteDoc(d.ref).catch(() => {});
 
     const membersSnap = await getDocs(collection(db, "parties", partyId, "members"));
     for (const d of membersSnap.docs) await deleteDoc(d.ref);
@@ -2036,14 +2046,181 @@ function subscribeToPartyChat(partyId) {
         if (!chatDMInitialLoad && partyMessagesDM.length > prevCount) {
             const newest = [...partyMessagesDM].sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0))[0];
             if (newest && newest.senderUid !== currentUser.uid && (!partyChatOpen || activeChatThread !== newest.threadId)) {
-                showToast(`DM from ${newest.senderName || "Member"}: ${newest.text.slice(0, 60)}`);
+                if (newest.threadId?.startsWith("grp_")) {
+                    const grp = partyChatGroups.find(g => `grp_${g.id}` === newest.threadId);
+                    const grpLabel = grp?.name ? `[${grp.name}] ` : "";
+                    showToast(`${grpLabel}${newest.senderName || "Member"}: ${newest.text.slice(0, 60)}`);
+                } else {
+                    showToast(`DM from ${newest.senderName || "Member"}: ${newest.text.slice(0, 60)}`);
+                }
             }
         }
         chatDMInitialLoad = false;
         if (partyChatOpen && activeChatThread !== "party") markThreadRead(activeChatThread);
         renderPartyChatUI();
     });
+
+    const groupsCol = collection(db, "parties", partyId, "chatGroups");
+    unsubChatGroups = onSnapshot(query(groupsCol, where("memberUids", "array-contains", currentUser.uid)), (snapshot) => {
+        partyChatGroups = snapshot.docs
+            .map(d => ({ id: d.id, ...d.data() }))
+            .sort((a, b) => (a.name || "").localeCompare(b.name || "", undefined, { sensitivity: "base" }));
+
+        if (activeChatThread.startsWith("grp_")) {
+            const stillInGroup = partyChatGroups.some(g => `grp_${g.id}` === activeChatThread);
+            if (!stillInGroup) {
+                activeChatThread = "party";
+                chatGroupEditorState = null;
+            }
+        }
+        renderPartyChatUI();
+    });
 }
+
+function getGroupFromThreadId(threadId) {
+    if (!threadId || !threadId.startsWith("grp_")) return null;
+    const grpId = threadId.slice(4);
+    return partyChatGroups.find(g => g.id === grpId) || null;
+}
+
+window.openPartyChatGroupEditor = function (mode = "create") {
+    const party = getActiveParty();
+    if (!currentUser || !party) return;
+
+    if (mode === "edit") {
+        const grp = getGroupFromThreadId(activeChatThread);
+        if (!grp) return;
+        chatGroupEditorState = {
+            mode: "edit",
+            groupId: grp.id,
+            name: grp.name || "",
+            selectedUids: new Set((grp.memberUids || []).filter(uid => uid !== currentUser.uid))
+        };
+    } else {
+        chatGroupEditorState = {
+            mode: "create",
+            groupId: null,
+            name: "",
+            selectedUids: new Set()
+        };
+    }
+    renderPartyChatUI();
+};
+
+window.closePartyChatGroupEditor = function () {
+    chatGroupEditorState = null;
+    renderPartyChatUI();
+};
+
+window.togglePartyChatGroupMember = function (uid, isChecked) {
+    if (!chatGroupEditorState) return;
+    if (isChecked) chatGroupEditorState.selectedUids.add(uid);
+    else chatGroupEditorState.selectedUids.delete(uid);
+};
+
+window.savePartyChatGroup = async function () {
+    const party = getActiveParty();
+    if (!currentUser || !party || !chatGroupEditorState) return;
+
+    const nameInput = document.getElementById("party-chat-group-name-input");
+    const rawName = nameInput?.value.trim() || "";
+    const otherUids = Array.from(chatGroupEditorState.selectedUids)
+        .filter(uid => uid !== currentUser.uid && partyMembers.some(m => m.uid === uid));
+
+    if (otherUids.length === 0) {
+        alert("Select at least 1 other party member for this group.");
+        return;
+    }
+
+    const memberUids = [currentUser.uid, ...otherUids];
+    let groupName = rawName;
+    if (!groupName) {
+        const names = memberUids
+            .map(uid => partyMembers.find(m => m.uid === uid)?.displayName || "Member")
+            .slice(0, 3);
+        groupName = names.join(", ") + (memberUids.length > 3 ? ` +${memberUids.length - 3}` : "");
+    }
+
+    try {
+        if (chatGroupEditorState.mode === "edit" && chatGroupEditorState.groupId) {
+            const grpId = chatGroupEditorState.groupId;
+            await updateDoc(doc(db, "parties", party.id, "chatGroups", grpId), {
+                name: groupName,
+                memberUids,
+                updatedAtMs: Date.now(),
+                updatedAt: serverTimestamp()
+            });
+            activeChatThread = `grp_${grpId}`;
+            showToast(`Updated group "${groupName}"`);
+        } else {
+            const grpId = `g_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+            await setDoc(doc(db, "parties", party.id, "chatGroups", grpId), {
+                name: groupName,
+                memberUids,
+                createdByUid: currentUser.uid,
+                createdByName: currentProfile?.displayName || currentUser.displayName || "Adventurer",
+                createdAtMs: Date.now(),
+                updatedAtMs: Date.now(),
+                createdAt: serverTimestamp(),
+                updatedAt: serverTimestamp()
+            });
+            activeChatThread = `grp_${grpId}`;
+            showToast(`Created group "${groupName}"`);
+        }
+        chatGroupEditorState = null;
+        markThreadRead(activeChatThread);
+        renderPartyChatUI();
+    } catch (err) {
+        alert("Failed to save group: " + err.message);
+    }
+};
+
+window.leavePartyChatGroup = async function (groupId) {
+    const party = getActiveParty();
+    const grp = partyChatGroups.find(g => g.id === groupId);
+    if (!currentUser || !party || !grp) return;
+    if (!confirm(`Leave group "${grp.name}"?`)) return;
+
+    try {
+        const remaining = (grp.memberUids || []).filter(uid => uid !== currentUser.uid);
+        if (remaining.length < 2 && grp.createdByUid === currentUser.uid) {
+            await deleteDoc(doc(db, "parties", party.id, "chatGroups", groupId));
+        } else {
+            await updateDoc(doc(db, "parties", party.id, "chatGroups", groupId), {
+                memberUids: arrayRemove(currentUser.uid),
+                updatedAtMs: Date.now(),
+                updatedAt: serverTimestamp()
+            });
+        }
+        chatGroupEditorState = null;
+        if (activeChatThread === `grp_${groupId}`) activeChatThread = "party";
+        renderPartyChatUI();
+        showToast(`Left group "${grp.name}"`);
+    } catch (err) {
+        alert("Failed to leave group: " + err.message);
+    }
+};
+
+window.deletePartyChatGroup = async function (groupId) {
+    const party = getActiveParty();
+    const grp = partyChatGroups.find(g => g.id === groupId);
+    if (!currentUser || !party || !grp) return;
+    if (grp.createdByUid !== currentUser.uid) return;
+    if (!confirm(`Delete group "${grp.name}" and its messages for all members?`)) return;
+
+    try {
+        const threadId = `grp_${groupId}`;
+        const msgs = getAllPartyChatMessages().filter(m => m.threadId === threadId);
+        await Promise.all(msgs.map(m => deleteDoc(doc(db, "parties", party.id, "messages", m.id)).catch(() => {})));
+        await deleteDoc(doc(db, "parties", party.id, "chatGroups", groupId));
+        chatGroupEditorState = null;
+        if (activeChatThread === threadId) activeChatThread = "party";
+        renderPartyChatUI();
+        showToast(`Deleted group "${grp.name}"`);
+    } catch (err) {
+        alert("Failed to delete group: " + err.message);
+    }
+};
 
 window.togglePartyChat = function (forceOpen) {
     const dock = document.getElementById("party-chat-dock");
@@ -2129,14 +2306,22 @@ window.downloadPartyChatThread = function () {
     }
 
     let threadTitle = "Whole Party";
-    if (activeChatThread !== "party") {
+    let headerLabel = "Whole Party";
+    const activeGroup = getGroupFromThreadId(activeChatThread);
+    if (activeGroup) {
+        threadTitle = `Group_${activeGroup.name || "Group"}`;
+        const memberNames = (activeGroup.memberUids || [])
+            .map(uid => partyMembers.find(m => m.uid === uid)?.displayName || "Member");
+        headerLabel = `Group - ${activeGroup.name || "Group"} (${memberNames.join(", ")})`;
+    } else if (activeChatThread !== "party") {
         const target = partyMembers.find(m => getDmThreadId(currentUser.uid, m.uid) === activeChatThread);
         threadTitle = `DM_${target?.displayName || "Member"}`;
+        headerLabel = `Direct Message - ${target?.displayName || "Member"}`;
     }
 
     const lines = [
         `Party: ${party.name || "Party"}`,
-        `Thread: ${threadTitle.replace(/^DM_/, "Direct Message - ")}`,
+        `Thread: ${headerLabel}`,
         `Exported: ${new Date().toLocaleString()}`,
         "----------------------------------------",
         ""
@@ -2184,10 +2369,16 @@ window.clearPartyChatThread = async function () {
     }
 
     const isPartyThread = activeChatThread === "party";
+    const activeGroup = getGroupFromThreadId(activeChatThread);
     const isLM = window.isUserPartyLoreMaster();
+    const canDeleteForAll = activeGroup
+        ? activeGroup.createdByUid === currentUser.uid
+        : (!isPartyThread || isLM);
 
-    if (!isPartyThread || isLM) {
-        const targetLabel = isPartyThread ? "Whole Party" : "this direct message conversation";
+    if (canDeleteForAll) {
+        const targetLabel = isPartyThread
+            ? "Whole Party"
+            : (activeGroup ? `group "${activeGroup.name}"` : "this direct message conversation");
         if (!confirm(`Clear all messages in ${targetLabel}? This will delete them for everyone in the thread.`)) return;
 
         try {
@@ -2202,7 +2393,8 @@ window.clearPartyChatThread = async function () {
             alert("Failed to clear thread: " + err.message);
         }
     } else {
-        if (!confirm("Clear your view of Whole Party chat? (Messages remain visible to other party members.)")) return;
+        const scopeName = activeGroup ? `group "${activeGroup.name}"` : "Whole Party chat";
+        if (!confirm(`Clear your view of ${scopeName}? (Messages remain visible to other members.)`)) return;
         setThreadClearedBefore(activeChatThread, Date.now());
         markThreadRead(activeChatThread);
         renderPartyChatUI();
@@ -2211,6 +2403,7 @@ window.clearPartyChatThread = async function () {
 };
 
 window.selectPartyChatThread = function (threadId) {
+    chatGroupEditorState = null;
     activeChatThread = threadId || "party";
     markThreadRead(activeChatThread);
     renderPartyChatUI();
@@ -2238,10 +2431,17 @@ window.sendPartyChatMessage = async function () {
     if (!text) return;
 
     const isPartyThread = activeChatThread === "party";
+    const activeGroup = getGroupFromThreadId(activeChatThread);
     let recipientUid = null;
     let participants = ["party"];
 
-    if (!isPartyThread) {
+    if (activeGroup) {
+        const validMemberUids = (activeGroup.memberUids || []).filter(uid =>
+            uid === currentUser.uid || partyMembers.some(m => m.uid === uid)
+        );
+        if (!validMemberUids.includes(currentUser.uid)) validMemberUids.unshift(currentUser.uid);
+        participants = Array.from(new Set(validMemberUids));
+    } else if (!isPartyThread) {
         const targetMember = partyMembers.find(m => getDmThreadId(currentUser.uid, m.uid) === activeChatThread);
         if (!targetMember) {
             alert("That party member is no longer in the party.");
@@ -2312,15 +2512,40 @@ function renderPartyChatUI() {
     const threadsEl = document.getElementById("party-chat-threads");
     if (threadsEl) {
         let html = `
-            <button type="button" class="party-chat-thread-btn ${activeChatThread === "party" ? "active" : ""}" onclick="window.selectPartyChatThread('party')">
+            <button type="button" class="party-chat-thread-btn ${!chatGroupEditorState && activeChatThread === "party" ? "active" : ""}" onclick="window.selectPartyChatThread('party')">
                 <span class="party-chat-thread-meta">
                     <span class="party-chat-thread-name">Whole Party</span>
                     <span class="party-chat-thread-sub">${partyMembers.length} member${partyMembers.length === 1 ? "" : "s"}</span>
                 </span>
                 ${partyUnread > 0 ? `<span class="party-chat-unread-badge">${partyUnread}</span>` : ""}
             </button>
-            <div class="party-chat-threads-label">Members</div>
+            <div class="party-chat-threads-header">
+                <div class="party-chat-threads-label">Groups</div>
+                <button type="button" class="btn-sm" onclick="window.openPartyChatGroupEditor('create')" title="Create Group Chat" style="padding: 1px 6px; font-size: 0.68rem;">+ New</button>
+            </div>
         `;
+
+        if (partyChatGroups.length === 0) {
+            html += `<div style="padding: 4px 10px 6px 10px; font-size: 0.7rem; color: var(--text-muted); font-style: italic;">No groups yet.</div>`;
+        } else {
+            partyChatGroups.forEach(g => {
+                const grpThreadId = `grp_${g.id}`;
+                const unread = getUnreadCountForThread(grpThreadId);
+                totalUnread += unread;
+                const count = (g.memberUids || []).length;
+                html += `
+                    <button type="button" class="party-chat-thread-btn ${!chatGroupEditorState && activeChatThread === grpThreadId ? "active" : ""}" onclick="window.selectPartyChatThread('${grpThreadId}')">
+                        <span class="party-chat-thread-meta">
+                            <span class="party-chat-thread-name">${escapeHtml(g.name || "Group")}</span>
+                            <span class="party-chat-thread-sub">${count} member${count === 1 ? "" : "s"}</span>
+                        </span>
+                        ${unread > 0 ? `<span class="party-chat-unread-badge">${unread}</span>` : ""}
+                    </button>
+                `;
+            });
+        }
+
+        html += `<div class="party-chat-threads-label">Members</div>`;
 
         if (otherMembers.length === 0) {
             html += `<div style="padding: 6px 10px; font-size: 0.72rem; color: var(--text-muted); font-style: italic;">No other members yet.</div>`;
@@ -2332,7 +2557,7 @@ function renderPartyChatUI() {
                 const isLM = m.uid === party.loreMasterUid;
                 const subText = m.activeCharName || (isLM ? "Lore Master" : "Player");
                 html += `
-                    <button type="button" class="party-chat-thread-btn ${activeChatThread === dmId ? "active" : ""}" onclick="window.selectPartyChatThread('${dmId}')">
+                    <button type="button" class="party-chat-thread-btn ${!chatGroupEditorState && activeChatThread === dmId ? "active" : ""}" onclick="window.selectPartyChatThread('${dmId}')">
                         <span class="party-chat-thread-meta">
                             <span class="party-chat-thread-name">${escapeHtml(m.displayName || "Adventurer")}${isLM ? " (LM)" : ""}</span>
                             <span class="party-chat-thread-sub">${escapeHtml(subText)}</span>
@@ -2351,15 +2576,87 @@ function renderPartyChatUI() {
         totalBadgeEl.style.display = totalUnread > 0 ? "inline-block" : "none";
     }
 
-    // Update active conversation header + message feed
+    // Update active conversation header + group editor or message feed
     const subheaderTitleEl = document.getElementById("party-chat-subheader-title") || document.getElementById("party-chat-subheader");
+    const groupEditBtn = document.getElementById("party-chat-group-edit-btn");
+    const downloadBtn = document.getElementById("party-chat-download-btn");
+    const clearBtn = document.getElementById("party-chat-clear-btn");
+    const groupEditorEl = document.getElementById("party-chat-group-editor");
     const messagesEl = document.getElementById("party-chat-messages");
+    const composerEl = document.getElementById("party-chat-composer") || document.querySelector(".party-chat-composer");
     const inputEl = document.getElementById("party-chat-input");
+
+    const activeGroup = getGroupFromThreadId(activeChatThread);
+
+    if (chatGroupEditorState && groupEditorEl) {
+        if (subheaderTitleEl) {
+            subheaderTitleEl.textContent = chatGroupEditorState.mode === "edit" ? "Edit Group" : "Create Group Chat";
+        }
+        if (groupEditBtn) groupEditBtn.style.display = "none";
+        if (downloadBtn) downloadBtn.style.display = "none";
+        if (clearBtn) clearBtn.style.display = "none";
+        if (messagesEl) messagesEl.style.display = "none";
+        if (composerEl) composerEl.style.display = "none";
+        groupEditorEl.style.display = "flex";
+
+        const isEdit = chatGroupEditorState.mode === "edit";
+        const currentGrp = isEdit ? partyChatGroups.find(g => g.id === chatGroupEditorState.groupId) : null;
+        const isCreator = currentGrp?.createdByUid === currentUser.uid;
+
+        const memberChecksHtml = otherMembers.length === 0
+            ? `<div class="hint" style="padding: 6px;">No other party members available to add.</div>`
+            : otherMembers.map(m => {
+                const checked = chatGroupEditorState.selectedUids.has(m.uid);
+                const isLM = m.uid === party.loreMasterUid;
+                return `
+                    <label class="quality-check-item" style="padding: 3px 2px;">
+                        <input type="checkbox" ${checked ? "checked" : ""} onchange="window.togglePartyChatGroupMember('${m.uid}', this.checked)">
+                        <span>${escapeHtml(m.displayName || "Adventurer")}${isLM ? " (LM)" : ""}</span>
+                    </label>
+                `;
+            }).join("");
+
+        groupEditorEl.innerHTML = `
+            <div class="builder-group" style="margin-bottom: 0;">
+                <label>Group Name</label>
+                <input type="text" id="party-chat-group-name-input" value="${escapeHtml(chatGroupEditorState.name || "")}" placeholder="Optional (auto-named from members if blank)">
+            </div>
+            <div class="builder-group" style="margin-bottom: 0;">
+                <label>Select Party Members (You are included automatically)</label>
+                <div class="qualities-checklist" style="grid-template-columns: 1fr; max-height: 180px;">
+                    ${memberChecksHtml}
+                </div>
+            </div>
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 4px;">
+                <div style="display: flex; gap: 6px;">
+                    ${isEdit ? `<button type="button" class="btn-sm btn-danger" onclick="window.leavePartyChatGroup('${chatGroupEditorState.groupId}')">Leave Group</button>` : ""}
+                    ${isEdit && isCreator ? `<button type="button" class="btn-sm btn-danger" onclick="window.deletePartyChatGroup('${chatGroupEditorState.groupId}')">Delete</button>` : ""}
+                </div>
+                <div style="display: flex; gap: 6px;">
+                    <button type="button" class="btn-sm" onclick="window.closePartyChatGroupEditor()">Cancel</button>
+                    <button type="button" class="btn-sm btn-primary" onclick="window.savePartyChatGroup()">${isEdit ? "Save Group" : "Create Group"}</button>
+                </div>
+            </div>
+        `;
+        return;
+    }
+
+    if (groupEditorEl) groupEditorEl.style.display = "none";
+    if (messagesEl) messagesEl.style.display = "flex";
+    if (composerEl) composerEl.style.display = "flex";
+    if (downloadBtn) downloadBtn.style.display = "inline-block";
+    if (clearBtn) clearBtn.style.display = "inline-block";
+    if (groupEditBtn) groupEditBtn.style.display = activeGroup ? "inline-block" : "none";
 
     if (subheaderTitleEl) {
         if (activeChatThread === "party") {
             subheaderTitleEl.textContent = "Whole Party";
             if (inputEl) inputEl.placeholder = "Message whole party... (Enter to send)";
+        } else if (activeGroup) {
+            const memberNames = (activeGroup.memberUids || [])
+                .map(uid => uid === currentUser.uid ? "You" : (partyMembers.find(m => m.uid === uid)?.displayName || "Member"));
+            subheaderTitleEl.textContent = `${activeGroup.name || "Group"} (${memberNames.join(", ")})`;
+            if (inputEl) inputEl.placeholder = `Message ${activeGroup.name || "group"}... (Enter to send)`;
         } else {
             const target = otherMembers.find(m => getDmThreadId(currentUser.uid, m.uid) === activeChatThread);
             const targetName = target ? (target.displayName || "Member") : "Member";
