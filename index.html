@@ -23682,7 +23682,17 @@ document.addEventListener("DOMContentLoaded", () => {
     font-weight: 700;
     margin-right: 4px;
 }
-.tcs-desc { display: block; margin-top: 4px; white-space: pre-line; }
+.tcs-desc {
+    display: block;
+    margin-top: 4px;
+    padding-left: 8px;
+    border-left: 2px solid #7d3c1b;
+    font-style: italic;
+    white-space: pre-line;
+}
+.tcs-desc:not(:last-child) {
+    margin-bottom: 8px;
+}
 .tcs-extra {
     display: block;
     margin-top: 4px;
