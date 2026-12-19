@@ -28016,8 +28016,13 @@ window.openLocusBuilder = function(slotId) {
     const builder = document.getElementById(`builder-locus-${slotId}`);
     if (!builder) return;
 
-    // Close any other open builder panels
+    const isAlreadyOpen = window.getComputedStyle(builder).display !== "none";
+
+    // Close any open builder panels (including this one if it was open)
     document.querySelectorAll(".locus-builder").forEach(el => el.style.display = "none");
+
+    // Toggle closed if the button was clicked while this menu was already open
+    if (isAlreadyOpen) return;
 
     const data = characterChoicesState.wornLoci[slotId];
     const metadata = Object.values(wornLociMetadata).flat().find(s => s.id === slotId);
@@ -28082,16 +28087,6 @@ window.openLocusBuilder = function(slotId) {
 
     window.renderLocusCastingDetails(slotId, data.castingDetails || {});
     builder.style.display = "block";
-};
-
-// Toggle 3rd Dropdown on checkbox shift
-window.toggleLocusDraconicDropdown = function(slotId) {
-    const isChecked = document.getElementById(`locus-input-draconic-${slotId}`).checked;
-    const wrapper = document.getElementById(`locus-select-enchant3-wrapper-${slotId}`);
-    if (wrapper) {
-        wrapper.style.display = isChecked ? "flex" : "none";
-    }
-    window.renderLocusCastingDetails(slotId);
 };
 
 // Save Locus Configuration
