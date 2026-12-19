@@ -23663,7 +23663,7 @@ document.addEventListener("DOMContentLoaded", () => {
     font-size: 14px;
     text-transform: uppercase;
     letter-spacing: 0.5px;
-    border-bottom: 1px dashed #7d3c1b;
+    border-bottom: 1px solid #7d3c1b;
     padding-bottom: 4px;
     margin-bottom: 6px;
     padding-right: 16px;
@@ -23685,14 +23685,7 @@ document.addEventListener("DOMContentLoaded", () => {
 .tcs-desc { display: block; margin-top: 4px; white-space: pre-line; }
 .tcs-extra {
     display: block;
-    margin-top: 6px;
-    padding-top: 6px;
-    border-top: 1px dashed rgba(125, 60, 27, 0.55);
-}
-.tcs-extra.tcs-extra-plain {
     margin-top: 4px;
-    padding-top: 0;
-    border-top: none !important;
 }
 .tcs-extra strong {
     color: #decdaf;
@@ -23729,13 +23722,8 @@ document.addEventListener("DOMContentLoaded", () => {
     text-transform: uppercase;
     letter-spacing: 0.75px;
     margin-bottom: 6px;
-    border-bottom: 1px dotted rgba(222, 205, 175, 0.25);
+    border-bottom: 1px solid rgba(222, 205, 175, 0.25);
     padding-bottom: 3px;
-}
-.tcs-member-title + .tcs-extra {
-    border-top: none;
-    padding-top: 0;
-    margin-top: 4px;
 }
 .tcs-bullet {
     color: #decdaf;
@@ -24197,13 +24185,12 @@ function formatTextContent(text) {
         }
         
         if (Array.isArray(entry.extras)) {
-            const extraCls = entry.description ? "tcs-extra" : "tcs-extra tcs-extra-plain";
             for (const ex of entry.extras) {
                 if (!ex || !ex.text) continue;
                 if (ex.label) {
-                    parts.push(`<span class="${extraCls}"><strong>${escapeHtml(ex.label)}:</strong>${formatTextContent(ex.text)}</span>`);
+                    parts.push(`<span class="tcs-extra"><strong>${escapeHtml(ex.label)}:</strong>${formatTextContent(ex.text)}</span>`);
                 } else {
-                    parts.push(`<span class="${extraCls}">${formatTextContent(ex.text)}</span>`);
+                    parts.push(`<span class="tcs-extra">${formatTextContent(ex.text)}</span>`);
                 }
             }
         }
@@ -24223,13 +24210,12 @@ function formatTextContent(text) {
         }
         
        if (Array.isArray(entry.extras)) {
-            const extraCls = entry.summary ? "tcs-extra" : "tcs-extra tcs-extra-plain";
             for (const ex of entry.extras) {
                 if (!ex || !ex.text) continue;
                 if (ex.label) {
-                    parts.push(`<span class="${extraCls}"><strong>${escapeHtml(ex.label)}:</strong>${formatTextContent(ex.text)}</span>`);
+                    parts.push(`<span class="tcs-extra"><strong>${escapeHtml(ex.label)}:</strong>${formatTextContent(ex.text)}</span>`);
                 } else {
-                    parts.push(`<span class="${extraCls}">${formatTextContent(ex.text)}</span>`);
+                    parts.push(`<span class="tcs-extra">${formatTextContent(ex.text)}</span>`);
                 }
             }
         }
