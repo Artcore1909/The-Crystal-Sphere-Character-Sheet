@@ -24007,13 +24007,14 @@ document.addEventListener("DOMContentLoaded", () => {
         // 2. Check Item Registry
         if (typeof itemRegistry !== "undefined" && itemRegistry[key]) {
             const item = itemRegistry[key];
+            const inBazaar = !!(anchor && anchor.closest("#tab-bazaar"));
 
             if (Array.isArray(item.includes)) {
                 const extras = [];
-                if (item.rarity !== undefined && item.rarity !== null && item.rarity !== "") {
+                if (!inBazaar && item.rarity !== undefined && item.rarity !== null && item.rarity !== "") {
                     extras.push({ label: "Rarity", text: String(item.rarity) });
                 }
-                if (item.cost !== undefined) {
+                if (!inBazaar && item.cost !== undefined) {
                     extras.push({ label: "Cost", text: typeof item.cost === 'string' ? item.cost : `£${item.cost}` });
                 }
                 const isShield = item.modTags && item.modTags.includes("shield");
@@ -24055,10 +24056,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
             const extras = [];
             
-            if (item.rarity !== undefined && item.rarity !== null && item.rarity !== "") {
+            if (!inBazaar && item.rarity !== undefined && item.rarity !== null && item.rarity !== "") {
                 extras.push({ label: "Rarity", text: String(item.rarity) });
             }
-            if (item.cost !== undefined) {
+            if (!inBazaar && item.cost !== undefined) {
                 extras.push({ label: "Cost", text: typeof item.cost === 'string' ? item.cost : `£${item.cost}` });
             }
 
@@ -24146,13 +24147,14 @@ document.addEventListener("DOMContentLoaded", () => {
         const enchantKey = key.startsWith("enchant_") ? key.replace("enchant_", "") : key;
         if (typeof enchantmentRegistry !== "undefined" && enchantmentRegistry[enchantKey]) {
             const enchant = enchantmentRegistry[enchantKey];
-            
-            const extras = [
-                { label: "Rarity", text: enchant.rarity ? `${enchant.rarity}` : "Virtue" }
-            ];
+            const inBazaar = !!(anchor && anchor.closest("#tab-bazaar"));
+            const extras = [];
 
-            if (enchant.cost) {
-                extras.push({ label: "Cost", text: `£${enchant.cost}` });
+            if (!inBazaar) {
+                extras.push({ label: "Rarity", text: enchant.rarity ? `${enchant.rarity}` : "Virtue" });
+                if (enchant.cost) {
+                    extras.push({ label: "Cost", text: `£${enchant.cost}` });
+                }
             }
             const modSummary = formatModsList(enchant.mods);
             if (modSummary) extras.push({ label: "Automated Bonuses", text: modSummary });
@@ -24167,14 +24169,8 @@ document.addEventListener("DOMContentLoaded", () => {
         // 4. Dynamic Fallback: Check Maker Registry
         if (typeof makerRegistry !== "undefined" && makerRegistry[key]) {
             const maker = makerRegistry[key];
-            
-            const extras = [
-                { label: "Type", text: `Specific Maker Design` },
-            ];
+            const extras = [];
 
-            if (maker.rarity) extras.push({ label: "Rarity", text: String(maker.rarity) });
-            if (maker.costMultiplier) extras.push({ label: "Cost Multiplier", text: `${maker.costMultiplier}x` });
-            
             if (maker.penalty) extras.push({ label: "Penalty", text: maker.penalty });
             if (maker.bonus) extras.push({ label: "Bonus", text: maker.bonus });
             const modSummary = formatModsList(maker.mods);
@@ -24192,19 +24188,18 @@ document.addEventListener("DOMContentLoaded", () => {
         // 5. Dynamic Fallback: Check Material Registry
         if (typeof materialRegistry !== "undefined" && materialRegistry[key]) {
             const mat = materialRegistry[key];
-            
-            const extras = [
-                { label: "Type", text: `Special Material` },
-            ];
+            const extras = [];
 
-            if (mat.rarity) extras.push({ label: "Rarity", text: String(mat.rarity) });
-            if (mat.costMultiplier) extras.push({ label: "Cost Multiplier", text: `${mat.costMultiplier}x` });
-            
             if (mat.bonus) extras.push({ label: "Bonus", text: mat.bonus });
             if (mat.penalty) extras.push({ label: "Penalty", text: mat.penalty });
-            
+
             if (Array.isArray(mat.specialQualities) && mat.specialQualities.length > 0) {
-                extras.push({ label: "Special Qualities", text: mat.specialQualities.join(", ") });
+                const resolvedQualities = mat.specialQualities.map(qKey =>
+                    (typeof specialQualitiesRegistry !== "undefined" && specialQualitiesRegistry[qKey])
+                        ? specialQualitiesRegistry[qKey].name
+                        : qKey.replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase())
+                );
+                extras.push({ label: "Special Qualities", text: resolvedQualities.join(", ") });
             }
             const modSummary = formatModsList(mat.mods);
             if (modSummary) extras.push({ label: "Automated Bonuses", text: modSummary });
@@ -24219,13 +24214,8 @@ document.addEventListener("DOMContentLoaded", () => {
         // 6. Dynamic Fallback: Check Quality Registry
         if (typeof qualityRegistry !== "undefined" && qualityRegistry[key]) {
             const qual = qualityRegistry[key];
-            
-            const extras = [
-                { label: "Type", text: "Item Quality" }
-            ];
+            const extras = [];
 
-            if (qual.rarity !== undefined) extras.push({ label: "Rarity", text: String(qual.rarity) });
-            if (qual.costMultiplier !== undefined) extras.push({ label: "Cost Multiplier", text: `${qual.costMultiplier}x` });
             if (qual.bonus) extras.push({ label: "Bonus", text: qual.bonus });
             if (qual.penalty) extras.push({ label: "Penalty", text: qual.penalty });
             const modSummary = formatModsList(qual.mods);
