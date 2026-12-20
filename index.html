@@ -23876,7 +23876,7 @@ document.addEventListener("DOMContentLoaded", () => {
         // 0.5 Check Centralized Special Qualities Registry
         if (typeof specialQualitiesRegistry !== "undefined" && specialQualitiesRegistry[key]) {
             const sq = specialQualitiesRegistry[key];
-            const extras = [{ label: "Type", text: "Special Quality" }];
+            const extras = [];
             const modSummary = formatModsList(sq.mods);
             if (modSummary) extras.push({ label: "Automated Bonuses", text: modSummary });
             return {
