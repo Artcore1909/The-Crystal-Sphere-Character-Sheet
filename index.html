@@ -11501,7 +11501,7 @@ Object.entries(compendiumMountConfigs).forEach(([name, cfg]) => {
         "arcane_force_immunity": { name: "Arcane Force Immunity", description: "The wearer is immune to Arcane Force.", allowedTags: ["armor", "shield"] },
         "magic_immunity": { name: "Magic Immunity", description: "The wearer is immune to magic.", allowedTags: ["armor", "shield"] },
         "inflamable": { name: "Inflamable", description: "After suffering critical Fire damage, pass a TN 1 Hap Save or the item takes damage.", allowedTags: ["armor", "shield"] },
-        "vulnerability": { name: "Resistance", description: "The wearer suffers only ½ damage from a particular damage type.", allowedTags: [] },
+        "vulnerability": { name: "Resistance", description: "The wearer suffers double damage from a particular damage type.", allowedTags: [] },
         "lightning_vulnerability": { name: "Lightning Vulnerability", description: "The wearer suffers double damage from Lightning attacks.", allowedTags: ["armor", "shield"] }
     };
 
@@ -32612,7 +32612,7 @@ function getAllCompendiumCreatures() {
 const encounterChartsRegistry = {
     "Aizenfestung": {
         minor: [],
-        moderate: [].
+        moderate: [],
         major: []
     },
     "Bahr an-Jann & its riparian forest": {
@@ -32772,7 +32772,7 @@ const encounterChartsRegistry = {
     },
     "Lost Kingdom": {
         minor: [],
-        moderate: [].
+        moderate: [],
         major: []
     },
     "Medina": {
@@ -32822,7 +32822,7 @@ const encounterChartsRegistry = {
     },
     "Thallokarros": {
         minor: [],
-        moderate: [].
+        moderate: [],
         major: []
     },
     "Valley of the Jann": {
@@ -33001,7 +33001,7 @@ const skillEncounterChartsRegistry = {
     },
     "Lost Kingdom": {
         minor: [],
-        moderate: [].
+        moderate: [],
         major: []
     },
     "Medina": {
@@ -33049,7 +33049,7 @@ const skillEncounterChartsRegistry = {
         moderate: ["Stranded Lifeboat/Fishing Boat", "Doldrum", "Floatsam [Moderate Value]", "Inclement Weather [Moderate]", "Low Crew Morale", "Missing Food", "Rough Waters [TN 5; Sea Sickness]", "Ship Maintenance [TN 5]", "Spoiled Rations"],
         major: ["Conspiracy to Mutiny", "Corpse [Anthropoid]", "Floatsam [High Value]", "Hull Breach", "Inclement Weather [Heavy]", "Plague", "Rough Waters [TN 7; Sea Sickness]", "Ship Maintenance [TN 7]", "Sunken or Capsized Ship/Boat", "Whirlpool"]
     },
-    "Thallokaarros": {
+    "Thallokarros": {
         minor: ["Clipped Coins", "Conartist/Scam [Low Skill]", "Conspiracy Theorist", "Criminal Stooge [No Bounty]", "Great/Lousy Deal [TN 3]", "Guild Enforcers [Standing Vigil]", "Honest/Lying Beggar [TN 3]", "Inclement Weather [Light]", "Job Opportunity [Low Skill/Pay]", "Local in Need", "Lost Coinage [Low Value]", "Mercenaries Contract [Low Pay]", "Pickpocket/Mugger [Low Threat]", "Random Drunk", "Routine Checkpoint"],
         moderate: ["Lost Money [Moderate Value]", "Conartist/Scam [Moderate Skill]", "Defective Goods", "Escaped Mount/Pet", "Evidence of Conspiracy", "Foreigner in Need", "Great/Lousy Deal [TN 5]", "Guild Enforcers [Investigation]", "Honest/Lying Beggar [TN 5]", "Inclement Weather [Moderate]", "Inquisitive City Watchman", "Job Opportunity [Moderate Skill/Pay]", "Mercenaries Contract [Moderate Pay]", "Pickpocket/Mugger [Moderate Threat]", "Protest", "Speech of Some Import", "Temple Inquisition", "Wanted Criminal [General Bounty]"],
         major: ["Conartist/Scam [High Skill]", "Corpse [Anthropoid]", "Counterfeit Coin/Forged Goods", "Drug/Trafficking Den", "Fire", "Gentry in Need", "Great/Lousy Deal [TN 7]", "Guild Enforcers [Effecting Raid]", "Holiday/Festivities", "Honest/Lying Beggar [TN 7]", "Inclement Weather [Heavy]", "Job Opportunity [High Skill/Pay]", "Mercenaries Contract [High Pay]", "Pickpocket/Mugger [High Threat]", "Plot to Expose/Perpetrate Conspiracy", "Riot", "Smuggling Drop Location", "Spiked Food/Drink", "Wanted Criminal [Named Bounty]", "You have become the subject of an investigation"]
