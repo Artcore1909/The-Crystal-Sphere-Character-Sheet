@@ -11502,7 +11502,28 @@ Object.entries(compendiumMountConfigs).forEach(([name, cfg]) => {
         "magic_immunity": { name: "Magic Immunity", description: "The wearer is immune to magic.", allowedTags: ["armor", "shield"] },
         "inflamable": { name: "Inflamable", description: "After suffering critical Fire damage, pass a TN 1 Hap Save or the item takes damage.", allowedTags: ["armor", "shield"] },
         "vulnerability": { name: "Resistance", description: "The wearer suffers double damage from a particular damage type.", allowedTags: [] },
-        "lightning_vulnerability": { name: "Lightning Vulnerability", description: "The wearer suffers double damage from Lightning attacks.", allowedTags: ["armor", "shield"] }
+        "lightning_vulnerability": { name: "Lightning Vulnerability", description: "The wearer suffers double damage from Lightning attacks.", allowedTags: ["armor", "shield"] },
+        "slash_aversion": { name: "Slash Aversion", description: "DR cannot be applied to mitigate Slash damage.", allowedTags: ["armor"] },
+        "thrust_aversion": { name: "Thrust Aversion", description: "DR cannot be applied to mitigate Thrust damage.", allowedTags: ["armor"] },
+        "bash_aversion": { name: "Bash Aversion", description: "DR cannot be applied to mitigate Bash damage.", allowedTags: ["armor"] },
+        "crush_aversion": { name: "Crush Aversion", description: "DR cannot be applied to mitigate Crush damage.", allowedTags: ["armor"] },
+        "fire_aversion": { name: "Fire Aversion", description: "DR cannot be applied to mitigate Fire damage.", allowedTags: ["armor"] },
+        "frost_aversion": { name: "Frost Aversion", description: "DR cannot be applied to mitigate Frost damage.", allowedTags: ["armor"] },
+        "holy_aversion": { name: "Holy Aversion", description: "DR cannot be applied to mitigate Holy damage.", allowedTags: ["armor"] },
+        "lightning_aversion": { name: "Lightning Aversion", description: "DR cannot be applied to mitigate Lightning damage.", allowedTags: ["armor"] },
+        "silve_aversion": { name: "Silver Aversion", description: "DR cannot be applied to mitigate Silver or Argent-Steel damage.", allowedTags: ["armor"] },
+        "mythral_aversion": { name: "Mythral Aversion", description: "DR cannot be applied to mitigate Mythral damage.", allowedTags: ["armor"] },
+        "cold_iron_aversion": { name: "Cold-Iron Aversion", description: "DR cannot be applied to mitigate Cold Iron damage.", allowedTags: ["armor"] },
+        "orichalcum_aversion": { name: "Orichalcum Aversion", description: "DR cannot be applied to mitigate Orichalcum damage.", allowedTags: ["armor"] },
+        "stars_glass_aversion": { name: "Star-Glass Aversion", description: "DR cannot be applied to mitigate Star-Glass damage.", allowedTags: ["armor"] },
+        "obsidian_aversion": { name: "Obsidian Aversion", description: "DR cannot be applied to mitigate Obsidian damage.", allowedTags: ["armor"] },
+        "ironwood_aversion": { name: "Ironwood Aversion", description: "DR cannot be applied to mitigate Ironwood damage.", allowedTags: ["armor"] },
+        "electrum_aversion": { name: "Electrum Aversion", description: "DR cannot be applied to mitigate Electrum damage.", allowedTags: ["armor"] },
+        "thunder_aversion": { name: "Thunder Aversion", description: "DR cannot be applied to mitigate Thunder damage.", allowedTags: ["armor"] },
+        "light_aversion": { name: "Light Aversion", description: "DR cannot be applied to mitigate Light damage.", allowedTags: ["armor"] },
+        "battle_magic_aversion": { name: "Battle Magic Aversion", description: "DR cannot be applied to mitigate Battle Magic damage.", allowedTags: ["armor"] },
+        "arcane_force_aversion": { name: "Arcane Force Aversion", description: "DR cannot be applied to mitigate Arcane Force damage.", allowedTags: ["armor"] },
+        "magic_aversion": { name: "Magic Aversion", description: "DR cannot be applied to mitigate Magic damage.", allowedTags: ["armor"] }
     };
 
 const makerRegistry = {
@@ -35632,6 +35653,7 @@ window.togglePetBuilder = function(index) {
 
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px;">
             <div class="builder-group"><label>Vulnerabilities (comma sep.)</label><input type="text" id="pet-setup-vulnerabilities-${index}" value="${escapeHtml((pet.vulnerabilities || []).join(', '))}" style="padding:4px; font-size:0.8rem;"></div>
+            <div class="builder-group"><label>Aversions (comma sep.)</label><input type="text" id="pet-setup-aversions-${index}" value="${escapeHtml((pet.aversions || []).join(', '))}" style="padding:4px; font-size:0.8rem;"></div>
             <div class="builder-group"><label>Special Abilities (comma sep.)</label><input type="text" id="pet-setup-abilities-${index}" value="${escapeHtml((pet.abilities || []).join(', '))}" style="padding:4px; font-size:0.8rem;"></div>
         </div>
 
