@@ -7446,7 +7446,7 @@ body.auth-locked #party-chat-dock {
                 <br>
                 <strong>Cast Skills (Spells):</strong>
                 <ul>
-                    <li>All spells except those belonging to the Temple or Innate Sorcery skill trees require Intellect to learn, and all spells require Mana to cast. Intellect requirements to learn spells scale progressively based on their position in the skill tree (first slot requires 1, second requires 2, eighth requires 8).</li>
+                    <li>All spells except those belonging to the Temple or Innate Sorcery skill trees require Intellect to learn, and all spells require Mana to cast. Intellect requirements to learn spells scale progressively based on their position in the skill tree (first slot requires one, second requires two, eighth requires eight).</li>
                     <li>Unless specified, all spells have a maximum range equal to 6 times the caster's Verve in Hexes.</li>
                 </ul>
                 <br>
@@ -9418,7 +9418,36 @@ const itemRegistry = {
     },
 
     // ── ARMOR ────────────────────────────────────────────────────────────
-
+    "tengjia": {
+        name: "Téngjiǎ",
+        modTags: ["armor", "wood_armor"],
+        avoidanceBonus: 7,
+        critCount: 2,
+        cost: 144,
+        donTime: "1 Pulse",
+        specialQualities: ["heavy_2", "flexible", "bash_resistance", "slash_resistance", "thrust_aversion", "inflamable"],
+        description: ""
+    },
+    "liangdangkai": {
+        name: "Liǎngdāngkǎi",
+        modTags: ["armor", "metal_armor"],
+        avoidanceBonus: 9,
+        critCount: 2,
+        cost: 1080,
+        donTime: "1 Pulse",
+        specialQualities: ["heavy_4", "slash_resistance", "thrust_resistance", "bash_aversion"],
+        description: ""
+    },
+    "mingguangkai": {
+        name: "Míngguāngkǎi",
+        modTags: ["armor", "metal_armor", "fitted"],
+        avoidanceBonus: 12,
+        critCount: 3,
+        cost: 4320,
+        donTime: "2 Pulses",
+        specialQualities: ["heavy_5", "fitted", "bash_resistance", "slash_resistance", "thrust_resistance", "bash_aversion"],
+        description: ""
+    },
     "zhǐjiǎ": {
         name: "Zhǐjiǎ",
         modTags: ["armor", "wood_armor", "cloth_armor"],
@@ -9426,7 +9455,7 @@ const itemRegistry = {
         critCount: 2,
         cost: 72,
         donTime: "1 Pulse",
-        specialQualities: ["heavy_2", "flexible", "bash_resistance", "slash_resistance", "inflamable"],
+        specialQualities: ["heavy_2", "flexible", "bash_resistance", "slash_resistance", "thrust_aversion", "inflamable"],
         description: ""
     },
     "shanwenjia": {
@@ -9436,7 +9465,7 @@ const itemRegistry = {
         critCount: 2,
         cost: 2160,
         donTime: "2 Pulses",
-        specialQualities: ["heavy_5", "tailor_fit", "slash_resistance", "thrust_resistance"],
+        specialQualities: ["heavy_5", "tailor_fit", "slash_resistance", "thrust_resistance", "bash_aversion"],
         description: ""
     },
     "dingjia": {
@@ -9446,7 +9475,7 @@ const itemRegistry = {
         critCount: 3,
         cost: 2880,
         donTime: "2 Pulses",
-        specialQualities: ["heavy_5", "tailor_fit", "slash_resistance", "thrust_resistance"],
+        specialQualities: ["heavy_5", "flexible", "tailor_fit", "slash_resistance", "thrust_resistance"],
         description: ""
     },
     "quantiejia": {
@@ -9456,7 +9485,7 @@ const itemRegistry = {
         critCount: 4,
         cost: 5760,
         donTime: "3 Pulses",
-        specialQualities: ["heavy_6", "tailor_fit", "bash_resistance", "slash_resistance", "thrust_resistance"],
+        specialQualities: ["heavy_6", "tailor_fit", "bash_resistance", "slash_resistance", "thrust_resistance", "bash_aversion"],
         description: ""
     },
     "gambeson": {
@@ -9466,17 +9495,37 @@ const itemRegistry = {
         critCount: 2,
         cost: 144,
         donTime: "1 Pulse",
-        specialQualities: ["heavy_3", "flexible", "bash_resistance"],
+        specialQualities: ["heavy_3", "flexible", "bash_resistance", "thrust_aversion", "inflamable"],
         description: ""
     },
-    "cuir_bouilli": {
+    "boiled_leather": {
         name: "Boiled Leather",
         modTags: ["armor", "hide_armor"],
         avoidanceBonus: 8,
         critCount: 2,
         cost: 216,
         donTime: "1 Pulse",
-        specialQualities: ["heavy_3", "tailor_fit", "slash_resistance"],
+        specialQualities: ["heavy_3", "tailor_fit", "slash_resistance", "thrust_aversion"],
+        description: ""
+    },
+    "brigandine": {
+        name: "Brigandine",
+        modTags: ["armor", "metal_armor", "cloth_armor", "hide_armor"],
+        avoidanceBonus: 11,
+        critCount: 3,
+        cost: 2880,
+        donTime: "2 Pulses",
+        specialQualities: ["heavy_5", "flexible", "tailor_fit", "slash_resistance", "thrust_resistance"],
+        description: ""
+    },
+    "coat_of_plates": {
+        name: "Coat of Plates",
+        modTags: ["armor", "metal_armor", "hide_armor"],
+        avoidanceBonus: 11,
+        critCount: 3,
+        cost: 2160,
+        donTime: "2 Pulses",
+        specialQualities: ["heavy_5", "bash_resistance", "slash_resistance"],
         description: ""
     },
     "mail_hauberk": {
@@ -9486,7 +9535,7 @@ const itemRegistry = {
         critCount: 3,
         cost: 1440,
         donTime: "2 Pulses",
-        specialQualities: ["heavy_5", "flexible", "slash_resistance"],
+        specialQualities: ["heavy_5", "flexible", "slash_resistance", "bash_aversion", "thrust_aversion"],
         description: ""
     },
     "gothic_plate": {
@@ -9496,7 +9545,17 @@ const itemRegistry = {
         critCount: 4,
         cost: 5760,
         donTime: "3 Pulses",
-        specialQualities: ["heavy_6", "tailor_fit", "slash_resistance", "thrust_resistance"],
+        specialQualities: ["heavy_6", "tailor_fit", "bash_resistance", "slash_resistance", "thrust_resistance", "bash_aversion"],
+        description: ""
+    },
+    "jack_of_plates": {
+        name: "Jack of Plates",
+        modTags: ["armor", "cloth_armor", "metal_armor"],
+        avoidanceBonus: 9,
+        critCount: 2,
+        cost: 720,
+        donTime: "1 Pulse",
+        specialQualities: ["heavy_4", "flexible", "bash_resistance", "slash_resistance"],
         description: ""
     },
     "maximilian_plate": {
@@ -9506,7 +9565,7 @@ const itemRegistry = {
         critCount: 4,
         cost: 8640,
         donTime: "3 Pulses with assistance",
-        specialQualities: ["heavy_7", "tailor_fit", "bash_resistance", "slash_resistance", "thrust_resistance"],
+        specialQualities: ["heavy_7", "tailor_fit", "bash_resistance", "slash_resistance", "thrust_resistance", "bash_aversion"],
         description: ""
     },
     "linothorax": {
@@ -9516,7 +9575,7 @@ const itemRegistry = {
         critCount: 2,
         cost: 216,
         donTime: "1 Pulse",
-        specialQualities: ["heavy_3", "flexible", "slash_resistance", "thrust_resistance"],
+        specialQualities: ["heavy_3", "flexible", "slash_resistance", "thrust_resistance", "inflamable"],
         description: ""
     },
     "lorica_hamata": {
@@ -9526,7 +9585,7 @@ const itemRegistry = {
         critCount: 3,
         cost: 720,
         donTime: "2 Pulses",
-        specialQualities: ["heavy_4", "flexible", "slash_resistance"],
+        specialQualities: ["heavy_4", "flexible", "slash_resistance", "bash_aversion", "thrust_aversion"],
         description: ""
     },
     "lorica_squamata": {
@@ -9536,7 +9595,7 @@ const itemRegistry = {
         critCount: 2,
         cost: 1080,
         donTime: "2 Pulses",
-        specialQualities: ["heavy_5", "tailor_fit", "slash_resistance", "thrust_resistance"],
+        specialQualities: ["heavy_5", "tailor_fit", "slash_resistance", "thrust_resistance", "bash_aversion"],
         description: ""
     },
     "lorica_segmentata": {
@@ -9546,7 +9605,7 @@ const itemRegistry = {
         critCount: 3,
         cost: 1800,
         donTime: "1 Pulse",
-        specialQualities: ["heavy_6", "slash_resistance", "thrust_resistance"],
+        specialQualities: ["heavy_6", "bash_resistance", "slash_resistance", "thrust_resistance", "bash_aversion"],
         description: ""
     },
     "lorica_musculata": {
@@ -9556,7 +9615,27 @@ const itemRegistry = {
         critCount: 4,
         cost: 6480,
         donTime: "3 Pulses",
-        specialQualities: ["heavy_6", "tailor_fit", "bash_resistance", "slash_resistance", "thrust_resistance"],
+        specialQualities: ["heavy_6", "tailor_fit", "bash_resistance", "slash_resistance", "thrust_resistance", "bash_aversion"],
+        description: ""
+    },
+    "ring_reinforced_linothorax": {
+        name: "Ring-Reinforced Linothorax",
+        modTags: ["armor", "cloth_armor", "metal_armor"],
+        avoidanceBonus: 7,
+        critCount: 2,
+        cost: 432,
+        donTime: "1 Pulse",
+        specialQualities: ["heavy_3", "flexible", "slash_resistance", "thrust_resistance"],
+        description: ""
+    },
+    "subarmalis": {
+        name: "Subarmalis",
+        modTags: ["armor", "cloth_armor"],
+        avoidanceBonus: 5,
+        critCount: 2,
+        cost: 72,
+        donTime: "1 Pulse",
+        specialQualities: ["heavy_2", "flexible", "bash_resistance", "thrust_aversion", "inflamable"],
         description: ""
     },
     "kikko": {
@@ -9566,7 +9645,7 @@ const itemRegistry = {
         critCount: 2,
         cost: 144,
         donTime: "1 Pulse",
-        specialQualities: ["heavy_2", "flexible", "slash_resistance"],
+        specialQualities: ["heavy_2", "flexible", "slash_resistance", "thrust_aversion"],
         description: ""
     },
     "haraate": {
@@ -9576,7 +9655,7 @@ const itemRegistry = {
         critCount: 2,
         cost: 288,
         donTime: "1 Pulse",
-        specialQualities: ["heavy_3", "flexible", "slash_resistance"],
+        specialQualities: ["heavy_3", "flexible", "slash_resistance", "thrust_aversion"],
         description: ""
     },
     "tatami_do": {
@@ -9586,7 +9665,7 @@ const itemRegistry = {
         critCount: 2,
         cost: 360,
         donTime: "1 Pulse",
-        specialQualities: ["heavy_4", "flexible", "slash_resistance", "inflamable"],
+        specialQualities: ["heavy_4", "flexible", "slash_resistance", "bash_aversion", "inflamable"],
         description: ""
     },
     "lacquered_lamellar": {
@@ -9596,7 +9675,7 @@ const itemRegistry = {
         critCount: 3,
         cost: 1800,
         donTime: "2 Pulses",
-        specialQualities: ["heavy_5", "tailor_fit", "slash_resistance", "thrust_resistance"],
+        specialQualities: ["heavy_5", "tailor_fit", "slash_resistance", "thrust_resistance", "bash_aversion"],
         description: ""
     },
     "do_maru": {
@@ -9606,7 +9685,7 @@ const itemRegistry = {
         critCount: 3,
         cost: 3600,
         donTime: "2 Pulses",
-        specialQualities: ["heavy_5", "tailor_fit", "slash_resistance", "thrust_resistance"],
+        specialQualities: ["heavy_5", "tailor_fit", "bash_resistance", "slash_resistance", "thrust_resistance", "bash_aversion"],
         description: ""
     },
     "tosei_gusoku": {
@@ -9616,7 +9695,7 @@ const itemRegistry = {
         critCount: 4,
         cost: 7200,
         donTime: "3 Pulses",
-        specialQualities: ["heavy_6", "tailor_fit", "bash_resistance", "slash_resistance", "thrust_resistance"],
+        specialQualities: ["heavy_6", "tailor_fit", "bash_resistance", "slash_resistance", "thrust_resistance", "bash_aversion"],
         description: ""
     },
 
@@ -11386,7 +11465,7 @@ Object.entries(compendiumMountConfigs).forEach(([name, cfg]) => {
         "heavy_12": { name: "Heavy XII", description: "Requires at least Strength 12 to be used/worn without disadvantage.", allowedTags: ["any"] },
         "cavalry_blade": {name: "Cavalry Blade", description: "When used from beastback in a charge, add +1cc.", allowedTags: ["weapon"] },
         "flexible": { name: "Flexible", description: "This armor inflicts no penalty to Balance, Climb, or Jump Checks.", allowedTags: ["armor"] },
-        "tailor_fit": { name: "Tailor-fit", description: "This suit can only be worn by the combatant for whom it was designed without inflicting disadvantage to all combat and Athleticism Checks.", allowedTags: ["armor"] },
+        "fitted": { name: "Fitted", description: "This suit can only be worn by the combatant for whom it was designed without inflicting disadvantage to all combat and Athleticism Checks.", allowedTags: ["armor"] },
         "piercing": { name: "Piercing", description: "When used in a grapple or against a foe who is not actively avoiding the strike, two <img src='images/CritencWhite.png' alt='Crit' style='height: 1.3em; width: auto; vertical-align: middle; display: inline-block;'> may be spent to deny the defender his Bonus.", allowedTags: ["weapon"] },
         "recumbent_shot": { name: "Recumbent Shot", description: "This weapon can be used either prone or supine without disadvantage.", allowedTags: ["weapon"] },
         "resilient": { name: "Resilient", description: "Whenever rolling Hap to determine whether the item is damaged, reroll blanks once.", allowedTags: ["any"] },
@@ -12125,7 +12204,7 @@ const tooltipRegistry = {
     },
     "creature_aversion": {
         title: "Aversion",
-        description: "The creature’s natural Avoidance cc is reduced by half for a particular damage type and it loses its Divine Salvation."
+        description: "Do not add DR against a particular damage type nor apply Divine Salvation."
     },
     "creature_battle_magic_resistance": {
         title: "Battle Magic Resistance",
@@ -12225,31 +12304,27 @@ const tooltipRegistry = {
     },
     "creature_silver_aversion": {
         title: "Silver Aversion",
-        description: "The creature's natural Avoidance is reduced by half against silver weapons."
-    },
-    "creature_fire_aversion": {
-        title: "Fire Aversion",
-        description: "The creature's natural Avoidance is reduced by half against fire damage."
+        description: "Do not add DR against silver weapons."
     },
 "creature_darkness_aversion": {
     title: "Darkness Aversion",
-    description: "The creature's natural Avoidance is reduced by half against darkness damage."
+    description: "Do not add DR against Darkness damage."
 },
 "creature_fire_aversion": {
     title: "Fire Aversion",
-    description: "The creature's natural Avoidance is reduced by half against fire damage."
+    description: "Do not add DR against Fire damage."
 },
 "creature_frost_aversion": {
     title: "Frost Aversion",
-    description: "The creature's natural Avoidance is reduced by half against frost damage."
+    description: "Do not add DR against Frost damage."
 },
 "creature_light_aversion": {
     title: "Light Aversion",
-    description: "The creature's natural Avoidance is reduced by half against light damage."
+    description: "Do not add DR against Light damage."
 },
 "creature_umbra_aversion": {
     title: "Umbra Aversion",
-    description: "The creature's natural Avoidance is reduced by half against umbra damage."
+    description: "Do not add DR against Umbral damage."
 },
     "creature_summoning_immunity": {
         title: "Summoning Immunity",
@@ -25141,7 +25216,7 @@ const categories = {
         { key: "heavy", name: "Heavy", description: "Requires a certain amount of Strength to be used/worn without disadvantage." },
         { key: "cavalry_blade", name: "Cavalry Blade", description: "When used from beastback in a charge, add +1cc." },
         { key: "flexible", name: "Flexible", description: "This armor inflicts no penalty to Balance, Climb, or Jump Checks." },
-        { key: "tailor_fit", name: "Tailor-fit", description: "This suit can only be worn by the combatant for whom it was designed without inflicting disadvantage to all combat and Athleticism Checks." },
+        { key: "fitted", name: "Fitted", description: "This suit can only be worn by the combatant for whom it was designed without inflicting disadvantage to all combat and Athleticism Checks." },
         { key: "piercing", name: "Piercing", description: "When used in a grapple or against a foe who is not actively avoiding the strike, two <img src='images/Critenc.png' alt='Crit' class='inline-icon'> may be spent to deny the defender his Bonus." },
         { key: "recumbent_shot", name: "Recumbent Shot", description: "This weapon can be used either prone or supine without disadvantage." },
         { key: "resilient", name: "Resilient", description: "Whenever rolling Hap to determine whether the item is damaged, reroll blanks once." },
