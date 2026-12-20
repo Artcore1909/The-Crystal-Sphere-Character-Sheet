@@ -25298,13 +25298,13 @@ const categories = {
                 </div>
             `;
         } else {
-            const nonPurchasableCategories = new Set(["Maker", "Material", "Quality", "Special Qualities"]);
+            const nonPurchasableCategories = new Set(["Maker", "Material", "Quality", "Virtue", "Special Qualities"]);
             const isPurchasable = !nonPurchasableCategories.has(catName);
 
             let itemsHtml = "";
             items.forEach(item => {
                 const clickAttr = isPurchasable
-                    ? `onclick="window.addBazaarListItemToCart('${item.key}', this, event)" title="Click to add to cart"`
+                    ? `onclick="window.addBazaarListItemToCart('${item.key}', this, event)"`
                     : "";
                 const cursorStyle = isPurchasable ? "cursor: pointer;" : "cursor: help;";
 
