@@ -27869,7 +27869,7 @@ window.renderMountMiniSheet = function() {
             </div>
 
             <!-- Row 4: Movement and Core Combat Stats -->
-            <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.72rem; padding-bottom: 4px; margin-bottom: 4px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.72rem; border-bottom: 1px solid #decdaf; padding-bottom: 4px; margin-bottom: 4px;">
                 <div>
                     <span style="font-weight: bold; color: #4a3f35; margin-right: 4px;">Avoid:</span> <span style="font-weight: bold; color: #1b6b55;">${escapeHtml(mount.avoidance)}</span>
                     <span style="font-weight: bold; color: #4a3f35; margin-left: 8px; margin-right: 4px;">Run:</span> <span style="font-weight: bold; color: #1b6b55;">${escapeHtml(mount.run)}</span>
@@ -33967,7 +33967,7 @@ window.renderCompendiumMiniSheet = function(creatureName, index = 0) {
             </div>
 
             <!-- Row 4: Avoidance & Initiative -->
-            <div style="display: flex; gap: 15px; font-size: 0.78rem; margin-bottom: 8px; padding-bottom: 6px;">
+            <div style="display: flex; gap: 15px; font-size: 0.78rem; margin-bottom: 8px; border-bottom: 1px solid #decdaf; padding-bottom: 6px;">
                 <div>
                     <span style="font-weight: bold; color: #4a3f35; margin-right: 4px;">Avoidance:</span>
                     <span style="font-weight: bold; color: #1b6b55;">${escapeHtml(creature.avoid || '—')}</span>
@@ -33992,11 +33992,11 @@ window.renderCompendiumMiniSheet = function(creatureName, index = 0) {
             <!-- Row 5: Attacks & Abilities Columns -->
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; font-size: 0.75rem;">
                 <div>
-                    <div style="font-weight: bold; color: #5c1d1d; margin-bottom: 3px; text-transform: uppercase; font-size: 0.7rem; padding-bottom: 2px;">Attacks</div>
+                    <div style="font-weight: bold; color: #5c1d1d; margin-bottom: 4px; text-transform: uppercase; font-size: 0.7rem; border-bottom: 1px solid #decdaf; padding-bottom: 2px;">Attacks</div>
                     ${creature.attacks && creature.attacks.length > 0 ? creature.attacks.map(a => `<div style="margin-bottom: 2px; color: var(--text-dark);">• ${escapeHtml(a)}</div>`).join('') : '<div style="color:var(--text-muted); font-style:italic;">None</div>'}
                 </div>
                 <div>
-                    <div style="font-weight: bold; color: #5c1d1d; margin-bottom: 3px; text-transform: uppercase; font-size: 0.7rem; padding-bottom: 2px;">Special Abilities</div>
+                    <div style="font-weight: bold; color: #5c1d1d; margin-bottom: 4px; text-transform: uppercase; font-size: 0.7rem; border-bottom: 1px solid #decdaf; padding-bottom: 2px;">Special Abilities</div>
                     ${creature.abilities && creature.abilities.length > 0 ? creature.abilities.map(ab => {
                         const tooltipKey = typeof getAbilityTooltipKey === "function" ? getAbilityTooltipKey(ab) : "";
                         return `<div style="margin-bottom: 2px; color: var(--text-dark);"><span data-tooltip="${tooltipKey}" style="cursor: help;">• ${escapeHtml(ab)}</span></div>`;
@@ -35812,7 +35812,7 @@ window.renderPetMiniSheet = function() {
                 </div>
 
                 <!-- Row 4: Movement and Core Combat Stats -->
-                <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.72rem; padding-bottom: 4px; margin-bottom: 6px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.72rem; border-bottom: 1px solid #decdaf; padding-bottom: 4px; margin-bottom: 6px;">
                     <div>
                         <span style="font-weight: bold; color: #4a3f35; margin-right: 4px;">Avoid:</span> <span style="font-weight: bold; color: #1b6b55;">${escapeHtml(pet.avoidance)}</span>
                         <span style="font-weight: bold; color: #4a3f35; margin-left: 8px; margin-right: 4px;">Run:</span> <span style="font-weight: bold; color: #1b6b55;">${escapeHtml(pet.run)}</span>
@@ -35823,11 +35823,11 @@ window.renderPetMiniSheet = function() {
                 <!-- Row 5: Attacks & Abilities Grid -->
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; font-size: 0.72rem; margin-bottom: 4px;">
                     <div>
-                        <div style="font-weight: bold; color: #5c1d1d; margin-bottom: 2px; text-transform: uppercase; font-size: 0.68rem;">Attacks</div>
+                        <div style="font-weight: bold; color: #5c1d1d; margin-bottom: 4px; text-transform: uppercase; font-size: 0.68rem; border-bottom: 1px solid #decdaf; padding-bottom: 2px;">Attacks</div>
                         ${attacksList.length > 0 ? attacksList.map(a => `<div style="margin-bottom: 2px; color: var(--text-dark);"><strong>${escapeHtml(a.name)}:</strong> <span style="color: #5c1d1d; font-weight: bold;">${escapeHtml(a.roll)}</span></div>`).join('') : '<div style="color:var(--text-muted); font-style:italic;">None</div>'}
                     </div>
                     <div>
-                        <div style="font-weight: bold; color: #5c1d1d; margin-bottom: 2px; text-transform: uppercase; font-size: 0.68rem;">Special Abilities</div>
+                        <div style="font-weight: bold; color: #5c1d1d; margin-bottom: 4px; text-transform: uppercase; font-size: 0.68rem; border-bottom: 1px solid #decdaf; padding-bottom: 2px;">Special Abilities</div>
                         ${pet.abilities && pet.abilities.length > 0 ? pet.abilities.map(ab => {
                             const tooltipKey = typeof getAbilityTooltipKey === "function" ? getAbilityTooltipKey(ab) : "";
                             return `<div style="margin-bottom: 2px; color: var(--text-dark);"><span data-tooltip="${tooltipKey}" style="cursor: help;">• ${escapeHtml(ab)}</span></div>`;
