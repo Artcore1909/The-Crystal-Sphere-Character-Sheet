@@ -5,7 +5,7 @@
 window.COMBAT_MAP_ASSETS = {
     backgrounds: [
         // Example: { name: "Forest Clearing", file: "forest_clearing.png" }
-       { name: "Grassy Map", file: "Grassymap.png" }
+       { name: "Grassy Map", file: "combat-map/backgrounds/Grassymap.png" }
     ],
     hexArt: [
         // Example: { name: "Knight", file: "knight.png" }
