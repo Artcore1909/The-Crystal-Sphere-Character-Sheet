@@ -1456,11 +1456,11 @@
                 <div class="cm-topbar">
                     <div class="cm-toolbar-group">
                         <span style="font-size:0.75rem;font-weight:bold;">Add Hex:</span>
-                        <button type="button" class="cm-btn cm-add-size" data-size="A">+ Size A (½")</button>
-                        <button type="button" class="cm-btn cm-add-size" data-size="B">+ Size B (1")</button>
-                        <button type="button" class="cm-btn cm-add-size" data-size="C">+ Size C (2")</button>
-                        <button type="button" class="cm-btn cm-add-size" data-size="D">+ Size D (3")</button>
-                        <button type="button" id="cm-add-freenote" class="cm-btn">+ Free Text / Initiative</button>
+                        <button type="button" class="cm-btn cm-add-size" data-size="A">+ A</button>
+                        <button type="button" class="cm-btn cm-add-size" data-size="B">+ B</button>
+                        <button type="button" class="cm-btn cm-add-size" data-size="C">+ C</button>
+                        <button type="button" class="cm-btn cm-add-size" data-size="D">+ D</button>
+                        <button type="button" id="cm-add-freenote" class="cm-btn">+ Text</button>
                     </div>
                     <div class="cm-toolbar-group">
                         <button type="button" id="cm-link-btn" class="cm-btn">Link Selected</button>
@@ -1665,7 +1665,7 @@
                             <input type="color" id="cm-obj-color" value="${activeObj.color && activeObj.color.startsWith("#") ? activeObj.color : "#5c1d1d"}" style="width:100%;height:26px;padding:1px;">
                         </div>
                         <div class="cm-field-row">
-                            <label>Transparency (${Math.round((activeObj.opacity ?? 1) * 100)}%)</label>
+                            <label>Opacity (${Math.round((activeObj.opacity ?? 1) * 100)}%)</label>
                             <input type="range" id="cm-obj-opacity" min="0.1" max="1" step="0.05" value="${activeObj.opacity ?? 1}">
                         </div>
                     </div>
