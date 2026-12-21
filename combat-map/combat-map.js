@@ -332,18 +332,24 @@
             ctx.globalAlpha = scene.grid.opacity ?? 0.45;
             ctx.lineWidth = Math.max(0.75, 1 / cam.zoom);
 
-            // Safety cap if zoomed extremely far out
-            if (qMax - qMin < 140) {
+            // Batched 3-edge rendering supports very large zoomed-out encounters cleanly
+            const halfR = BASE_R * 0.5;
+            const halfH = (SQRT3 / 2) * BASE_R;
+            ctx.beginPath();
+            if (qMax - qMin <= 360) {
                 for (let q = qMin; q <= qMax; q++) {
                     const rMin = Math.floor(minY / (BASE_R * SQRT3) - q / 2) - 1;
                     const rMax = Math.ceil(maxY / (BASE_R * SQRT3) - q / 2) + 1;
-                    if (rMax - rMin > 140) continue;
+                    if (rMax - rMin > 360) continue;
                     for (let r = rMin; r <= rMax; r++) {
                         const c = axialToWorld(q, r);
-                        drawHexPath(ctx, c.x, c.y, BASE_R);
-                        ctx.stroke();
+                        ctx.moveTo(c.x - halfR, c.y - halfH);
+                        ctx.lineTo(c.x + halfR, c.y - halfH);
+                        ctx.lineTo(c.x + BASE_R, c.y);
+                        ctx.lineTo(c.x + halfR, c.y + halfH);
                     }
                 }
+                ctx.stroke();
             }
             ctx.restore();
         }
@@ -955,7 +961,7 @@
     function onCanvasWheel(e) {
         e.preventDefault();
         const factor = e.deltaY < 0 ? 1.1 : 0.9;
-        scene.camera.zoom = Math.max(0.2, Math.min(4, +(scene.camera.zoom * factor).toFixed(3)));
+        scene.camera.zoom = Math.max(0.05, Math.min(4, +(scene.camera.zoom * factor).toFixed(3)));
         const zoomLbl = document.getElementById("cm-zoom-readout");
         if (zoomLbl) zoomLbl.textContent = `${Math.round(scene.camera.zoom * 100)}%`;
         requestRender();
@@ -1168,6 +1174,104 @@
         renderSidebar();
         requestRender();
         notifyChanged();
+    }
+
+    function moveSelectedByArrowKey(key) {
+        const anchor = scene.objects.find(o => o.id === uiState.activeId);
+        const moveObjs = getActiveMoveSet().filter(o => !o.locked && !(scene.grid.lockMap && o.isTerrain));
+        if (!anchor || moveObjs.length === 0) return;
+        if (anchor.locked || (scene.grid.lockMap && anchor.isTerrain)) return;
+
+        const screenDirs = {
+            ArrowLeft: { x: -1, y: 0 },
+            ArrowRight: { x: 1, y: 0 },
+            ArrowUp: { x: 0, y: -1 },
+            ArrowDown: { x: 0, y: 1 }
+        };
+        const sDir = screenDirs[key];
+        if (!sDir) return;
+
+        // Rotate desired visual direction into World Space
+        const rad = (-scene.camera.viewRotDeg * Math.PI) / 180;
+        const dirX = sDir.x * Math.cos(rad) - sDir.y * Math.sin(rad);
+        const dirY = sDir.x * Math.sin(rad) + sDir.y * Math.cos(rad);
+
+        let dx = 0;
+        let dy = 0;
+
+        if (!scene.grid.snapToGrid) {
+            const step = 10 / Math.max(0.25, scene.camera.zoom || 1);
+            dx = dirX * step;
+            dy = dirY * step;
+        } else {
+            const frac = worldToAxialFrac(anchor.x, anchor.y);
+            const base = axialRound(frac.q, frac.r);
+            const candidates = [];
+
+            for (let dq = -1; dq <= 1; dq++) {
+                for (let dr = -1; dr <= 1; dr++) {
+                    const c = axialToWorld(base.q + dq, base.r + dr);
+                    const info = getSnapCandidatesForHex(c.x, c.y);
+                    if (anchor.size === "A") {
+                        candidates.push(info.center, ...info.interiorAngles, ...info.edgeMidpoints, ...info.vertices);
+                    } else if (anchor.size === "C") {
+                        candidates.push(...info.vertices);
+                    } else {
+                        candidates.push(info.center);
+                    }
+                }
+            }
+
+            let best = null;
+            let bestScore = Infinity;
+            for (const cand of candidates) {
+                const vx = cand.x - anchor.x;
+                const vy = cand.y - anchor.y;
+                const dist = Math.hypot(vx, vy);
+                if (dist < 1) continue;
+                const forward = vx * dirX + vy * dirY;
+                if (forward <= dist * 0.45) continue; // must lie forward along arrow direction
+                const perp = Math.abs(vx * -dirY + vy * dirX);
+                const score = dist + perp * 0.8;
+                if (score < bestScore) {
+                    bestScore = score;
+                    best = cand;
+                }
+            }
+
+            if (!best) return;
+            dx = best.x - anchor.x;
+            dy = best.y - anchor.y;
+        }
+
+        moveObjs.forEach(o => {
+            o.x += dx;
+            o.y += dy;
+        });
+        requestRender();
+        notifyChanged();
+    }
+
+    function onMapKeyDown(e) {
+        const tab = document.getElementById("tab-combat-map");
+        if (!tab || !tab.classList.contains("active")) return;
+
+        const ae = document.activeElement;
+        if (ae && (["INPUT", "TEXTAREA", "SELECT"].includes(ae.tagName) || ae.isContentEditable)) return;
+
+        const anyModalOpen = Array.from(document.querySelectorAll(".modal-overlay"))
+            .some(m => m.style.display === "flex");
+        if (anyModalOpen) return;
+
+        if (uiState.selectedIds.length === 0) return;
+
+        if (e.key === "Delete" || e.key === "Backspace") {
+            e.preventDefault();
+            deleteSelectedObjects();
+        } else if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.key)) {
+            e.preventDefault();
+            moveSelectedByArrowKey(e.key);
+        }
     }
 
     function addFreeTextNote() {
@@ -1387,6 +1491,11 @@
         canvas.addEventListener("pointerup", onCanvasPointerUp);
         canvas.addEventListener("wheel", onCanvasWheel, { passive: false });
 
+        if (!window._cmKeyBound) {
+            window._cmKeyBound = true;
+            document.addEventListener("keydown", onMapKeyDown);
+        }
+
         const ro = new ResizeObserver(() => {
             if (!stageWrapper) return;
             const r = stageWrapper.getBoundingClientRect();
@@ -1451,7 +1560,7 @@
             requestRender();
         };
         document.getElementById("cm-zoom-out").onclick = () => {
-            scene.camera.zoom = Math.max(0.2, +(scene.camera.zoom * 0.85).toFixed(2));
+            scene.camera.zoom = Math.max(0.05, +(scene.camera.zoom * 0.85).toFixed(2));
             renderToolbarControls();
             requestRender();
         };
@@ -1563,7 +1672,7 @@
 
                     <div class="cm-field-row">
                         <label>Rotation (${Math.round(activeObj.rotDeg || 0)}°)</label>
-                        <div class="cm-grid-3">
+                        <div class="cm-rot-row">
                             <button type="button" class="cm-btn" id="cm-obj-rotl">${scene.grid.snapToGrid ? "-60°" : "-15°"}</button>
                             <input type="number" id="cm-obj-rot-val" class="cm-input" value="${Math.round(activeObj.rotDeg || 0)}" style="text-align:center;">
                             <button type="button" class="cm-btn" id="cm-obj-rotr">${scene.grid.snapToGrid ? "+60°" : "+15°"}</button>
