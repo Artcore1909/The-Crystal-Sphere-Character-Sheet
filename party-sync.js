@@ -126,6 +126,11 @@ let librarySelectedEntryIds = new Set();
 let libraryPublishSelectedKeys = new Set();
 let libraryConflictQueue = null;
 let libraryPushToPartyOnImport = true;
+let unsubCombatMap = null;
+let combatMapDebounceTimer = null;
+let lastCombatMapJson = "";
+let isApplyingRemoteCombatMap = false;
+
 let syncDebounceTimer = null;
 let customItemsInitialLoad = true;
 
@@ -371,6 +376,7 @@ function cleanupListeners() {
     if (unsubChatGroups) { unsubChatGroups(); unsubChatGroups = null; }
     if (unsubInspectSheet) { unsubInspectSheet(); unsubInspectSheet = null; }
     if (unsubMyLibrary) { unsubMyLibrary(); unsubMyLibrary = null; }
+    if (unsubCombatMap) { unsubCombatMap(); unsubCombatMap = null; }
 }
 
 onAuthStateChanged(auth, async (user) => {
@@ -598,11 +604,8 @@ function installCloudCharacterOverrides() {
         updateAccountBarUI();
 
         const party = getActiveParty();
-        const myMember = getMyMemberRecord();
-        if (party && (!myMember || !myMember.activeCharId)) {
+        if (party) {
             await linkCurrentCharacterToParty(party.id, char.id, char.name, char.data);
-        } else if (party && myMember?.activeCharId === char.id) {
-            await syncCharacterToActivePartyIfLinked(char.id, char.name, char.data, false);
         }
     };
 
@@ -742,15 +745,22 @@ window.syncActiveSheetNow = async function () {
 };
 
 function scheduleAutoSync() {
-    if (!currentUser || !autoSyncEnabled || inspectingPlayer || !currentCloudCharId) return;
+    if (!currentUser || !autoSyncEnabled || inspectingPlayer) return;
     clearTimeout(syncDebounceTimer);
     syncDebounceTimer = setTimeout(async () => {
-        if (!currentUser || inspectingPlayer || !currentCloudCharId) return;
+        if (!currentUser || inspectingPlayer) return;
+
+        if (!currentCloudCharId) {
+            currentCloudCharId = `char_${Date.now()}`;
+            localStorage.setItem(getLastCharStorageKey(), currentCloudCharId);
+        }
+
         const sheetData = cloneClean(window.exportCharacterData(false));
         const serialized = JSON.stringify(sheetData);
         if (serialized === lastCloudSavedJson) return;
 
         const charName = document.getElementById("char-name")?.value.trim()
+            || document.getElementById("save-char-name")?.value.trim()
             || cloudCharacters.find(c => c.id === currentCloudCharId)?.name
             || "Unnamed Character";
 
@@ -765,8 +775,7 @@ function scheduleAutoSync() {
             lastCloudSavedJson = serialized;
 
             const party = getActiveParty();
-            const myMember = getMyMemberRecord();
-            if (party && myMember?.activeCharId === currentCloudCharId) {
+            if (party) {
                 await linkCurrentCharacterToParty(party.id, currentCloudCharId, charName, sheetData);
                 setSyncStatus("Synced");
             } else {
@@ -776,7 +785,7 @@ function scheduleAutoSync() {
             console.warn("Auto-sync error:", err);
             setSyncStatus("Sync error");
         }
-    }, 2000);
+    }, 1000);
 }
 
 window.onSheetChanged = function () {
@@ -836,6 +845,8 @@ function clearActivePartySubscriptions() {
     if (unsubChatParty) { unsubChatParty(); unsubChatParty = null; }
     if (unsubChatDM) { unsubChatDM(); unsubChatDM = null; }
     if (unsubChatGroups) { unsubChatGroups(); unsubChatGroups = null; }
+    if (unsubCombatMap) { unsubCombatMap(); unsubCombatMap = null; }
+    lastCombatMapJson = "";
     partyMembers = [];
     partyMessagesGeneral = [];
     partyMessagesDM = [];
@@ -874,6 +885,7 @@ function selectActiveParty(partyId) {
             if (!targetStillPresent) activeChatThread = "party";
         }
         renderPartyChatUI();
+        window.CombatMapAPI?.refreshPartyNotes?.();
         updateAccountBarUI();
         const modal = document.getElementById("party-manager-modal");
         if (modal && modal.style.display === "flex") {
@@ -942,6 +954,7 @@ function selectActiveParty(partyId) {
     });
 
     subscribeToPartyChat(activePartyId);
+    subscribeToCombatMap(activePartyId);
     updateAccountBarUI();
     renderBazaarLMStatusBanner();
     renderPartyChatUI();
@@ -2720,10 +2733,75 @@ function updateAccountBarUI() {
     }
 
     if (syncBtn) {
-        syncBtn.style.display = party && !inspectingPlayer ? "inline-block" : "none";
+        syncBtn.style.display = "none";
     }
     renderPartyChatUI();
 }
+
+window.CSCSPartyBridge = {
+    getContext: () => ({
+        currentUid: currentUser ? currentUser.uid : "local_user",
+        members: partyMembers.map(m => ({
+            uid: m.uid,
+            displayName: m.displayName || "Adventurer",
+            name: m.displayName || "Adventurer",
+            email: m.email || ""
+        }))
+    })
+};
+
+function subscribeToCombatMap(partyId) {
+    if (!currentUser || !partyId) return;
+    const mapRef = doc(db, "parties", partyId, "combatMap", "active");
+    unsubCombatMap = onSnapshot(mapRef, (snap) => {
+        if (!snap.exists()) return;
+        const payload = snap.data();
+        if (!payload || !payload.scene) return;
+        const serialized = JSON.stringify(payload.scene);
+        if (payload.updatedByUid === currentUser.uid && serialized === lastCombatMapJson) return;
+
+        lastCombatMapJson = serialized;
+        isApplyingRemoteCombatMap = true;
+        try {
+            window.CombatMapAPI?.importState?.(payload.scene);
+        } finally {
+            isApplyingRemoteCombatMap = false;
+        }
+    });
+}
+
+window.onCombatMapChanged = function (sceneData) {
+    const party = getActiveParty();
+    if (!currentUser || !party || isApplyingRemoteCombatMap || inspectingPlayer) return;
+
+    clearTimeout(combatMapDebounceTimer);
+    combatMapDebounceTimer = setTimeout(async () => {
+        const activeParty = getActiveParty();
+        if (!currentUser || !activeParty || isApplyingRemoteCombatMap || inspectingPlayer) return;
+
+        const cleanScene = cloneClean(sceneData);
+        const serialized = JSON.stringify(cleanScene);
+        if (serialized === lastCombatMapJson) return;
+
+        if (serialized.length > 900000) {
+            showToast("Combat Map scene is too large to sync (>900KB). Try smaller or fewer custom images.");
+            return;
+        }
+
+        try {
+            lastCombatMapJson = serialized;
+            await setDoc(doc(db, "parties", activeParty.id, "combatMap", "active"), {
+                scene: cleanScene,
+                updatedByUid: currentUser.uid,
+                updatedByName: currentProfile?.displayName || currentUser.displayName || "Adventurer",
+                updatedAtMs: Date.now(),
+                updatedAt: serverTimestamp()
+            });
+        } catch (err) {
+            console.warn("Combat Map sync error:", err);
+        }
+    }, 300);
+};
 // =========================================================================
 // 12. PRIVATE / PUBLIC CUSTOM REGISTRY LIBRARY ENGINE
 // =========================================================================
