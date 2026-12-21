@@ -1449,13 +1449,22 @@
         requestRender();
     }
 
+    let notifySaveTimer = null;
+
     function notifyChanged() {
+        clearTimeout(notifySaveTimer);
+        notifySaveTimer = null;
         try {
             localStorage.setItem(STORAGE_ACTIVE_KEY, JSON.stringify(scene));
         } catch (_) {}
         if (typeof window.onCombatMapChanged === "function") {
             window.onCombatMapChanged(JSON.parse(JSON.stringify(scene)));
         }
+    }
+
+    function scheduleNotifyChanged() {
+        clearTimeout(notifySaveTimer);
+        notifySaveTimer = setTimeout(notifyChanged, 250);
     }
 
     // ---------------------------------------------------------------------
@@ -1936,9 +1945,10 @@
             document.getElementById("cm-obj-opacity").oninput = (e) => {
                 const op = parseFloat(e.target.value);
                 members.forEach(m => { m.opacity = op; });
-                renderSidebar();
+                const lbl = e.target.previousElementSibling;
+                if (lbl) lbl.textContent = `Transparency (${Math.round(op * 100)}%)`;
                 requestRender();
-                notifyChanged();
+                scheduleNotifyChanged();
             };
             document.getElementById("cm-obj-rotl").onclick = () => rotateActiveObjects(-15);
             document.getElementById("cm-obj-rotr").onclick = () => rotateActiveObjects(15);
@@ -1987,9 +1997,12 @@
                 notifyChanged();
             };
             document.getElementById("cm-obj-art-scale").oninput = (e) => {
-                activeObj.artScale = parseFloat(e.target.value) || 1;
+                const val = parseFloat(e.target.value) || 1;
+                activeObj.artScale = val;
+                const lbl = e.target.previousElementSibling;
+                if (lbl) lbl.textContent = `Art Scale (${Math.round(val * 100)}%)`;
                 requestRender();
-                notifyChanged();
+                scheduleNotifyChanged();
             };
 
             const grpNameEl = document.getElementById("cm-grp-name");
@@ -2071,46 +2084,55 @@
             const ratio = scene.background.compressionRatio || 1;
             scene.background.scale = +((TARGET_PX_PER_YARD / px) * ratio).toFixed(3);
             const scaleSlider = document.getElementById("cm-bg-scale");
-            if (scaleSlider) scaleSlider.value = scene.background.scale;
+            if (scaleSlider) {
+                scaleSlider.value = scene.background.scale;
+                const lbl = scaleSlider.previousElementSibling;
+                if (lbl) lbl.textContent = `BG Scale (${Math.round(scene.background.scale * 100)}%)`;
+            }
             requestRender();
-            notifyChanged();
+            scheduleNotifyChanged();
         };
         document.getElementById("cm-bg-scale").oninput = (e) => {
-            scene.background.scale = parseFloat(e.target.value) || 1;
+            const val = parseFloat(e.target.value) || 1;
+            scene.background.scale = val;
+            const lbl = e.target.previousElementSibling;
+            if (lbl) lbl.textContent = `BG Scale (${Math.round(val * 100)}%)`;
             requestRender();
-            notifyChanged();
+            scheduleNotifyChanged();
         };
         document.getElementById("cm-bg-opacity").oninput = (e) => {
-            scene.background.opacity = parseFloat(e.target.value);
+            const val = parseFloat(e.target.value);
+            scene.background.opacity = val;
+            const lbl = e.target.previousElementSibling;
+            if (lbl) lbl.textContent = `BG Opacity (${Math.round(val * 100)}%)`;
             requestRender();
-            notifyChanged();
+            scheduleNotifyChanged();
         };
         document.getElementById("cm-bg-x").oninput = (e) => {
             scene.background.x = parseFloat(e.target.value) || 0;
             requestRender();
-            notifyChanged();
+            scheduleNotifyChanged();
         };
         document.getElementById("cm-bg-y").oninput = (e) => {
             scene.background.y = parseFloat(e.target.value) || 0;
             requestRender();
-            notifyChanged();
+            scheduleNotifyChanged();
         };
         document.getElementById("cm-bg-rot").oninput = (e) => {
             scene.background.rotDeg = parseFloat(e.target.value) || 0;
             requestRender();
-            notifyChanged();
+            scheduleNotifyChanged();
         };
         document.getElementById("cm-grid-color").oninput = (e) => {
             scene.grid.color = e.target.value;
             requestRender();
-            notifyChanged();
+            scheduleNotifyChanged();
         };
         document.getElementById("cm-grid-opacity").oninput = (e) => {
             scene.grid.opacity = parseFloat(e.target.value);
             requestRender();
-            notifyChanged();
+            scheduleNotifyChanged();
         };
-
         // Scenes
         document.getElementById("cm-scene-save").onclick = () => saveCurrentScene(false);
         document.getElementById("cm-scene-save-new").onclick = () => saveCurrentScene(true);
