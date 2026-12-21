@@ -1251,10 +1251,12 @@
 
     function applySceneState(newScene) {
         if (!newScene || typeof newScene !== "object") return;
+        const sameScene = scene && scene.id && newScene.id === scene.id;
+        const preservedCam = sameScene ? { ...scene.camera } : { x: 0, y: 0, zoom: 1, viewRotDeg: 0, ...(newScene.camera || {}) };
         scene = {
             ...createDefaultScene(newScene.name || "Scene"),
             ...JSON.parse(JSON.stringify(newScene)),
-            camera: { x: 0, y: 0, zoom: 1, viewRotDeg: 0, ...(newScene.camera || {}) },
+            camera: preservedCam,
             grid: { visible: true, snapToGrid: true, lockMap: false, color: "#d3c4a8", opacity: 0.45, ...(newScene.grid || {}) },
             background: { src: "", x: 0, y: 0, scale: 1, rotDeg: 0, opacity: 1, ...(newScene.background || {}) },
             objects: Array.isArray(newScene.objects) ? newScene.objects : [],
