@@ -152,19 +152,32 @@
         const { q, r } = axialRound(frac.q, frac.r);
         const center = axialToWorld(q, r);
         const vertices = [];
+        const interiorAngles = [];
+        const edgeMidpoints = [];
+
         for (let i = 0; i < 6; i++) {
-            const rad = (i * Math.PI) / 3;
+            const cornerRad = (i * Math.PI) / 3;
+            const edgeRad = ((i * 2 + 1) * Math.PI) / 6; // 30°, 90°, 150°, 210°, 270°, 330°
+
             vertices.push({
-                x: center.x + BASE_R * Math.cos(rad),
-                y: center.y + BASE_R * Math.sin(rad)
+                x: center.x + BASE_R * Math.cos(cornerRad),
+                y: center.y + BASE_R * Math.sin(cornerRad)
+            });
+            interiorAngles.push({
+                x: center.x + 0.5 * BASE_R * Math.cos(cornerRad),
+                y: center.y + 0.5 * BASE_R * Math.sin(cornerRad)
+            });
+            edgeMidpoints.push({
+                x: center.x + (SQRT3 / 2) * BASE_R * Math.cos(edgeRad),
+                y: center.y + (SQRT3 / 2) * BASE_R * Math.sin(edgeRad)
             });
         }
-        return { center, vertices };
+        return { center, vertices, interiorAngles, edgeMidpoints };
     }
 
     function snapWorldPoint(wx, wy, size) {
         if (!scene.grid.snapToGrid) return { x: wx, y: wy };
-        const { center, vertices } = getSnapCandidatesForHex(wx, wy);
+        const { center, vertices, interiorAngles, edgeMidpoints } = getSnapCandidatesForHex(wx, wy);
         const closest = (pts) => {
             let best = pts[0];
             let bestD = Infinity;
@@ -174,7 +187,7 @@
             }
             return best;
         };
-        if (size === "A") return closest([center, ...vertices]);
+        if (size === "A") return closest([center, ...interiorAngles, ...edgeMidpoints, ...vertices]);
         if (size === "C") return closest(vertices);
         return center; // Sizes B & D snap to hex centers
     }
@@ -842,6 +855,7 @@
                     startWy: wpt.y,
                     origAnchorX: hit.x,
                     origAnchorY: hit.y,
+                    hasMoved: false,
                     origPositions: moveObjs.map(o => ({ obj: o, x: o.x, y: o.y }))
                 };
             }
@@ -897,6 +911,7 @@
             const snapped = snapWorldPoint(rawX, rawY, ds.anchor.size);
             const dx = snapped.x - ds.origAnchorX;
             const dy = snapped.y - ds.origAnchorY;
+            if (Math.abs(dx) > 0.01 || Math.abs(dy) > 0.01) ds.hasMoved = true;
             ds.origPositions.forEach(item => {
                 item.obj.x = item.x + dx;
                 item.obj.y = item.y + dy;
@@ -911,6 +926,7 @@
             if (scene.grid.snapToGrid) {
                 deltaDeg = Math.round(deltaDeg / 60) * 60;
             }
+            if (Math.abs(deltaDeg) > 0.01) ds.hasMoved = true;
             const rad = (deltaDeg * Math.PI) / 180;
             const cos = Math.cos(rad);
             const sin = Math.sin(rad);
@@ -930,7 +946,7 @@
         uiState.dragState = null;
         if (!ds) return;
         try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
-        if (ds.type === "move" || ds.type === "rotate") {
+        if ((ds.type === "move" || ds.type === "rotate") && ds.hasMoved) {
             renderSidebar();
             notifyChanged();
         }
@@ -1263,8 +1279,16 @@
             groups: newScene.groups || {},
             freeNotes: Array.isArray(newScene.freeNotes) ? newScene.freeNotes : []
         };
-        uiState.selectedIds = [];
-        uiState.activeId = null;
+        if (sameScene) {
+            const validIds = new Set(scene.objects.map(o => o.id));
+            uiState.selectedIds = uiState.selectedIds.filter(id => validIds.has(id));
+            if (!validIds.has(uiState.activeId)) {
+                uiState.activeId = uiState.selectedIds[0] || null;
+            }
+        } else {
+            uiState.selectedIds = [];
+            uiState.activeId = null;
+        }
         renderToolbarControls();
         renderSidebar();
         renderFreeNotesOverlay();
