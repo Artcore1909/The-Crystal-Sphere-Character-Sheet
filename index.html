@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <title>The Crystal Sphere - Automated Character Sheet</title>
+    <link rel="stylesheet" href="combat-map/combat-map.css">
     <style>
         :root {
             /* Color Palette */
@@ -4779,6 +4780,7 @@ body.auth-locked #party-chat-dock {
 <!-- Tab Navigation Buttons --> 
 <div class="tab-navigation"> 
   <button class="tab-btn" draggable="true" onclick="switchTab('tab-sheet', event)">Combat</button> 
+  <button class="tab-btn" draggable="true" onclick="switchTab('tab-combat-map', event)">Map</button>
   <button class="tab-btn" draggable="true" onclick="switchTab('tab-inventory', event)">Inventories</button> 
   <button class="tab-btn" draggable="true" onclick="switchTab('tab-character-skills', event)">Skills</button> 
   <button class="tab-btn" draggable="true" onclick="switchTab('tab-skills', event)">Skills Codex</button> 
@@ -5675,7 +5677,10 @@ body.auth-locked #party-chat-dock {
         </div>
     </div>
 </div>
-<!-- TAB 3: SKILLS PANEL --> 
+<!-- TAB 2.5: COMBAT MAP -->
+<div id="tab-combat-map" class="tab-content"></div>
+
+<!-- TAB 3: SKILLS PANEL -->
 <div id="tab-character-skills" class="tab-content skills-tab-container"> 
   
   <!-- Single, unified master header for the entire tab -->
@@ -32851,9 +32856,9 @@ const skillEncounterChartsRegistry = {
         major: ["Conartist/Scam [High Skill]", "Corpse [Anthropoid]", "Counterfeit Coin/Forged Goods", "Drug/Trafficking Den", "Fire", "Gentry in Need", "Great/Lousy Deal [TN 7]", "Guild Enforcers [Effecting Raid]", "Holiday/Festivities", "Honest/Lying Beggar [TN 7]", "Inclement Weather [Heavy]", "Job Opportunity [High Skill/Pay]", "Mercenaries Contract [High Pay]", "Pickpocket/Mugger [High Threat]", "Plot to Expose/Perpetrate Conspiracy", "Riot", "Smuggling Drop Location", "Spiked Food/Drink", "Wanted Criminal [Named Bounty]", "You have become the subject of an investigation"]
     },
     "Bahr an-Jann & its riparian forest": {
-        minor: [],
-        moderate: [],
-        major: []
+        minor: ["Alchemical Ingredient [Low Value]", "Difficulty Gathering Food & Water", "Hunting Snare", "Inclement Weather [Light]", "Obscured/Obstructed Trail", "Scat/Tracks", "Scavenger [Small Game]", "Suspicious Noises"],
+        moderate: ["Alchemical Ingredient [Moderate Value]", "Contaminated Water Supply", "Creature Sighting", "Fresh Kill [Creature]", "Fugitive [General Bounty]", "Inclement Weather [Moderate]", "Interesting Trail", "Large-game Trap", "Spoiled Rations"],
+        major: ["Alchemical Ingredient [High Value]", "Bandit Camp", "Bandit Trap", "Burrow/Den", "Corpse [Anthropoid]", "Fugitive [Named Bounty]", "Glyph", "Inclement Weather [Heavy]", "Item/Coins", "Plague", "Scavenger [Large Game]", "Stranded Traveler"]
     },
     "Barrowlands": {
         minor: [],
@@ -32861,9 +32866,9 @@ const skillEncounterChartsRegistry = {
         major: []
     },
     "Cliffs of the Verdant Strait": {
-        minor: [],
-        moderate: [],
-        major: []
+        minor: ["Alchemical Ingredient [Low Value]", "Difficulty Gathering Food & Water", "Hunting Snare", "Inclement Weather [Light]", "Obscured/Obstructed Trail", "Scat/Tracks", "Scavenger [Small Game]", "Suspicious Noises"],
+        moderate: ["Alchemical Ingredient [Moderate Value]", "Contaminated Water Supply", "Creature Sighting", "Fresh Kill [Creature]", "Fugitive [General Bounty]", "Inclement Weather [Moderate]", "Interesting Trail", "Large-game Trap", "Spoiled Rations"],
+        major: ["Alchemical Ingredient [High Value]", "Bandit Camp", "Bandit Trap", "Burrow/Den", "Corpse [Anthropoid]", "Fugitive [Named Bounty]", "Glyph", "Inclement Weather [Heavy]", "Item/Coins", "Plague", "Scavenger [Large Game]", "Stranded Traveler"]
     },
     "Coast of the Frosinlands": {
         minor: [],
@@ -32891,9 +32896,9 @@ const skillEncounterChartsRegistry = {
         major: []
     },
     "Daar River & its riparian forest": {
-        minor: [],
-        moderate: [],
-        major: []
+        minor: ["Alchemical Ingredient [Low Value]", "Difficulty Gathering Food & Water", "Hunting Snare", "Inclement Weather [Light]", "Obscured/Obstructed Trail", "Scat/Tracks", "Scavenger [Small Game]", "Suspicious Noises"],
+        moderate: ["Alchemical Ingredient [Moderate Value]", "Contaminated Water Supply", "Creature Sighting", "Fresh Kill [Creature]", "Fugitive [General Bounty]", "Inclement Weather [Moderate]", "Interesting Trail", "Large-game Trap", "Spoiled Rations"],
+        major: ["Alchemical Ingredient [High Value]", "Bandit Camp", "Bandit Trap", "Burrow/Den", "Corpse [Anthropoid]", "Fugitive [Named Bounty]", "Glyph", "Inclement Weather [Heavy]", "Item/Coins", "Plague", "Scavenger [Large Game]", "Stranded Traveler"]
     },
     "Dark Mandate": {
         minor: ["Clipped Coins", "Conartist/Scam [Low Skill]", "Conspiracy Theorist", "Criminal Stooge [No Bounty]", "Great/Lousy Deal [TN 3]", "Guild Enforcers [Standing Vigil]", "Honest/Lying Beggar [TN 3]", "Inclement Weather [Light]", "Job Opportunity [Low Skill/Pay]", "Local in Need", "Lost Coinage [Low Value]", "Mercenaries Contract [Low Pay]", "Pickpocket/Mugger [Low Threat]", "Random Drunk", "Routine Checkpoint"],
@@ -32931,9 +32936,9 @@ const skillEncounterChartsRegistry = {
         major: []
     },
     "Forests of the Frosinlands": {
-        minor: [],
-        moderate: [],
-        major: []
+        minor: ["Alchemical Ingredient [Low Value]", "Difficulty Gathering Food & Water", "Hunting Snare", "Inclement Weather [Light]", "Obscured/Obstructed Trail", "Scat/Tracks", "Scavenger [Small Game]", "Suspicious Noises"],
+        moderate: ["Alchemical Ingredient [Moderate Value]", "Contaminated Water Supply", "Creature Sighting", "Fresh Kill [Creature]", "Fugitive [General Bounty]", "Inclement Weather [Moderate]", "Interesting Trail", "Large-game Trap", "Spoiled Rations"],
+        major: ["Alchemical Ingredient [High Value]", "Bandit Camp", "Bandit Trap", "Burrow/Den", "Corpse [Anthropoid]", "Fugitive [Named Bounty]", "Glyph", "Inclement Weather [Heavy]", "Item/Coins", "Plague", "Scavenger [Large Game]", "Stranded Traveler"]
     },
     "God’s Throne Mountains": {
         minor: [],
@@ -32946,9 +32951,9 @@ const skillEncounterChartsRegistry = {
         major: []
     },
     "Great Forest": {
-        minor: [],
-        moderate: [],
-        major: []
+        minor: ["Alchemical Ingredient [Low Value]", "Difficulty Gathering Food & Water", "Hunting Snare", "Inclement Weather [Light]", "Obscured/Obstructed Trail", "Scat/Tracks", "Scavenger [Small Game]", "Suspicious Noises"],
+        moderate: ["Alchemical Ingredient [Moderate Value]", "Contaminated Water Supply", "Creature Sighting", "Fresh Kill [Creature]", "Fugitive [General Bounty]", "Inclement Weather [Moderate]", "Interesting Trail", "Large-game Trap", "Spoiled Rations"],
+        major: ["Alchemical Ingredient [High Value]", "Bandit Camp", "Bandit Trap", "Burrow/Den", "Corpse [Anthropoid]", "Fugitive [Named Bounty]", "Glyph", "Inclement Weather [Heavy]", "Item/Coins", "Plague", "Scavenger [Large Game]", "Stranded Traveler"]
     },
     "Great Slough and its swamp": {
         minor: [],
@@ -33001,9 +33006,9 @@ const skillEncounterChartsRegistry = {
         major: []
     },
     "Kassani River & its riparian forest": {
-        minor: [],
-        moderate: [],
-        major: []
+        minor: ["Alchemical Ingredient [Low Value]", "Difficulty Gathering Food & Water", "Hunting Snare", "Inclement Weather [Light]", "Obscured/Obstructed Trail", "Scat/Tracks", "Scavenger [Small Game]", "Suspicious Noises"],
+        moderate: ["Alchemical Ingredient [Moderate Value]", "Contaminated Water Supply", "Creature Sighting", "Fresh Kill [Creature]", "Fugitive [General Bounty]", "Inclement Weather [Moderate]", "Interesting Trail", "Large-game Trap", "Spoiled Rations"],
+        major: ["Alchemical Ingredient [High Value]", "Bandit Camp", "Bandit Trap", "Burrow/Den", "Corpse [Anthropoid]", "Fugitive [Named Bounty]", "Glyph", "Inclement Weather [Heavy]", "Item/Coins", "Plague", "Scavenger [Large Game]", "Stranded Traveler"]
     },
     "Lakes of the Sculpted Darkness": {
         minor: [],
@@ -33046,9 +33051,9 @@ const skillEncounterChartsRegistry = {
         major: ["Conartist/Scam [High Skill]", "Corpse [Anthropoid]", "Counterfeit Coin/Forged Goods", "Drug/Trafficking Den", "Fire", "Gentry in Need", "Great/Lousy Deal [TN 7]", "Guild Enforcers [Effecting Raid]", "Holiday/Festivities", "Honest/Lying Beggar [TN 7]", "Inclement Weather [Heavy]", "Job Opportunity [High Skill/Pay]", "Mercenaries Contract [High Pay]", "Pickpocket/Mugger [High Threat]", "Plot to Expose/Perpetrate Conspiracy", "Riot", "Smuggling Drop Location", "Spiked Food/Drink", "Wanted Criminal [Named Bounty]", "You have become the subject of an investigation"]
     },
     "Orkipelago": {
-        minor: [],
-        moderate: [],
-        major: []
+        minor: ["Alchemical Ingredient [Low Value]", "Difficulty Gathering Food & Water", "Hunting Snare", "Inclement Weather [Light]", "Obscured/Obstructed Trail", "Scat/Tracks", "Scavenger [Small Game]", "Suspicious Noises"],
+        moderate: ["Alchemical Ingredient [Moderate Value]", "Contaminated Water Supply", "Creature Sighting", "Fresh Kill [Creature]", "Fugitive [General Bounty]", "Inclement Weather [Moderate]", "Interesting Trail", "Large-game Trap", "Spoiled Rations"],
+        major: ["Alchemical Ingredient [High Value]", "Bandit Camp", "Bandit Trap", "Burrow/Den", "Corpse [Anthropoid]", "Fugitive [Named Bounty]", "Glyph", "Inclement Weather [Heavy]", "Item/Coins", "Plague", "Scavenger [Large Game]", "Stranded Traveler"]
     },
     "Rim of the Sculpted Darkness": {
         minor: ["Alchemical Ingredient [Low Value]", "Dangerous Flora [TN 3]", "Difficulty Gathering Food & Water [TN 5]", "Falling Rock/Crevasse", "Hunting Snare", "Obscured Trail [TN 5]", "Scat/Tracks", "Scavenger [Small Game]", "Suspicious Noises"],
@@ -40565,7 +40570,8 @@ window.CSCSBridge = {
         </div>
     </div>
 </div>
-<script type="module" src="party-sync.js"></script>
+<script src="combat-map/asset-manifest.js"></script>
+<script src="combat-map/combat-map.js"></script>
 <script type="module" src="party-sync.js"></script>
 
 </body>
