@@ -6,7 +6,8 @@
     "use strict";
 
     const SQRT3 = Math.sqrt(3);
-    const BASE_R = 40; // Base circumradius for Size B (flat-to-flat = BASE_R * sqrt(3))
+    const TARGET_PX_PER_YARD = 72; // 1" flat-to-flat = 72px = 1 yard
+    const BASE_R = TARGET_PX_PER_YARD / SQRT3;
     const STORAGE_SCENES_KEY = "cscs_combat_map_scenes_v1";
     const STORAGE_ACTIVE_KEY = "cscs_combat_map_active_v1";
     const STORAGE_CUSTOM_ART_KEY = "cscs_combat_map_custom_art_v1";
@@ -47,8 +48,11 @@
                 y: 0,
                 scale: 1,
                 rotDeg: 0,
-                opacity: 1
+                opacity: 1,
+                pxPerYard: 72,
+                compressionRatio: 1
             },
+            // Add pxPerYard default when creating/loading scenes if missing
             objects: [],
             groups: {}, // groupId -> { name, notes }
             freeNotes: []
@@ -101,7 +105,13 @@
                     if (!dataUrl.startsWith("data:image/webp")) {
                         dataUrl = off.toDataURL("image/png");
                     }
-                    resolve(dataUrl);
+                    resolve({
+                        dataUrl,
+                        origWidth: img.width,
+                        origHeight: img.height,
+                        outWidth: w,
+                        outHeight: h
+                    });
                 };
                 img.src = reader.result;
             };
@@ -311,28 +321,66 @@
             }
         }
 
-        // 2. Hex Grid (computed dynamically for visible world bounds)
+        // 2. Hex Grid (clipped & bounded to background image if present)
         if (scene.grid.visible) {
-            const corners = [
+            const loadedBgImg = bg.src ? getImage(bg.src) : null;
+            const viewCorners = [
                 screenToWorld(0, 0),
                 screenToWorld(w, 0),
                 screenToWorld(w, h),
                 screenToWorld(0, h)
             ];
-            const minX = Math.min(...corners.map(c => c.x)) - BASE_R * 2;
-            const maxX = Math.max(...corners.map(c => c.x)) + BASE_R * 2;
-            const minY = Math.min(...corners.map(c => c.y)) - BASE_R * 2;
-            const maxY = Math.max(...corners.map(c => c.y)) + BASE_R * 2;
+
+            let minX = Math.min(...viewCorners.map(c => c.x)) - BASE_R * 2;
+            let maxX = Math.max(...viewCorners.map(c => c.x)) + BASE_R * 2;
+            let minY = Math.min(...viewCorners.map(c => c.y)) - BASE_R * 2;
+            let maxY = Math.max(...viewCorners.map(c => c.y)) + BASE_R * 2;
+
+            ctx.save();
+
+            if (loadedBgImg) {
+                const bx = bg.x || 0;
+                const by = bg.y || 0;
+                const sc = bg.scale || 1;
+                const rad = ((bg.rotDeg || 0) * Math.PI) / 180;
+                const cos = Math.cos(rad);
+                const sin = Math.sin(rad);
+                const hw = (loadedBgImg.width * sc) / 2;
+                const hh = (loadedBgImg.height * sc) / 2;
+
+                const imgCorners = [
+                    { x: -hw, y: -hh },
+                    { x: hw, y: -hh },
+                    { x: hw, y: hh },
+                    { x: -hw, y: hh }
+                ].map(p => ({
+                    x: bx + p.x * cos - p.y * sin,
+                    y: by + p.x * sin + p.y * cos
+                }));
+
+                minX = Math.max(minX, Math.min(...imgCorners.map(c => c.x)) - BASE_R * 2);
+                maxX = Math.min(maxX, Math.max(...imgCorners.map(c => c.x)) + BASE_R * 2);
+                minY = Math.max(minY, Math.min(...imgCorners.map(c => c.y)) - BASE_R * 2);
+                maxY = Math.min(maxY, Math.max(...imgCorners.map(c => c.y)) + BASE_R * 2);
+
+                // Clip grid strictly to the map image rectangle
+                ctx.save();
+                ctx.translate(bx, by);
+                ctx.rotate(rad);
+                ctx.scale(sc, sc);
+                ctx.beginPath();
+                ctx.rect(-loadedBgImg.width / 2, -loadedBgImg.height / 2, loadedBgImg.width, loadedBgImg.height);
+                ctx.restore();
+                ctx.clip();
+            }
 
             const qMin = Math.floor(minX / (BASE_R * 1.5)) - 1;
             const qMax = Math.ceil(maxX / (BASE_R * 1.5)) + 1;
 
-            ctx.save();
             ctx.strokeStyle = scene.grid.color || "#d3c4a8";
             ctx.globalAlpha = scene.grid.opacity ?? 0.45;
             ctx.lineWidth = Math.max(0.75, 1 / cam.zoom);
 
-            // Batched 3-edge rendering supports very large zoomed-out encounters cleanly
             const halfR = BASE_R * 0.5;
             const halfH = (SQRT3 / 2) * BASE_R;
             ctx.beginPath();
@@ -792,6 +840,8 @@
     function onCanvasPointerDown(e) {
         const pt = getCanvasPoint(e);
         const wpt = screenToWorld(pt.x, pt.y);
+
+        canvas.focus({ preventScroll: true });
 
         // Middle click or Pan tool
         if (e.button === 1 || uiState.tool === "pan") {
@@ -1470,7 +1520,7 @@
 
                 <div class="cm-workspace">
                     <div class="cm-stage-wrapper" id="cm-stage-wrapper">
-                        <canvas id="cm-canvas"></canvas>
+                        <canvas id="cm-canvas" tabindex="0"></canvas>
                         <div class="cm-ruler-pill" id="cm-ruler-pill">Distance: 0 hexes</div>
                         <div class="cm-overlay-layer" id="cm-overlay-layer"></div>
                     </div>
@@ -1776,15 +1826,23 @@
                     </div>
                     <input type="file" id="cm-bg-file" accept="image/*" style="display:none;">
                 </div>
+                <div class="hint" style="font-size:0.7rem;line-height:1.3;">
+                    <strong>Scale:</strong> 1 Hex = 1&quot; (flat-to-flat) = 1 Yard.<br>
+                    <strong>Target Image:</strong> 72 px/hex (e.g. 1440&times;1080 = ~20&times;15 yds; max upload 1920 px).
+                </div>
                 <div class="cm-grid-2">
                     <div class="cm-field-row">
-                        <label>BG Scale (${Math.round((scene.background.scale || 1) * 100)}%)</label>
-                        <input type="range" id="cm-bg-scale" min="0.2" max="4" step="0.05" value="${scene.background.scale || 1}">
+                        <label>Image PX / Hex (1 yd)</label>
+                        <input type="number" id="cm-bg-px-yd" class="cm-input" min="10" max="500" value="${scene.background.pxPerYard || 72}">
                     </div>
                     <div class="cm-field-row">
                         <label>BG Opacity (${Math.round((scene.background.opacity ?? 1) * 100)}%)</label>
                         <input type="range" id="cm-bg-opacity" min="0.1" max="1" step="0.05" value="${scene.background.opacity ?? 1}">
                     </div>
+                </div>
+                <div class="cm-field-row">
+                    <label>BG Scale (${Math.round((scene.background.scale || 1) * 100)}%)</label>
+                    <input type="range" id="cm-bg-scale" min="0.2" max="4" step="0.05" value="${scene.background.scale || 1}">
                 </div>
                 <div class="cm-grid-3">
                     <div class="cm-field-row">
@@ -1920,7 +1978,7 @@
             document.getElementById("cm-obj-art-file").onchange = async (e) => {
                 const file = e.target.files[0];
                 if (!file) return;
-                const dataUrl = await compressImageFile(file, 512, 0.84);
+                const { dataUrl } = await compressImageFile(file, 512, 0.84);
                 customHexArtLibrary.push({ name: file.name.replace(/\.[^.]+$/, ""), src: dataUrl });
                 try { localStorage.setItem(STORAGE_CUSTOM_ART_KEY, JSON.stringify(customHexArtLibrary)); } catch (_) {}
                 activeObj.artSrc = dataUrl;
@@ -1959,7 +2017,7 @@
         document.getElementById("cm-char-art-file").onchange = async (e) => {
             const file = e.target.files[0];
             if (!file) return;
-            const dataUrl = await compressImageFile(file, 512, 0.84);
+            const { dataUrl } = await compressImageFile(file, 512, 0.84);
             scene.characterArtSrc = dataUrl;
             customHexArtLibrary.push({ name: `Char: ${file.name.replace(/\.[^.]+$/, "")}`, src: dataUrl });
             try { localStorage.setItem(STORAGE_CUSTOM_ART_KEY, JSON.stringify(customHexArtLibrary)); } catch (_) {}
@@ -1991,13 +2049,29 @@
         document.getElementById("cm-bg-file").onchange = async (e) => {
             const file = e.target.files[0];
             if (!file) return;
-            scene.background.src = await compressImageFile(file, 1920, 0.84);
+            const res = await compressImageFile(file, 1920, 0.84);
+            scene.background.src = res.dataUrl;
+            scene.background.compressionRatio = res.origWidth / res.outWidth;
+            const pxPerYd = scene.background.pxPerYard || TARGET_PX_PER_YARD;
+            scene.background.scale = +((TARGET_PX_PER_YARD / pxPerYd) * scene.background.compressionRatio).toFixed(3);
+            renderSidebar();
             requestRender();
             notifyChanged();
         };
         document.getElementById("cm-bg-clear-btn").onclick = () => {
             scene.background.src = "";
+            scene.background.compressionRatio = 1;
             renderSidebar();
+            requestRender();
+            notifyChanged();
+        };
+        document.getElementById("cm-bg-px-yd").oninput = (e) => {
+            const px = Math.max(10, parseFloat(e.target.value) || TARGET_PX_PER_YARD);
+            scene.background.pxPerYard = px;
+            const ratio = scene.background.compressionRatio || 1;
+            scene.background.scale = +((TARGET_PX_PER_YARD / px) * ratio).toFixed(3);
+            const scaleSlider = document.getElementById("cm-bg-scale");
+            if (scaleSlider) scaleSlider.value = scene.background.scale;
             requestRender();
             notifyChanged();
         };
