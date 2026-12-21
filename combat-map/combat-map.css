@@ -309,18 +309,47 @@ textarea.cm-input {
     box-sizing: border-box;
 }
 
-.cm-panel h4 {
-    margin: 0;
-    font-size: 0.8rem;
-    text-transform: uppercase;
-    letter-spacing: 0.4px;
-    color: var(--theme-accent, var(--primary-red, #5c1d1d));
-    border-bottom: 1px solid var(--theme-border, var(--border-light, #e2d7c5));
-    padding-bottom: 4px;
+.cm-panel-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
     gap: 6px;
+    cursor: pointer;
+    user-select: none;
+    border-bottom: 1px solid var(--theme-border, var(--border-light, #e2d7c5));
+    padding-bottom: 4px;
+    min-width: 0;
+}
+
+.cm-panel.collapsed .cm-panel-header {
+    border-bottom: none;
+    padding-bottom: 0;
+}
+
+.cm-panel h4 {
+    margin: 0;
+    flex: 1;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    color: var(--theme-accent, var(--primary-red, #5c1d1d));
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+
+.cm-panel-chevron {
+    font-size: 0.7rem;
+    color: var(--theme-accent, var(--accent-gold, #7d3c1b));
+    flex-shrink: 0;
+}
+
+.cm-panel-body {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
     min-width: 0;
 }
 
