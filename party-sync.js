@@ -2753,6 +2753,8 @@ window.CSCSPartyBridge = {
     })
 };
 
+let lastCombatMapRev = "";
+
 function subscribeToCombatMap(partyId) {
     if (!currentUser || !partyId) return;
     const mapRef = doc(db, "parties", partyId, "combatMap", "active");
@@ -2760,10 +2762,10 @@ function subscribeToCombatMap(partyId) {
         if (!snap.exists()) return;
         const payload = snap.data();
         if (!payload || !payload.scene) return;
-        const serialized = JSON.stringify(payload.scene);
-        if (payload.updatedByUid === currentUser.uid && serialized === lastCombatMapJson) return;
+        if (payload.clientRev && payload.clientRev === lastCombatMapRev) return;
 
-        lastCombatMapJson = serialized;
+        lastCombatMapRev = payload.clientRev || "";
+        lastCombatMapJson = JSON.stringify(payload.scene);
         isApplyingRemoteCombatMap = true;
         try {
             window.CombatMapAPI?.importState?.(payload.scene);
@@ -2791,9 +2793,12 @@ window.onCombatMapChanged = function (sceneData) {
             return;
         }
 
+        const rev = `${currentUser.uid}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
         try {
+            lastCombatMapRev = rev;
             lastCombatMapJson = serialized;
             await setDoc(doc(db, "parties", activeParty.id, "combatMap", "active"), {
+                clientRev: rev,
                 scene: cleanScene,
                 updatedByUid: currentUser.uid,
                 updatedByName: currentProfile?.displayName || currentUser.displayName || "Adventurer",
