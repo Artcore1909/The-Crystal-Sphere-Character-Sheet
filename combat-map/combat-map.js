@@ -27,9 +27,9 @@
         rulerStart: null,
         rulerEnd: null,
         viewW: 800,
-        viewH: 640
+        viewH: 640,
+        collapsedPanels: { selected: false, spawn: false, background: false, scenes: false }
     };
-
     function createDefaultScene(name = "Scene 1") {
         return {
             id: `scene_${Date.now()}`,
@@ -1686,22 +1686,34 @@
         const pets = window.CSCSBridge?.getState?.()?.pets || [];
         const savedScenes = getSavedScenes();
 
-        let selectedPanelHtml = `
-            <div class="cm-panel">
-                <h4>Selected Hex</h4>
-                <div class="hint">Click a hex to edit, or Shift+Click multiple hexes to link.</div>
-            </div>
-        `;
+        const wrapPanel = (panelKey, headerHtml, bodyHtml) => {
+            const isCollapsed = !!uiState.collapsedPanels[panelKey];
+            return `
+                <div class="cm-panel ${isCollapsed ? "collapsed" : ""}" data-panel="${panelKey}">
+                    <div class="cm-panel-header">
+                        <h4>${headerHtml}</h4>
+                        <span class="cm-panel-chevron">${isCollapsed ? "◀" : "▼"}</span>
+                    </div>
+                    <div class="cm-panel-body" style="display:${isCollapsed ? "none" : "flex"};">
+                        ${bodyHtml}
+                    </div>
+                </div>
+            `;
+        };
+
+        let selectedPanelHtml = wrapPanel(
+            "selected",
+            "Selected Hex",
+            `<div class="hint">Click a hex to edit, or Shift+Click multiple hexes to link.</div>`
+        );
 
         if (activeObj) {
             const groupData = activeObj.groupId ? (scene.groups[activeObj.groupId] || { name: "", notes: "" }) : null;
-            selectedPanelHtml = `
-                <div class="cm-panel">
-                    <h4>
-                        <span>Selected: Size ${activeObj.size}</span>
-                        <button type="button" class="cm-btn cm-mini-btn cm-btn-danger" id="cm-del-obj">Delete</button>
-                    </h4>
-
+            selectedPanelHtml = wrapPanel(
+                "selected",
+                `<span>Selected: Size ${activeObj.size}</span>
+                 <button type="button" class="cm-btn cm-mini-btn cm-btn-danger" id="cm-del-obj">Delete</button>`,
+                `
                     <div class="cm-field-row">
                         <label>Hex Name</label>
                         <input type="text" id="cm-obj-name" class="cm-input" value="${escapeHtml(activeObj.name || "")}">
@@ -1724,7 +1736,7 @@
                             <input type="color" id="cm-obj-color" value="${activeObj.color && activeObj.color.startsWith("#") ? activeObj.color : "#5c1d1d"}" style="width:100%;height:26px;padding:1px;">
                         </div>
                         <div class="cm-field-row">
-                            <label>Opacity (${Math.round((activeObj.opacity ?? 1) * 100)}%)</label>
+                            <label>Transparency (${Math.round((activeObj.opacity ?? 1) * 100)}%)</label>
                             <input type="range" id="cm-obj-opacity" min="0.1" max="1" step="0.05" value="${activeObj.opacity ?? 1}">
                         </div>
                     </div>
@@ -1783,15 +1795,14 @@
                             </div>
                         </div>
                     ` : ""}
-                </div>
-            `;
+                `
+            );
         }
 
-        sb.innerHTML = `
-            ${selectedPanelHtml}
-
-            <div class="cm-panel">
-                <h4>Spawn from Sheet</h4>
+        const spawnPanelHtml = wrapPanel(
+            "spawn",
+            "Spawn from Sheet",
+            `
                 <div class="cm-grid-2">
                     <button type="button" class="cm-btn" id="cm-spawn-char">+ Character</button>
                     <button type="button" class="cm-btn" id="cm-spawn-mount">+ Mount</button>
@@ -1822,10 +1833,13 @@
                         <button type="button" class="cm-btn" id="cm-spawn-comp-btn">Add</button>
                     </div>
                 </div>
-            </div>
+            `
+        );
 
-            <div class="cm-panel">
-                <h4>Background &amp; Grid</h4>
+        const bgPanelHtml = wrapPanel(
+            "background",
+            "Background &amp; Grid",
+            `
                 <div class="cm-field-row">
                     <label>Map Background (Folder)</label>
                     <select id="cm-bg-select" class="cm-select">${bgOpts}</select>
@@ -1877,10 +1891,13 @@
                         <input type="range" id="cm-grid-opacity" min="0.05" max="1" step="0.05" value="${scene.grid.opacity ?? 0.45}">
                     </div>
                 </div>
-            </div>
+            `
+        );
 
-            <div class="cm-panel">
-                <h4>Scenes</h4>
+        const scenesPanelHtml = wrapPanel(
+            "scenes",
+            "Scenes",
+            `
                 <div style="display:flex;gap:4px;">
                     <input type="text" id="cm-scene-name-input" class="cm-input" value="${escapeHtml(scene.name || "Scene 1")}" style="flex:1;" placeholder="Scene name...">
                     <button type="button" class="cm-btn" id="cm-scene-save">Save</button>
@@ -1902,8 +1919,26 @@
                         </div>
                     `).join("")}
                 </div>
-            </div>
-        `;
+            `
+        );
+
+        sb.innerHTML = `${selectedPanelHtml}${spawnPanelHtml}${bgPanelHtml}${scenesPanelHtml}`;
+
+        sb.querySelectorAll(".cm-panel-header").forEach(hdr => {
+            hdr.onclick = (e) => {
+                if (e.target.closest("button, input, select")) return;
+                const panel = hdr.closest(".cm-panel");
+                const key = panel?.dataset.panel;
+                if (!key) return;
+                uiState.collapsedPanels[key] = !uiState.collapsedPanels[key];
+                const isCollapsed = !!uiState.collapsedPanels[key];
+                panel.classList.toggle("collapsed", isCollapsed);
+                const body = panel.querySelector(".cm-panel-body");
+                const chev = hdr.querySelector(".cm-panel-chevron");
+                if (body) body.style.display = isCollapsed ? "none" : "flex";
+                if (chev) chev.textContent = isCollapsed ? "◀" : "▼";
+            };
+        });
 
         bindSidebarEvents(activeObj);
     }
