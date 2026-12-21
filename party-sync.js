@@ -1254,6 +1254,9 @@ window.deleteActiveParty = async function () {
     const groupsSnap = await getDocs(collection(db, "parties", partyId, "chatGroups")).catch(() => ({ docs: [] }));
     for (const d of groupsSnap.docs) await deleteDoc(d.ref).catch(() => {});
 
+    const combatMapSnap = await getDocs(collection(db, "parties", partyId, "combatMap")).catch(() => ({ docs: [] }));
+    for (const d of combatMapSnap.docs) await deleteDoc(d.ref).catch(() => {});
+
     const membersSnap = await getDocs(collection(db, "parties", partyId, "members"));
     for (const d of membersSnap.docs) await deleteDoc(d.ref);
 
