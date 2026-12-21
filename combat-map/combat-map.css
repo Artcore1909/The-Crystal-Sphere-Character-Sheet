@@ -59,6 +59,9 @@
 
 .cm-select,
 .cm-input {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
     padding: 4px 6px;
     font-size: 0.78rem;
     border-radius: 4px;
@@ -68,9 +71,13 @@
     box-sizing: border-box;
 }
 
+textarea.cm-input {
+    resize: none;
+}
+
 .cm-workspace {
     display: grid;
-    grid-template-columns: 1fr 270px;
+    grid-template-columns: minmax(0, 1fr) 275px;
     gap: 10px;
     align-items: stretch;
 }
@@ -86,14 +93,12 @@
     width: 100%;
     height: 640px;
     min-height: 440px;
-    resize: vertical;
     overflow: hidden;
     border: 1.5px solid var(--theme-border, var(--border-warm, #d3c4a8));
     border-radius: 6px;
     background: var(--theme-bg-deep, #1a1816);
     user-select: none;
 }
-
 #cm-canvas {
     display: block;
     width: 100%;
@@ -173,7 +178,7 @@
 }
 
 .cm-hex-note-body textarea {
-    resize: vertical;
+    resize: none;
     min-height: 44px;
 }
 
@@ -280,9 +285,12 @@
     display: flex;
     flex-direction: column;
     gap: 10px;
+    min-width: 0;
     max-height: 640px;
     overflow-y: auto;
+    overflow-x: hidden;
     padding-right: 2px;
+    box-sizing: border-box;
 }
 
 .cm-panel {
@@ -293,6 +301,8 @@
     display: flex;
     flex-direction: column;
     gap: 7px;
+    min-width: 0;
+    box-sizing: border-box;
 }
 
 .cm-panel h4 {
@@ -306,12 +316,15 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 6px;
+    min-width: 0;
 }
 
 .cm-field-row {
     display: flex;
     flex-direction: column;
     gap: 2px;
+    min-width: 0;
 }
 
 .cm-field-row label {
@@ -324,14 +337,30 @@
 
 .cm-grid-2 {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 6px;
+    min-width: 0;
 }
 
 .cm-grid-3 {
     display: grid;
-    grid-template-columns: 1fr 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
     gap: 5px;
+    min-width: 0;
+}
+
+.cm-rot-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 5px;
+    align-items: center;
+    min-width: 0;
+}
+
+.cm-grid-2 > *,
+.cm-grid-3 > *,
+.cm-rot-row > * {
+    min-width: 0;
 }
 
 .cm-mini-btn {
