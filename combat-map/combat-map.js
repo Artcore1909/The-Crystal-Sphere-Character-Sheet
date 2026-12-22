@@ -2247,7 +2247,7 @@
                     </div>
 
                     <div class="cm-grid-2">
-                        <button type="button" class="cm-btn" id="cm-toggle-hex-text" ${dis}>${activeObj.showText ? "Show" : "Hide"} Text</button>
+                        <button type="button" class="cm-btn" id="cm-toggle-hex-text" ${dis}>${activeObj.showText ? "Hide" : "Show"} Text</button>
                         <select id="cm-obj-size" class="cm-select" ${dis}>
                             ${["A", "B", "C", "D"].map(s => `<option value="${s}" ${activeObj.size === s ? "selected" : ""}>Size ${s}</option>`).join("")}
                         </select>
