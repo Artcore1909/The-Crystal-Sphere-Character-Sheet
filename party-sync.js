@@ -2842,7 +2842,10 @@ const LIBRARY_KIND_LABELS = {
     ethnos: "Ethnoses",
     deity: "Deities",
     encounter_chart: "Encounter Charts",
-    house_rules: "House Rules"
+    house_rules: "House Rules",
+    combat_scene: "Combat Map Scenes",
+    combat_hex_art: "Combat Map Hex Art",
+    combat_background: "Combat Map Backgrounds"
 };
 
 function canonicalizeValue(val) {
@@ -3039,6 +3042,53 @@ function getLocalCustomExportables() {
         });
     });
 
+    if (window.CombatMapAPI) {
+        (window.CombatMapAPI.getSavedScenes?.() || []).forEach(sc => {
+            if (!sc || !sc.name) return;
+            list.push({
+                localKey: `combat_scene::${sc.id || sc.name}`,
+                sourceKey: sc.id || sc.name,
+                kind: "combat_scene",
+                creatorKind: "combat_scene",
+                title: sc.name,
+                summary: `${(sc.objects || []).length} hex(es)`,
+                payload: cloneClean(sc),
+                subProfiles: {},
+                contentHash: computeContentHash("combat_scene", sc)
+            });
+        });
+
+        (window.CombatMapAPI.getImportedHexArt?.() || []).forEach(art => {
+            if (!art || !art.name || !art.src) return;
+            list.push({
+                localKey: `combat_hex_art::${art.id || art.name}`,
+                sourceKey: art.id || art.name,
+                kind: "combat_hex_art",
+                creatorKind: "combat_hex_art",
+                title: art.name,
+                summary: "Custom Hex Token Art",
+                payload: cloneClean(art),
+                subProfiles: {},
+                contentHash: computeContentHash("combat_hex_art", art)
+            });
+        });
+
+        (window.CombatMapAPI.getImportedBackgrounds?.() || []).forEach(bg => {
+            if (!bg || !bg.name || !bg.src) return;
+            list.push({
+                localKey: `combat_background::${bg.id || bg.name}`,
+                sourceKey: bg.id || bg.name,
+                kind: "combat_background",
+                creatorKind: "combat_background",
+                title: bg.name,
+                summary: "Custom Combat Map Background",
+                payload: cloneClean(bg),
+                subProfiles: {},
+                contentHash: computeContentHash("combat_background", bg)
+            });
+        });
+    }
+
     return list.sort((a, b) => a.title.localeCompare(b.title, undefined, { sensitivity: "base" }));
 }
 
@@ -3113,6 +3163,23 @@ function getExistingLocalRecordsForKind(kind) {
         (window.houseRulesData || []).forEach(sec => {
             if (sec?.title) names.add(sec.title.trim().toLowerCase());
             addCustomHash(sec);
+        });
+    }
+
+    } else if (kind === "combat_scene" && window.CombatMapAPI) {
+        (window.CombatMapAPI.getSavedScenes?.() || []).forEach(sc => {
+            if (sc?.name) names.add(sc.name.trim().toLowerCase());
+            addCustomHash(sc);
+        });
+    } else if (kind === "combat_hex_art" && window.CombatMapAPI) {
+        (window.CombatMapAPI.getImportedHexArt?.() || []).forEach(art => {
+            if (art?.name) names.add(art.name.trim().toLowerCase());
+            addCustomHash(art);
+        });
+    } else if (kind === "combat_background" && window.CombatMapAPI) {
+        (window.CombatMapAPI.getImportedBackgrounds?.() || []).forEach(bg => {
+            if (bg?.name) names.add(bg.name.trim().toLowerCase());
+            addCustomHash(bg);
         });
     }
 
@@ -3874,6 +3941,12 @@ async function executeLibraryImportCommit(itemsToImport, skippedExact) {
             if (shouldPushToParty && typeof window.onHouseRulesSaved === "function") {
                 await window.onHouseRulesSaved();
             }
+        } else if (kind === "combat_scene" && window.CombatMapAPI) {
+            window.CombatMapAPI.importSavedScene(payload, finalTitle);
+        } else if (kind === "combat_hex_art" && window.CombatMapAPI) {
+            window.CombatMapAPI.importHexArtAsset(finalTitle, payload.src);
+        } else if (kind === "combat_background" && window.CombatMapAPI) {
+            window.CombatMapAPI.importBackgroundAsset(finalTitle, payload.src);
         }
         importedCount++;
     }
