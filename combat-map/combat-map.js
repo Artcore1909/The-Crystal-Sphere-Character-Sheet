@@ -1769,11 +1769,11 @@
                 <div class="cm-topbar">
                     <div class="cm-toolbar-group">
                         <span style="font-size:0.75rem;font-weight:bold;">Add Hex:</span>
-                        <button type="button" class="cm-btn cm-add-size" data-size="A">+ Size A (½")</button>
-                        <button type="button" class="cm-btn cm-add-size" data-size="B">+ Size B (1")</button>
-                        <button type="button" class="cm-btn cm-add-size" data-size="C">+ Size C (2")</button>
-                        <button type="button" class="cm-btn cm-add-size" data-size="D">+ Size D (3")</button>
-                        <button type="button" id="cm-add-freenote" class="cm-btn">+ Free Text / Initiative</button>
+                        <button type="button" class="cm-btn cm-add-size" data-size="A">+ A</button>
+                        <button type="button" class="cm-btn cm-add-size" data-size="B">+ B</button>
+                        <button type="button" class="cm-btn cm-add-size" data-size="C">+ C</button>
+                        <button type="button" class="cm-btn cm-add-size" data-size="D">+ D</button>
+                        <button type="button" id="cm-add-freenote" class="cm-btn">+ Text</button>
                     </div>
                     <div class="cm-toolbar-group">
                         <button type="button" id="cm-link-btn" class="cm-btn">Link Selected</button>
