@@ -220,23 +220,35 @@
                 const img = new Image();
                 img.onerror = reject;
                 img.onload = () => {
-                    let w = img.width;
-                    let h = img.height;
-                    if (w > maxDim || h > maxDim) {
-                        const scale = Math.min(maxDim / w, maxDim / h);
-                        w = Math.max(1, Math.round(w * scale));
-                        h = Math.max(1, Math.round(h * scale));
+                    const maxDataUrlBytes = maxDim >= 1000 ? 520000 : 120000;
+                    let curMaxDim = maxDim;
+                    let curQuality = quality;
+                    let best = null;
+
+                    for (let attempt = 0; attempt < 5; attempt++) {
+                        let w = img.width;
+                        let h = img.height;
+                        if (w > curMaxDim || h > curMaxDim) {
+                            const scale = Math.min(curMaxDim / w, curMaxDim / h);
+                            w = Math.max(1, Math.round(w * scale));
+                            h = Math.max(1, Math.round(h * scale));
+                        }
+                        const off = document.createElement("canvas");
+                        off.width = w;
+                        off.height = h;
+                        const octx = off.getContext("2d");
+                        octx.drawImage(img, 0, 0, w, h);
+                        let dataUrl = off.toDataURL("image/webp", curQuality);
+                        if (!dataUrl.startsWith("data:image/webp")) {
+                            dataUrl = off.toDataURL("image/png");
+                        }
+                        best = { dataUrl, origWidth: img.width, origHeight: img.height, outWidth: w, outHeight: h };
+                        if (dataUrl.length <= maxDataUrlBytes) break;
+
+                        curQuality = Math.max(0.55, +(curQuality - 0.1).toFixed(2));
+                        curMaxDim = Math.round(curMaxDim * 0.78);
                     }
-                    const off = document.createElement("canvas");
-                    off.width = w;
-                    off.height = h;
-                    const octx = off.getContext("2d");
-                    octx.drawImage(img, 0, 0, w, h);
-                    let dataUrl = off.toDataURL("image/webp", quality);
-                    if (!dataUrl.startsWith("data:image/webp")) {
-                        dataUrl = off.toDataURL("image/png");
-                    }
-                    resolve({ dataUrl, origWidth: img.width, origHeight: img.height, outWidth: w, outHeight: h });
+                    resolve(best);
                 };
                 img.src = reader.result;
             };
@@ -2389,7 +2401,7 @@
                 </div>
                 <div class="hint" style="font-size:0.7rem;line-height:1.3;">
                     <strong>Scale:</strong> 1 Hex = 1&quot; (flat-to-flat) = 1 Yard.<br>
-                    <strong>Target Image:</strong> 72 px/hex (e.g. 1440&times;1080 = ~20&times;15 yds; max upload 1600 px).
+                    <strong>Target Image:</strong> 72 px/hex (e.g. 1440&times;1080 = ~20&times;15 yds). Uploads auto-fit under ~520 KB for party sync; use <code>backgrounds/</code> for unlimited 4K+ maps.
                 </div>
                 <div class="cm-grid-2">
                     <div class="cm-field-row">
@@ -2730,7 +2742,7 @@
             document.getElementById("cm-bg-file").onchange = async (e) => {
                 const file = e.target.files[0];
                 if (!file) return;
-                const res = await compressImageFile(file, 1600, 0.80);
+                const res = await compressImageFile(file, 3600, 0.84);
                 addPersonalImportedBackground(file.name.replace(/\.[^.]+$/, ""), res.dataUrl);
                 scene.background.src = res.dataUrl;
                 scene.background.compressionRatio = res.origWidth / res.outWidth;
