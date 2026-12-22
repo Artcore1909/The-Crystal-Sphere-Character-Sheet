@@ -3164,8 +3164,6 @@ function getExistingLocalRecordsForKind(kind) {
             if (sec?.title) names.add(sec.title.trim().toLowerCase());
             addCustomHash(sec);
         });
-    }
-
     } else if (kind === "combat_scene" && window.CombatMapAPI) {
         (window.CombatMapAPI.getSavedScenes?.() || []).forEach(sc => {
             if (sc?.name) names.add(sc.name.trim().toLowerCase());
