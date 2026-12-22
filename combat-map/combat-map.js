@@ -1331,7 +1331,7 @@
         });
     }
 
-    function spawnPetFromSheet(idx, offsetCols = 0) {
+    function spawnPetFromSheet(idx, offsetX = 0) {
         const pets = window.CSCSBridge?.getState?.()?.pets || [];
         const p = pets[idx];
         if (!p) return;
@@ -1339,8 +1339,8 @@
         const notes = `VIT: ${p.vitalityMax} (Lost: ${p.vitalityLost}) | Pace: ${p.pace} | Avoid: ${p.avoidance}`;
         spawnCreatureGroup(pName, p.size || "A", notes, "#2b6cb0", {
             role: "pet",
-            prefKey: `pet_${idx}`,
-            offsetX: offsetCols * BASE_R * 1.5
+            prefKey: `pet_${idx + 1}`,
+            offsetX
         });
     }
 
@@ -1350,8 +1350,12 @@
             alert("No pets or thralls configured on the Combat tab.");
             return;
         }
-        pets.forEach((_, idx) => {
-            spawnPetFromSheet(idx, idx);
+        let cursorX = 0;
+        pets.forEach((p, idx) => {
+            const { baseSize } = parseSheetSizeCode(p.size || "A");
+            const r = BASE_R * (SIZE_MULT[baseSize] || 1);
+            spawnPetFromSheet(idx, cursorX);
+            cursorX += Math.max(BASE_R * 1.5, r * 2.2);
         });
     }
 
@@ -1816,10 +1820,19 @@
         });
         ro.observe(stageWrapper);
 
+        const tabObserver = new MutationObserver(() => {
+            if (tab.classList.contains("active")) {
+                renderToolbarControls();
+                renderSidebar();
+                renderFreeNotesOverlay();
+                requestRender();
+            }
+        });
+        tabObserver.observe(tab, { attributes: true, attributeFilter: ["class"] });
+
         bindTopbarEvents();
         loadInitialData();
     }
-
     function bindTopbarEvents() {
         const setTool = (tool) => {
             uiState.tool = tool;
@@ -2043,14 +2056,22 @@
                         <input type="range" id="cm-obj-art-scale" min="0.5" max="2.5" step="0.05" value="${activeObj.artScale || 1}" ${dis}>
                     </div>
 
+                    ${activeObj.spawnMeta ? `
+                        <div class="hint" style="font-size:0.68rem;">
+                            Art auto-saved as default for: <strong>${escapeHtml(activeObj.spawnMeta.role)}${activeObj.spawnMeta.role !== "character" ? ` (${activeObj.spawnMeta.key}, part ${activeObj.spawnMeta.partIndex + 1})` : ""}</strong>
+                        </div>
+                    ` : ""}
+
                     ${groupData ? `
                         <div style="border-top:1px dashed var(--theme-border, #d3c4a8);padding-top:6px;margin-top:4px;display:flex;flex-direction:column;gap:6px;">
                             <div class="cm-field-row">
                                 <label>Linked Group Art (Span All Joined Hexes)</label>
-                                <div class="cm-grid-2">
-                                    <button type="button" class="cm-btn" id="cm-grp-art-span" ${canEditGrp ? "" : "disabled"}>Span Selected Art</button>
-                                    <button type="button" class="cm-btn" id="cm-grp-art-clear" ${canEditGrp ? "" : "disabled"}>Clear Span</button>
+                                <div class="cm-grid-3">
+                                    <button type="button" class="cm-btn" id="cm-grp-art-span" ${canEditGrp ? "" : "disabled"}>Span Art</button>
+                                    <button type="button" class="cm-btn" id="cm-grp-art-upload" ${canEditGrp ? "" : "disabled"}>Import &amp; Span</button>
+                                    <button type="button" class="cm-btn" id="cm-grp-art-clear" ${canEditGrp ? "" : "disabled"}>Clear</button>
                                 </div>
+                                <input type="file" id="cm-grp-art-file" accept="image/*" style="display:none;">
                             </div>
                             <div class="cm-field-row">
                                 <label>Linked Group Name</label>
@@ -2074,9 +2095,9 @@
                     <button type="button" class="cm-btn" id="cm-spawn-char">+ Character</button>
                     <button type="button" class="cm-btn" id="cm-spawn-mount">+ Mount</button>
                 </div>
-                ${pets.length > 0 ? `
-                    <div class="cm-field-row">
-                        <label>Pets &amp; Thralls (${pets.length})</label>
+                <div class="cm-field-row">
+                    <label>Pets &amp; Thralls (${pets.length})</label>
+                    ${pets.length > 0 ? `
                         <button type="button" class="cm-btn" id="cm-spawn-all-pets">+ Spawn All Pets / Thralls</button>
                         <div style="display:flex;gap:4px;margin-top:4px;">
                             <select id="cm-spawn-pet-sel" class="cm-select" style="flex:1;">
@@ -2084,8 +2105,8 @@
                             </select>
                             <button type="button" class="cm-btn" id="cm-spawn-pet-btn" style="flex-shrink:0;">Add</button>
                         </div>
-                    </div>
-                ` : ""}
+                    ` : `<div class="hint">No pets/thralls on Combat tab yet.</div>`}
+                </div>
                 <div class="cm-field-row">
                     <label>Spawn Compendium Creature</label>
                     <div style="display:flex;gap:4px;">
@@ -2299,7 +2320,7 @@
             document.getElementById("cm-obj-art-file").onchange = async (e) => {
                 const file = e.target.files[0];
                 if (!file) return;
-                const { dataUrl } = await compressImageFile(file, 512, 0.84);
+                const { dataUrl } = await compressImageFile(file, 256, 0.80);
                 addPersonalImportedArt(file.name.replace(/\.[^.]+$/, ""), dataUrl);
                 activeObj.artSrc = dataUrl;
                 rememberObjectArtChoice(activeObj, dataUrl, false);
@@ -2322,13 +2343,31 @@
                 grpSpanBtn.onclick = () => {
                     const chosenSrc = artSel.value || activeObj.artSrc || "";
                     if (!chosenSrc) {
-                        alert("Select or import an image in Hex Art first, then click 'Span Selected Art'.");
+                        alert("Select or import an image in Hex Art first, then click 'Span Art'.");
                         return;
                     }
                     if (!scene.groups[activeObj.groupId]) scene.groups[activeObj.groupId] = {};
                     scene.groups[activeObj.groupId].artSrc = chosenSrc;
                     scene.groups[activeObj.groupId].anchorId = scene.groups[activeObj.groupId].anchorId || activeObj.id;
                     rememberObjectArtChoice(activeObj, chosenSrc, true);
+                    requestRender();
+                    notifyChanged();
+                };
+            }
+            const grpUploadBtn = document.getElementById("cm-grp-art-upload");
+            const grpFileIn = document.getElementById("cm-grp-art-file");
+            if (grpUploadBtn && grpFileIn && activeObj.groupId && canEditLinkedGroup(activeObj.groupId)) {
+                grpUploadBtn.onclick = () => grpFileIn.click();
+                grpFileIn.onchange = async (e) => {
+                    const file = e.target.files[0];
+                    if (!file) return;
+                    const { dataUrl } = await compressImageFile(file, 512, 0.80);
+                    addPersonalImportedArt(file.name.replace(/\.[^.]+$/, ""), dataUrl);
+                    if (!scene.groups[activeObj.groupId]) scene.groups[activeObj.groupId] = {};
+                    scene.groups[activeObj.groupId].artSrc = dataUrl;
+                    scene.groups[activeObj.groupId].anchorId = scene.groups[activeObj.groupId].anchorId || activeObj.id;
+                    rememberObjectArtChoice(activeObj, dataUrl, true);
+                    renderSidebar();
                     requestRender();
                     notifyChanged();
                 };
@@ -2394,7 +2433,7 @@
             document.getElementById("cm-bg-file").onchange = async (e) => {
                 const file = e.target.files[0];
                 if (!file) return;
-                const res = await compressImageFile(file, 1920, 0.84);
+                const res = await compressImageFile(file, 1600, 0.80);
                 scene.background.src = res.dataUrl;
                 scene.background.compressionRatio = res.origWidth / res.outWidth;
                 const pxPerYd = scene.background.pxPerYard || TARGET_PX_PER_YARD;
