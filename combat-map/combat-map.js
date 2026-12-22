@@ -10,12 +10,9 @@
     const BASE_R = TARGET_PX_PER_YARD / SQRT3;
     const STORAGE_SCENES_KEY = "cscs_combat_map_scenes_v1";
     const STORAGE_ACTIVE_KEY = "cscs_combat_map_active_v1";
-    const STORAGE_CUSTOM_ART_KEY = "cscs_combat_map_custom_art_v1";
-
     const SIZE_MULT = { A: 0.5, B: 1, C: 2, D: 3 };
 
     const imageCache = new Map();
-    let customHexArtLibrary = [];
     let canvas, ctx, stageWrapper, overlayLayer, rulerPill;
 
     let uiState = {
@@ -30,6 +27,7 @@
         viewH: 640,
         collapsedPanels: { selected: false, spawn: false, background: false, scenes: false }
     };
+
     function createDefaultScene(name = "Scene 1") {
         return {
             id: `scene_${Date.now()}`,
@@ -52,9 +50,8 @@
                 pxPerYard: 72,
                 compressionRatio: 1
             },
-            // Add pxPerYard default when creating/loading scenes if missing
             objects: [],
-            groups: {}, // groupId -> { name, notes }
+            groups: {}, // groupId -> { name, notes, artSrc, artScale, anchorId }
             freeNotes: []
         };
     }
@@ -62,7 +59,94 @@
     let scene = createDefaultScene();
 
     // ---------------------------------------------------------------------
-    // Image Loading & Compression (VTT-friendly)
+    // Party & Ownership Context + Per-User Art Preferences
+    // ---------------------------------------------------------------------
+    function getPartyContext() {
+        if (window.CSCSPartyBridge && typeof window.CSCSPartyBridge.getContext === "function") {
+            const ctxData = window.CSCSPartyBridge.getContext();
+            return {
+                currentUid: ctxData.currentUid || "local_user",
+                currentName: ctxData.currentName || "Player",
+                inParty: !!ctxData.inParty,
+                isLoreMaster: ctxData.isLoreMaster !== undefined ? !!ctxData.isLoreMaster : true,
+                members: Array.isArray(ctxData.members) ? ctxData.members : []
+            };
+        }
+        return { currentUid: "local_user", currentName: "Player", inParty: false, isLoreMaster: true, members: [] };
+    }
+
+    function canEditHexObject(obj) {
+        if (!obj) return false;
+        const { currentUid, isLoreMaster } = getPartyContext();
+        if (isLoreMaster) return true;
+        if (!obj.ownerUid) return false;
+        return obj.ownerUid === currentUid;
+    }
+
+    function canEditLinkedGroup(groupId) {
+        const { isLoreMaster } = getPartyContext();
+        if (isLoreMaster) return true;
+        const members = scene.objects.filter(o => o.groupId === groupId);
+        return members.length > 0 && members.every(canEditHexObject);
+    }
+
+    function getUserArtPrefsKey() {
+        const { currentUid } = getPartyContext();
+        return `cscs_cm_art_prefs_v1_${currentUid || "local_user"}`;
+    }
+
+    function getUserArtPrefs() {
+        try {
+            const raw = localStorage.getItem(getUserArtPrefsKey());
+            const parsed = raw ? JSON.parse(raw) : {};
+            return {
+                importedArt: Array.isArray(parsed.importedArt) ? parsed.importedArt : [],
+                character: parsed.character && typeof parsed.character === "object" ? parsed.character : {},
+                mount: parsed.mount && typeof parsed.mount === "object" ? parsed.mount : {},
+                pets: parsed.pets && typeof parsed.pets === "object" ? parsed.pets : {}
+            };
+        } catch {
+            return { importedArt: [], character: {}, mount: {}, pets: {} };
+        }
+    }
+
+    function saveUserArtPrefs(prefs) {
+        try {
+            localStorage.setItem(getUserArtPrefsKey(), JSON.stringify(prefs));
+        } catch (_) {}
+    }
+
+    function addPersonalImportedArt(name, dataUrl) {
+        const prefs = getUserArtPrefs();
+        if (!prefs.importedArt.some(a => a.src === dataUrl)) {
+            prefs.importedArt.push({ name, src: dataUrl });
+            saveUserArtPrefs(prefs);
+        }
+    }
+
+    function rememberObjectArtChoice(obj, artSrc, isGroupSpan = false) {
+        if (!obj || !obj.spawnMeta) return;
+        const meta = obj.spawnMeta;
+        const prefs = getUserArtPrefs();
+
+        if (meta.role === "character") {
+            if (!prefs.character[meta.key]) prefs.character[meta.key] = { parts: [], groupArtSrc: "" };
+            if (isGroupSpan) prefs.character[meta.key].groupArtSrc = artSrc;
+            else prefs.character[meta.key].parts[meta.partIndex || 0] = artSrc;
+        } else if (meta.role === "mount") {
+            if (!prefs.mount[meta.key]) prefs.mount[meta.key] = { parts: [], groupArtSrc: "" };
+            if (isGroupSpan) prefs.mount[meta.key].groupArtSrc = artSrc;
+            else prefs.mount[meta.key].parts[meta.partIndex || 0] = artSrc;
+        } else if (meta.role === "pet") {
+            if (!prefs.pets[meta.key]) prefs.pets[meta.key] = { parts: [], groupArtSrc: "" };
+            if (isGroupSpan) prefs.pets[meta.key].groupArtSrc = artSrc;
+            else prefs.pets[meta.key].parts[meta.partIndex || 0] = artSrc;
+        }
+        saveUserArtPrefs(prefs);
+    }
+
+    // ---------------------------------------------------------------------
+    // Image Loading & Compression
     // ---------------------------------------------------------------------
     function getImage(src) {
         if (!src) return null;
@@ -105,13 +189,7 @@
                     if (!dataUrl.startsWith("data:image/webp")) {
                         dataUrl = off.toDataURL("image/png");
                     }
-                    resolve({
-                        dataUrl,
-                        origWidth: img.width,
-                        origHeight: img.height,
-                        outWidth: w,
-                        outHeight: h
-                    });
+                    resolve({ dataUrl, origWidth: img.width, origHeight: img.height, outWidth: w, outHeight: h });
                 };
                 img.src = reader.result;
             };
@@ -149,8 +227,10 @@
     }
 
     function hexDistanceWorld(x1, y1, x2, y2) {
-        const a1 = axialRound(...Object.values(worldToAxialFrac(x1, y1)));
-        const a2 = axialRound(...Object.values(worldToAxialFrac(x2, y2)));
+        const f1 = worldToAxialFrac(x1, y1);
+        const f2 = worldToAxialFrac(x2, y2);
+        const a1 = axialRound(f1.q, f1.r);
+        const a2 = axialRound(f2.q, f2.r);
         const dq = a1.q - a2.q;
         const dr = a1.r - a2.r;
         const ds = (-a1.q - a1.r) - (-a2.q - a2.r);
@@ -167,7 +247,7 @@
 
         for (let i = 0; i < 6; i++) {
             const cornerRad = (i * Math.PI) / 3;
-            const edgeRad = ((i * 2 + 1) * Math.PI) / 6; // 30°, 90°, 150°, 210°, 270°, 330°
+            const edgeRad = ((i * 2 + 1) * Math.PI) / 6;
 
             vertices.push({
                 x: center.x + BASE_R * Math.cos(cornerRad),
@@ -199,7 +279,7 @@
         };
         if (size === "A") return closest([center, ...interiorAngles, ...edgeMidpoints, ...vertices]);
         if (size === "C") return closest(vertices);
-        return center; // Sizes B & D snap to hex centers
+        return center;
     }
 
     function worldToScreen(wx, wy) {
@@ -285,6 +365,74 @@
         targetCtx.closePath();
     }
 
+    function appendTransformedHexSubpath(targetCtx, cx, cy, r, rotRad) {
+        for (let i = 0; i < 6; i++) {
+            const a = (i * Math.PI) / 3 + rotRad;
+            const px = cx + r * Math.cos(a);
+            const py = cy + r * Math.sin(a);
+            if (i === 0) targetCtx.moveTo(px, py);
+            else targetCtx.lineTo(px, py);
+        }
+        targetCtx.closePath();
+    }
+
+    function drawGroupSpannedArt(groupId) {
+        const grp = scene.groups?.[groupId];
+        if (!grp || !grp.artSrc) return;
+        const artImg = getImage(grp.artSrc);
+        if (!artImg) return;
+
+        const members = scene.objects.filter(o => o.groupId === groupId);
+        if (members.length === 0) return;
+
+        const anchor = members.find(m => m.id === grp.anchorId) || members[0];
+        const aRad = ((anchor.rotDeg || 0) * Math.PI) / 180;
+        const cosInv = Math.cos(-aRad);
+        const sinInv = Math.sin(-aRad);
+
+        let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+        const localShapes = members.map(m => {
+            const dx = m.x - anchor.x;
+            const dy = m.y - anchor.y;
+            const lx = dx * cosInv - dy * sinInv;
+            const ly = dx * sinInv + dy * cosInv;
+            const lRot = (((m.rotDeg || 0) - (anchor.rotDeg || 0)) * Math.PI) / 180;
+            const r = BASE_R * (SIZE_MULT[m.size] || 1);
+            for (let k = 0; k < 6; k++) {
+                const va = (k * Math.PI) / 3 + lRot;
+                const vx = lx + r * Math.cos(va);
+                const vy = ly + r * Math.sin(va);
+                if (vx < minX) minX = vx;
+                if (vx > maxX) maxX = vx;
+                if (vy < minY) minY = vy;
+                if (vy > maxY) maxY = vy;
+            }
+            return { lx, ly, r, lRot };
+        });
+
+        const bw = maxX - minX;
+        const bh = maxY - minY;
+        if (bw <= 0 || bh <= 0) return;
+
+        ctx.save();
+        ctx.translate(anchor.x, anchor.y);
+        ctx.rotate(aRad);
+        ctx.globalAlpha = anchor.opacity ?? 1;
+
+        ctx.beginPath();
+        localShapes.forEach(s => appendTransformedHexSubpath(ctx, s.lx, s.ly, s.r, s.lRot));
+        ctx.clip();
+
+        const artScale = grp.artScale || 1;
+        const fit = Math.max(bw / artImg.width, bh / artImg.height) * artScale;
+        const dw = artImg.width * fit;
+        const dh = artImg.height * fit;
+        const cx = (minX + maxX) / 2;
+        const cy = (minY + maxY) / 2;
+        ctx.drawImage(artImg, cx - dw / 2, cy - dh / 2, dw, dh);
+        ctx.restore();
+    }
+
     function drawScene() {
         if (!canvas || !ctx) return;
         const dpr = window.devicePixelRatio || 1;
@@ -307,23 +455,20 @@
 
         // 1. Background Image
         const bg = scene.background;
-        if (bg.src) {
-            const bgImg = getImage(bg.src);
-            if (bgImg) {
-                ctx.save();
-                ctx.globalAlpha = bg.opacity ?? 1;
-                ctx.translate(bg.x || 0, bg.y || 0);
-                ctx.rotate(((bg.rotDeg || 0) * Math.PI) / 180);
-                const sc = bg.scale || 1;
-                ctx.scale(sc, sc);
-                ctx.drawImage(bgImg, -bgImg.width / 2, -bgImg.height / 2);
-                ctx.restore();
-            }
+        const loadedBgImg = bg.src ? getImage(bg.src) : null;
+        if (loadedBgImg) {
+            ctx.save();
+            ctx.globalAlpha = bg.opacity ?? 1;
+            ctx.translate(bg.x || 0, bg.y || 0);
+            ctx.rotate(((bg.rotDeg || 0) * Math.PI) / 180);
+            const sc = bg.scale || 1;
+            ctx.scale(sc, sc);
+            ctx.drawImage(loadedBgImg, -loadedBgImg.width / 2, -loadedBgImg.height / 2);
+            ctx.restore();
         }
 
         // 2. Hex Grid (clipped & bounded to background image if present)
         if (scene.grid.visible) {
-            const loadedBgImg = bg.src ? getImage(bg.src) : null;
             const viewCorners = [
                 screenToWorld(0, 0),
                 screenToWorld(w, 0),
@@ -363,7 +508,6 @@
                 minY = Math.max(minY, Math.min(...imgCorners.map(c => c.y)) - BASE_R * 2);
                 maxY = Math.min(maxY, Math.max(...imgCorners.map(c => c.y)) + BASE_R * 2);
 
-                // Clip grid strictly to the map image rectangle
                 ctx.save();
                 ctx.translate(bx, by);
                 ctx.rotate(rad);
@@ -425,22 +569,27 @@
             ctx.restore();
         });
 
-        // 4. Hex Objects sorted by zIndex
+        // 4. Hex Objects sorted by zIndex (supporting group-spanned art & per-hex art)
         const sorted = [...scene.objects].sort((a, b) => (a.zIndex || 0) - (b.zIndex || 0));
         const activeObj = scene.objects.find(o => o.id === uiState.activeId);
         const activeGroupId = activeObj?.groupId || null;
+
+        // Track lowest-zIndex pass per group that uses group.artSrc
+        const groupSpannedRendered = new Set();
 
         sorted.forEach(obj => {
             const r = BASE_R * (SIZE_MULT[obj.size] || 1);
             const isSelected = uiState.selectedIds.includes(obj.id);
             const isGroupPeer = Boolean(activeGroupId && obj.groupId === activeGroupId);
+            const grp = obj.groupId ? scene.groups?.[obj.groupId] : null;
+            const hasGroupArt = Boolean(grp && grp.artSrc);
 
+            // Base fill
             ctx.save();
             ctx.translate(obj.x, obj.y);
             ctx.rotate(((obj.rotDeg || 0) * Math.PI) / 180);
             ctx.globalAlpha = obj.opacity ?? 1;
 
-            // Clip & fill interior + art
             drawHexPath(ctx, 0, 0, r);
             ctx.save();
             ctx.clip();
@@ -448,7 +597,7 @@
                 ctx.fillStyle = obj.color;
                 ctx.fill();
             }
-            if (obj.artSrc) {
+            if (!hasGroupArt && obj.artSrc) {
                 const artImg = getImage(obj.artSrc);
                 if (artImg) {
                     const artScale = obj.artScale || 1;
@@ -459,8 +608,20 @@
                 }
             }
             ctx.restore();
+            ctx.restore();
 
-            // Border
+            // Draw spanned group art right after filling the first member of the group
+            if (hasGroupArt && !groupSpannedRendered.has(obj.groupId)) {
+                groupSpannedRendered.add(obj.groupId);
+                drawGroupSpannedArt(obj.groupId);
+            }
+
+            // Border, facing pip, & label
+            ctx.save();
+            ctx.translate(obj.x, obj.y);
+            ctx.rotate(((obj.rotDeg || 0) * Math.PI) / 180);
+            ctx.globalAlpha = obj.opacity ?? 1;
+
             drawHexPath(ctx, 0, 0, r);
             if (isSelected) {
                 ctx.strokeStyle = "#f59e0b";
@@ -474,7 +635,6 @@
             }
             ctx.stroke();
 
-            // Facing pip at top flat edge (0 deg = Up)
             ctx.fillStyle = isSelected ? "#f59e0b" : (obj.borderColor || "#fff");
             ctx.beginPath();
             const topY = -(SQRT3 / 2) * r;
@@ -484,10 +644,8 @@
             ctx.closePath();
             ctx.fill();
 
-            // Name label when showText is toggled or always crisp name badge
             if (obj.name && !obj.showText) {
                 ctx.save();
-                // Keep label readable relative to object rotation? Or rotate with object.
                 ctx.font = `bold ${Math.max(10, Math.round(r * 0.28))}px "Segoe UI", sans-serif`;
                 ctx.textAlign = "center";
                 ctx.textBaseline = "middle";
@@ -502,8 +660,8 @@
             ctx.restore();
         });
 
-        // 5. Rotation handle for active object
-        if (activeObj && !activeObj.locked && !(scene.grid.lockMap && activeObj.isTerrain)) {
+        // 5. Rotation handle for active editable object
+        if (activeObj && canEditHexObject(activeObj) && !activeObj.locked && !(scene.grid.lockMap && activeObj.isTerrain)) {
             const r = BASE_R * (SIZE_MULT[activeObj.size] || 1);
             const rad = (((activeObj.rotDeg || 0) - 90) * Math.PI) / 180;
             const hx = activeObj.x + (r + 18) * Math.cos(rad);
@@ -546,7 +704,7 @@
 
             if (rulerPill) {
                 const hexes = hexDistanceWorld(p1.x, p1.y, p2.x, p2.y);
-                rulerPill.textContent = `Distance: ${hexes} hex${hexes === 1 ? "" : "es"}`;
+                rulerPill.textContent = `Distance: ${hexes} hex${hexes === 1 ? "" : "es"} (${hexes} yd${hexes === 1 ? "" : "s"})`;
                 rulerPill.style.display = "block";
             }
         } else if (rulerPill && uiState.tool !== "ruler") {
@@ -566,6 +724,8 @@
         scene.objects.forEach(obj => {
             if (!obj.showText) return;
             activeIds.add(obj.id);
+            const editable = canEditHexObject(obj);
+
             let card = overlayLayer.querySelector(`.cm-hex-note-card[data-obj-id="${obj.id}"]`);
             if (!card) {
                 card = document.createElement("div");
@@ -588,6 +748,7 @@
 
                 closeBtn.onclick = (e) => {
                     e.stopPropagation();
+                    if (!canEditHexObject(obj)) return;
                     obj.showText = false;
                     syncPerHexNotesOverlay();
                     requestRender();
@@ -595,13 +756,15 @@
                     notifyChanged();
                 };
                 nameIn.oninput = () => {
+                    if (!canEditHexObject(obj)) return;
                     obj.name = nameIn.value;
                     requestRender();
-                    notifyChanged();
+                    scheduleNotifyChanged();
                 };
                 notesIn.oninput = () => {
+                    if (!canEditHexObject(obj)) return;
                     obj.notes = notesIn.value;
-                    notifyChanged();
+                    scheduleNotifyChanged();
                 };
                 hdr.onpointerdown = (e) => {
                     if (e.target.tagName === "BUTTON") return;
@@ -618,7 +781,7 @@
                     const onUp = () => {
                         window.removeEventListener("pointermove", onMove);
                         window.removeEventListener("pointerup", onUp);
-                        notifyChanged();
+                        if (canEditHexObject(obj)) notifyChanged();
                     };
                     window.addEventListener("pointermove", onMove);
                     window.addEventListener("pointerup", onUp);
@@ -634,6 +797,11 @@
 
             const nameIn = card.querySelector(".cm-hn-name");
             const notesIn = card.querySelector(".cm-hn-notes");
+            const closeBtn = card.querySelector("button");
+            nameIn.readOnly = !editable;
+            notesIn.readOnly = !editable;
+            closeBtn.style.display = editable ? "inline-block" : "none";
+
             if (document.activeElement !== nameIn) nameIn.value = obj.name || "";
             if (document.activeElement !== notesIn) notesIn.value = obj.notes || "";
             card.querySelector(".cm-hex-note-badge").textContent = obj.groupId
@@ -649,19 +817,13 @@
     // ---------------------------------------------------------------------
     // Object-Free Floating Text Areas (Initiative, etc.) + Party Visibility
     // ---------------------------------------------------------------------
-    function getPartyContext() {
-        if (window.CSCSPartyBridge && typeof window.CSCSPartyBridge.getContext === "function") {
-            return window.CSCSPartyBridge.getContext();
-        }
-        return { currentUid: "local_user", members: [] };
-    }
-
     function canCurrentUserViewFreeNote(note) {
         const vis = note.visibility || { mode: "all", allowedUids: [] };
         if (vis.mode === "all") return true;
-        const { currentUid } = getPartyContext();
+        const { currentUid, isLoreMaster } = getPartyContext();
         if (!currentUid) return true;
         if (note.ownerUid && note.ownerUid === currentUid) return true;
+        if (isLoreMaster && vis.mode !== "private") return true;
         if (vis.mode === "private") return false;
         if (vis.mode === "custom") {
             return Array.isArray(vis.allowedUids) && vis.allowedUids.includes(currentUid);
@@ -714,7 +876,7 @@
                             <span style="min-width:26px;text-align:center;">${note.rotDeg || 0}°</span>
                             <button type="button" class="cm-btn cm-mini-btn cm-fn-rotr" title="Rotate +15°">↻</button>
                         </div>
-                        <select class="cm-select cm-fn-vis-mode" style="font-size:0.68rem;padding:2px;">
+                        <select class="cm-select cm-fn-vis-mode" style="font-size:0.68rem;padding:2px;width:auto;">
                             <option value="all" ${vis.mode === "all" ? "selected" : ""}>All Party</option>
                             <option value="private" ${vis.mode === "private" ? "selected" : ""}>Only Me</option>
                             <option value="custom" ${vis.mode === "custom" ? "selected" : ""}>Subselect...</option>
@@ -728,7 +890,7 @@
 
             const hdr = box.querySelector(".cm-free-note-header");
             const titleIn = box.querySelector(".cm-free-note-title");
-            titleIn.oninput = () => { note.title = titleIn.value; notifyChanged(); };
+            titleIn.oninput = () => { note.title = titleIn.value; scheduleNotifyChanged(); };
 
             box.querySelector(".cm-fn-min").onclick = (e) => {
                 e.stopPropagation();
@@ -768,7 +930,7 @@
 
             if (!note.minimized) {
                 const ta = box.querySelector(".cm-free-note-textarea");
-                ta.oninput = () => { note.text = ta.value; notifyChanged(); };
+                ta.oninput = () => { note.text = ta.value; scheduleNotifyChanged(); };
 
                 box.querySelector(".cm-fn-rotl").onclick = () => {
                     note.rotDeg = ((note.rotDeg || 0) - 15) % 360;
@@ -830,7 +992,7 @@
     }
 
     // ---------------------------------------------------------------------
-    // Canvas Pointer & Wheel Interaction
+    // Canvas Pointer, Wheel & Keyboard Interaction
     // ---------------------------------------------------------------------
     function getCanvasPoint(e) {
         const rect = canvas.getBoundingClientRect();
@@ -840,10 +1002,8 @@
     function onCanvasPointerDown(e) {
         const pt = getCanvasPoint(e);
         const wpt = screenToWorld(pt.x, pt.y);
-
         canvas.focus({ preventScroll: true });
 
-        // Middle click or Pan tool
         if (e.button === 1 || uiState.tool === "pan") {
             uiState.dragState = {
                 type: "pan",
@@ -865,23 +1025,26 @@
             return;
         }
 
-        // Check active object rotation handle first
+        // Check active object rotation handle
         const activeObj = scene.objects.find(o => o.id === uiState.activeId);
-        if (activeObj && !activeObj.locked && !(scene.grid.lockMap && activeObj.isTerrain)) {
+        if (activeObj && canEditHexObject(activeObj) && !activeObj.locked && !(scene.grid.lockMap && activeObj.isTerrain)) {
             const r = BASE_R * (SIZE_MULT[activeObj.size] || 1);
             const rad = (((activeObj.rotDeg || 0) - 90) * Math.PI) / 180;
             const hx = activeObj.x + (r + 18) * Math.cos(rad);
             const hy = activeObj.y + (r + 18) * Math.sin(rad);
             if (Math.hypot(wpt.x - hx, wpt.y - hy) <= 10 / scene.camera.zoom) {
-                const members = getSelectionMembers(activeObj.id);
-                uiState.dragState = {
-                    type: "rotate",
-                    pivot: activeObj,
-                    startAngle: Math.atan2(wpt.y - activeObj.y, wpt.x - activeObj.x),
-                    origStates: members.map(m => ({ obj: m, x: m.x, y: m.y, rotDeg: m.rotDeg || 0 }))
-                };
-                canvas.setPointerCapture(e.pointerId);
-                return;
+                const members = getSelectionMembers(activeObj.id).filter(canEditHexObject);
+                if (members.length === getSelectionMembers(activeObj.id).length) {
+                    uiState.dragState = {
+                        type: "rotate",
+                        pivot: activeObj,
+                        startAngle: Math.atan2(wpt.y - activeObj.y, wpt.x - activeObj.x),
+                        hasMoved: false,
+                        origStates: members.map(m => ({ obj: m, x: m.x, y: m.y, rotDeg: m.rotDeg || 0 }))
+                    };
+                    canvas.setPointerCapture(e.pointerId);
+                    return;
+                }
             }
         }
 
@@ -902,18 +1065,23 @@
                 uiState.activeId = hit.id;
             }
 
-            if (!hit.locked && !(scene.grid.lockMap && hit.isTerrain)) {
-                const moveObjs = getActiveMoveSet().filter(o => !o.locked && !(scene.grid.lockMap && o.isTerrain));
-                uiState.dragState = {
-                    type: "move",
-                    anchor: hit,
-                    startWx: wpt.x,
-                    startWy: wpt.y,
-                    origAnchorX: hit.x,
-                    origAnchorY: hit.y,
-                    hasMoved: false,
-                    origPositions: moveObjs.map(o => ({ obj: o, x: o.x, y: o.y }))
-                };
+            const groupMembers = hit.groupId ? getSelectionMembers(hit.id) : [hit];
+            const canMoveGroup = groupMembers.every(o => canEditHexObject(o) && !o.locked && !(scene.grid.lockMap && o.isTerrain));
+
+            if (canMoveGroup) {
+                const moveObjs = getActiveMoveSet().filter(o => canEditHexObject(o) && !o.locked && !(scene.grid.lockMap && o.isTerrain));
+                if (moveObjs.length > 0) {
+                    uiState.dragState = {
+                        type: "move",
+                        anchor: hit,
+                        startWx: wpt.x,
+                        startWy: wpt.y,
+                        origAnchorX: hit.x,
+                        origAnchorY: hit.y,
+                        hasMoved: false,
+                        origPositions: moveObjs.map(o => ({ obj: o, x: o.x, y: o.y }))
+                    };
+                }
             }
             canvas.setPointerCapture(e.pointerId);
             renderSidebar();
@@ -921,7 +1089,6 @@
             return;
         }
 
-        // Empty space click -> deselect and pan
         if (!e.shiftKey) {
             uiState.selectedIds = [];
             uiState.activeId = null;
@@ -1025,6 +1192,7 @@
     }
 
     function addHexObject(opts = {}) {
+        const { currentUid, currentName } = getPartyContext();
         const size = opts.size || "B";
         const snapped = snapWorldPoint(
             opts.x !== undefined ? opts.x : scene.camera.x,
@@ -1050,7 +1218,10 @@
             textOffsetX: 24,
             textOffsetY: -24,
             locked: !!opts.locked,
-            isTerrain: !!opts.isTerrain
+            isTerrain: !!opts.isTerrain,
+            ownerUid: opts.ownerUid || currentUid,
+            ownerName: opts.ownerName || currentName,
+            spawnMeta: opts.spawnMeta || null
         };
         scene.objects.push(obj);
         if (!opts.skipSelect) {
@@ -1072,30 +1243,59 @@
         };
     }
 
-    function spawnCreatureGroup(name, rawSize, notes, color, artSrc = "") {
+    function getSpawnPartLabel(name, idx, count) {
+        if (count === 1) return name;
+        if (count === 2) return idx === 0 ? `${name} (Front)` : `${name} (Rear)`;
+        return `${name} (${idx + 1}/${count})`;
+    }
+
+    function spawnCreatureGroup(name, rawSize, notes, color, opts = {}) {
         const { count, baseSize } = parseSheetSizeCode(rawSize);
         const step = BASE_R * (SIZE_MULT[baseSize] || 1) * SQRT3;
         const groupId = count > 1 ? `grp_${Date.now()}_${Math.random().toString(36).slice(2, 5)}` : null;
-        if (groupId) {
-            scene.groups[groupId] = { name, notes: notes || "" };
-        }
-        const createdIds = [];
+
+        const prefs = getUserArtPrefs();
+        let savedPref = null;
+        if (opts.role === "character") savedPref = prefs.character[opts.prefKey];
+        else if (opts.role === "mount") savedPref = prefs.mount[opts.prefKey];
+        else if (opts.role === "pet") savedPref = prefs.pets[opts.prefKey];
+
+        const savedParts = Array.isArray(savedPref?.parts) ? savedPref.parts : [];
+        const savedGroupArt = savedPref?.groupArtSrc || "";
+
+        const offsetX = opts.offsetX || 0;
+        const offsetY = opts.offsetY || 0;
+        const createdObjs = [];
+
         for (let i = 0; i < count; i++) {
+            const partArt = savedParts[i] || "";
             const obj = addHexObject({
-                name: count > 1 ? `${name} (${i + 1}/${count})` : name,
+                name: getSpawnPartLabel(name, i, count),
                 notes: i === 0 ? (notes || "") : "",
                 size: baseSize,
-                x: scene.camera.x,
-                y: scene.camera.y + i * step,
+                x: scene.camera.x + offsetX,
+                y: scene.camera.y + offsetY + i * step,
                 color,
-                artSrc,
+                artSrc: partArt,
                 groupId,
+                spawnMeta: opts.role ? { role: opts.role, key: opts.prefKey, partIndex: i } : null,
                 skipSelect: true
             });
-            createdIds.push(obj.id);
+            createdObjs.push(obj);
         }
-        uiState.selectedIds = createdIds;
-        uiState.activeId = createdIds[0] || null;
+
+        if (groupId) {
+            scene.groups[groupId] = {
+                name,
+                notes: notes || "",
+                artSrc: savedGroupArt,
+                artScale: 1,
+                anchorId: createdObjs[0]?.id || null
+            };
+        }
+
+        uiState.selectedIds = createdObjs.map(o => o.id);
+        uiState.activeId = createdObjs[0]?.id || null;
         renderSidebar();
         requestRender();
         notifyChanged();
@@ -1110,9 +1310,11 @@
         const pace = document.getElementById("pnp-oct-pace")?.innerText || "8";
         const avoid = document.getElementById("stat-avoidance-calc")?.innerText || "—";
         const dr = document.getElementById("stat-armor-calc")?.innerText || "0";
-        const charArt = scene.characterArtSrc || "";
         const notes = `VIT: ${vitMax} (Lost: ${vitLost}) | Pace: ${pace} | Avoid: ${avoid} | DR: ${dr}`;
-        spawnCreatureGroup(name, rSize, notes, "#1b6b55", charArt);
+        spawnCreatureGroup(name, rSize, notes, "#1b6b55", {
+            role: "character",
+            prefKey: name.toLowerCase()
+        });
     }
 
     function spawnMountFromSheet() {
@@ -1121,16 +1323,36 @@
             alert("No mount is configured on the Combat tab.");
             return;
         }
+        const mName = m.name || "Mount";
         const notes = `VIT: ${m.vitalityMax} (Lost: ${m.vitalityLost}) | Pace: ${m.pace} | Avoid: ${m.avoidance}`;
-        spawnCreatureGroup(m.name || "Mount", m.size || "2B", notes, "#7d3c1b");
+        spawnCreatureGroup(mName, m.size || "2B", notes, "#7d3c1b", {
+            role: "mount",
+            prefKey: (m.catalogName || mName).toLowerCase()
+        });
     }
 
-    function spawnPetFromSheet(idx) {
+    function spawnPetFromSheet(idx, offsetCols = 0) {
         const pets = window.CSCSBridge?.getState?.()?.pets || [];
         const p = pets[idx];
         if (!p) return;
+        const pName = p.name || `Pet ${idx + 1}`;
         const notes = `VIT: ${p.vitalityMax} (Lost: ${p.vitalityLost}) | Pace: ${p.pace} | Avoid: ${p.avoidance}`;
-        spawnCreatureGroup(p.name || `Pet ${idx + 1}`, p.size || "A", notes, "#2b6cb0");
+        spawnCreatureGroup(pName, p.size || "A", notes, "#2b6cb0", {
+            role: "pet",
+            prefKey: `pet_${idx}`,
+            offsetX: offsetCols * BASE_R * 1.5
+        });
+    }
+
+    function spawnAllPetsFromSheet() {
+        const pets = window.CSCSBridge?.getState?.()?.pets || [];
+        if (pets.length === 0) {
+            alert("No pets or thralls configured on the Combat tab.");
+            return;
+        }
+        pets.forEach((_, idx) => {
+            spawnPetFromSheet(idx, idx);
+        });
     }
 
     function spawnCompendiumCreature(creatureName) {
@@ -1151,9 +1373,19 @@
             alert("Shift+Click at least 2 hexes to link them together.");
             return;
         }
+        if (!objs.every(canEditHexObject)) {
+            alert("You can only link hexes that you own.");
+            return;
+        }
         const groupId = `grp_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`;
         const anchor = objs[0];
-        scene.groups[groupId] = { name: anchor.name || "Linked Shape", notes: anchor.notes || "" };
+        scene.groups[groupId] = {
+            name: anchor.name || "Linked Shape",
+            notes: anchor.notes || "",
+            artSrc: "",
+            artScale: 1,
+            anchorId: anchor.id
+        };
         objs.forEach(o => { o.groupId = groupId; });
         renderSidebar();
         requestRender();
@@ -1163,6 +1395,10 @@
     function unlinkSelectedHexes() {
         const active = scene.objects.find(o => o.id === uiState.activeId);
         if (!active || !active.groupId) return;
+        if (!canEditLinkedGroup(active.groupId)) {
+            alert("You can only unlink groups that you own.");
+            return;
+        }
         const gid = active.groupId;
         scene.objects.forEach(o => {
             if (o.groupId === gid) o.groupId = null;
@@ -1176,7 +1412,9 @@
 
     function rotateActiveObjects(deltaDeg) {
         const active = scene.objects.find(o => o.id === uiState.activeId);
-        if (!active) return;
+        if (!active || !canEditHexObject(active)) return;
+        if (active.groupId && !canEditLinkedGroup(active.groupId)) return;
+
         const members = getSelectionMembers(active.id);
         const step = scene.grid.snapToGrid ? (deltaDeg >= 0 ? 60 : -60) : deltaDeg;
         const rad = (step * Math.PI) / 180;
@@ -1198,7 +1436,7 @@
     }
 
     function reorderActiveObjects(direction) {
-        const targets = getActiveMoveSet();
+        const targets = getActiveMoveSet().filter(canEditHexObject);
         if (targets.length === 0) return;
         const allZs = scene.objects.map(o => o.zIndex || 0);
         const minZ = Math.min(...allZs);
@@ -1215,12 +1453,14 @@
     }
 
     function deleteSelectedObjects() {
-        const targets = getActiveMoveSet();
+        const targets = getActiveMoveSet().filter(canEditHexObject);
         if (targets.length === 0) return;
         const targetIds = new Set(targets.map(t => t.id));
         scene.objects = scene.objects.filter(o => !targetIds.has(o.id));
-        uiState.selectedIds = [];
-        uiState.activeId = null;
+        uiState.selectedIds = uiState.selectedIds.filter(id => !targetIds.has(id));
+        if (targetIds.has(uiState.activeId)) {
+            uiState.activeId = uiState.selectedIds[0] || null;
+        }
         renderSidebar();
         requestRender();
         notifyChanged();
@@ -1228,9 +1468,11 @@
 
     function moveSelectedByArrowKey(key) {
         const anchor = scene.objects.find(o => o.id === uiState.activeId);
-        const moveObjs = getActiveMoveSet().filter(o => !o.locked && !(scene.grid.lockMap && o.isTerrain));
-        if (!anchor || moveObjs.length === 0) return;
-        if (anchor.locked || (scene.grid.lockMap && anchor.isTerrain)) return;
+        if (!anchor || !canEditHexObject(anchor) || anchor.locked || (scene.grid.lockMap && anchor.isTerrain)) return;
+        if (anchor.groupId && !canEditLinkedGroup(anchor.groupId)) return;
+
+        const moveObjs = getActiveMoveSet().filter(o => canEditHexObject(o) && !o.locked && !(scene.grid.lockMap && o.isTerrain));
+        if (moveObjs.length === 0) return;
 
         const screenDirs = {
             ArrowLeft: { x: -1, y: 0 },
@@ -1241,7 +1483,6 @@
         const sDir = screenDirs[key];
         if (!sDir) return;
 
-        // Rotate desired visual direction into World Space
         const rad = (-scene.camera.viewRotDeg * Math.PI) / 180;
         const dirX = sDir.x * Math.cos(rad) - sDir.y * Math.sin(rad);
         const dirY = sDir.x * Math.sin(rad) + sDir.y * Math.cos(rad);
@@ -1280,7 +1521,7 @@
                 const dist = Math.hypot(vx, vy);
                 if (dist < 1) continue;
                 const forward = vx * dirX + vy * dirY;
-                if (forward <= dist * 0.45) continue; // must lie forward along arrow direction
+                if (forward <= dist * 0.45) continue;
                 const perp = Math.abs(vx * -dirY + vy * dirX);
                 const score = dist + perp * 0.8;
                 if (score < bestScore) {
@@ -1356,12 +1597,15 @@
     function saveScenesList(list) {
         try {
             localStorage.setItem(STORAGE_SCENES_KEY, JSON.stringify(list));
-        } catch (err) {
+        } catch {
             alert("Could not save locally (storage may be full). Try smaller uploaded images or export JSON.");
         }
     }
 
     function saveCurrentScene(asNew = false) {
+        const { isLoreMaster } = getPartyContext();
+        if (!isLoreMaster) return;
+
         const nameInput = document.getElementById("cm-scene-name-input");
         const sceneName = (nameInput?.value.trim()) || scene.name || "Untitled Scene";
         scene.name = sceneName;
@@ -1382,6 +1626,7 @@
     }
 
     function loadSavedScene(sceneId) {
+        if (!getPartyContext().isLoreMaster) return;
         const list = getSavedScenes();
         const found = list.find(s => s.id === sceneId);
         if (!found) return;
@@ -1390,6 +1635,7 @@
     }
 
     function deleteSavedScene(sceneId) {
+        if (!getPartyContext().isLoreMaster) return;
         if (!confirm("Delete this saved scene?")) return;
         const list = getSavedScenes().filter(s => s.id !== sceneId);
         saveScenesList(list);
@@ -1405,7 +1651,7 @@
     }
 
     function importSceneJSON(file) {
-        if (!file) return;
+        if (!file || !getPartyContext().isLoreMaster) return;
         const reader = new FileReader();
         reader.onload = (e) => {
             try {
@@ -1422,17 +1668,21 @@
     function applySceneState(newScene) {
         if (!newScene || typeof newScene !== "object") return;
         const sameScene = scene && scene.id && newScene.id === scene.id;
-        const preservedCam = sameScene ? { ...scene.camera } : { x: 0, y: 0, zoom: 1, viewRotDeg: 0, ...(newScene.camera || {}) };
+        const preservedCam = sameScene
+            ? { ...scene.camera }
+            : { x: 0, y: 0, zoom: 1, viewRotDeg: 0, ...(newScene.camera || {}) };
+
         scene = {
             ...createDefaultScene(newScene.name || "Scene"),
             ...JSON.parse(JSON.stringify(newScene)),
             camera: preservedCam,
             grid: { visible: true, snapToGrid: true, lockMap: false, color: "#d3c4a8", opacity: 0.45, ...(newScene.grid || {}) },
-            background: { src: "", x: 0, y: 0, scale: 1, rotDeg: 0, opacity: 1, ...(newScene.background || {}) },
+            background: { src: "", x: 0, y: 0, scale: 1, rotDeg: 0, opacity: 1, pxPerYard: 72, compressionRatio: 1, ...(newScene.background || {}) },
             objects: Array.isArray(newScene.objects) ? newScene.objects : [],
             groups: newScene.groups || {},
             freeNotes: Array.isArray(newScene.freeNotes) ? newScene.freeNotes : []
         };
+
         if (sameScene) {
             const validIds = new Set(scene.objects.map(o => o.id));
             uiState.selectedIds = uiState.selectedIds.filter(id => validIds.has(id));
@@ -1515,11 +1765,11 @@
                 <div class="cm-topbar">
                     <div class="cm-toolbar-group">
                         <span style="font-size:0.75rem;font-weight:bold;">Add Hex:</span>
-                        <button type="button" class="cm-btn cm-add-size" data-size="A">+ A</button>
-                        <button type="button" class="cm-btn cm-add-size" data-size="B">+ B</button>
-                        <button type="button" class="cm-btn cm-add-size" data-size="C">+ C</button>
-                        <button type="button" class="cm-btn cm-add-size" data-size="D">+ D</button>
-                        <button type="button" id="cm-add-freenote" class="cm-btn">+ Text</button>
+                        <button type="button" class="cm-btn cm-add-size" data-size="A">+ Size A (½")</button>
+                        <button type="button" class="cm-btn cm-add-size" data-size="B">+ Size B (1")</button>
+                        <button type="button" class="cm-btn cm-add-size" data-size="C">+ Size C (2")</button>
+                        <button type="button" class="cm-btn cm-add-size" data-size="D">+ Size D (3")</button>
+                        <button type="button" id="cm-add-freenote" class="cm-btn">+ Free Text / Initiative</button>
                     </div>
                     <div class="cm-toolbar-group">
                         <button type="button" id="cm-link-btn" class="cm-btn">Link Selected</button>
@@ -1592,11 +1842,13 @@
             notifyChanged();
         };
         document.getElementById("cm-chk-grid").onchange = (e) => {
+            if (!getPartyContext().isLoreMaster) { e.target.checked = !!scene.grid.visible; return; }
             scene.grid.visible = e.target.checked;
             requestRender();
             notifyChanged();
         };
         document.getElementById("cm-chk-lock").onchange = (e) => {
+            if (!getPartyContext().isLoreMaster) { e.target.checked = !!scene.grid.lockMap; return; }
             scene.grid.lockMap = e.target.checked;
             requestRender();
             notifyChanged();
@@ -1607,7 +1859,6 @@
             const inp = document.getElementById("cm-view-rot-input");
             if (inp) inp.value = Math.round(scene.camera.viewRotDeg);
             requestRender();
-            notifyChanged();
         };
         document.getElementById("cm-view-rotl").onclick = () => setViewRot(scene.camera.viewRotDeg - 60);
         document.getElementById("cm-view-rotr").onclick = () => setViewRot(scene.camera.viewRotDeg + 60);
@@ -1627,7 +1878,6 @@
             scene.camera = { x: 0, y: 0, zoom: 1, viewRotDeg: 0 };
             renderToolbarControls();
             requestRender();
-            notifyChanged();
         };
 
         document.querySelectorAll(".cm-add-size").forEach(btn => {
@@ -1639,14 +1889,15 @@
     }
 
     function renderToolbarControls() {
+        const { isLoreMaster } = getPartyContext();
         const snapEl = document.getElementById("cm-chk-snap");
         const gridEl = document.getElementById("cm-chk-grid");
         const lockEl = document.getElementById("cm-chk-lock");
         const rotEl = document.getElementById("cm-view-rot-input");
         const zoomEl = document.getElementById("cm-zoom-readout");
         if (snapEl) snapEl.checked = !!scene.grid.snapToGrid;
-        if (gridEl) gridEl.checked = !!scene.grid.visible;
-        if (lockEl) lockEl.checked = !!scene.grid.lockMap;
+        if (gridEl) { gridEl.checked = !!scene.grid.visible; gridEl.disabled = !isLoreMaster; }
+        if (lockEl) { lockEl.checked = !!scene.grid.lockMap; lockEl.disabled = !isLoreMaster; }
         if (rotEl) rotEl.value = Math.round(scene.camera.viewRotDeg || 0);
         if (zoomEl) zoomEl.textContent = `${Math.round((scene.camera.zoom || 1) * 100)}%`;
     }
@@ -1655,8 +1906,11 @@
         const sb = document.getElementById("cm-sidebar");
         if (!sb) return;
 
+        const { isLoreMaster } = getPartyContext();
+        const userPrefs = getUserArtPrefs();
         const activeObj = scene.objects.find(o => o.id === uiState.activeId);
         const assets = window.COMBAT_MAP_ASSETS || { backgrounds: [], hexArt: [] };
+
         const bgOpts = [
             `<option value="">None</option>`,
             ...(assets.backgrounds || []).map(b =>
@@ -1669,12 +1923,11 @@
             ...(assets.hexArt || []).map(a =>
                 `<option value="combat-map/hex-art/${escapeHtml(a.file)}">${escapeHtml(a.name)}</option>`
             ),
-            ...customHexArtLibrary.map(a =>
-                `<option value="${escapeHtml(a.src)}">${escapeHtml(a.name)} (Imported)</option>`
+            ...userPrefs.importedArt.map(a =>
+                `<option value="${escapeHtml(a.src)}">${escapeHtml(a.name)} (My Art)</option>`
             )
         ].join("");
 
-        // Compendium options
         const comp = window.CSCSBridge?.compendium || {};
         const compNames = [];
         Object.values(comp).forEach(arr => {
@@ -1682,7 +1935,6 @@
         });
         compNames.sort((a, b) => a.localeCompare(b));
 
-        // Pets
         const pets = window.CSCSBridge?.getState?.()?.pets || [];
         const savedScenes = getSavedScenes();
 
@@ -1704,28 +1956,36 @@
         let selectedPanelHtml = wrapPanel(
             "selected",
             "Selected Hex",
-            `<div class="hint">Click a hex to edit, or Shift+Click multiple hexes to link.</div>`
+            `<div class="hint">Click a hex to inspect or edit, or Shift+Click multiple hexes you own to link.</div>`
         );
 
         if (activeObj) {
+            const canEditObj = canEditHexObject(activeObj);
+            const canEditGrp = !activeObj.groupId || canEditLinkedGroup(activeObj.groupId);
             const groupData = activeObj.groupId ? (scene.groups[activeObj.groupId] || { name: "", notes: "" }) : null;
+            const dis = canEditObj ? "" : "disabled";
+            const ownerNote = activeObj.ownerName
+                ? `<div class="hint" style="font-size:0.7rem;">Owner: <strong>${escapeHtml(activeObj.ownerName)}</strong>${canEditObj ? "" : " (Read-Only)"}</div>`
+                : "";
+
             selectedPanelHtml = wrapPanel(
                 "selected",
                 `<span>Selected: Size ${activeObj.size}</span>
-                 <button type="button" class="cm-btn cm-mini-btn cm-btn-danger" id="cm-del-obj">Delete</button>`,
+                 ${canEditObj ? `<button type="button" class="cm-btn cm-mini-btn cm-btn-danger" id="cm-del-obj">Delete</button>` : ""}`,
                 `
+                    ${ownerNote}
                     <div class="cm-field-row">
                         <label>Hex Name</label>
-                        <input type="text" id="cm-obj-name" class="cm-input" value="${escapeHtml(activeObj.name || "")}">
+                        <input type="text" id="cm-obj-name" class="cm-input" value="${escapeHtml(activeObj.name || "")}" ${dis}>
                     </div>
                     <div class="cm-field-row">
                         <label>Hex Notes</label>
-                        <textarea id="cm-obj-notes" class="cm-input" rows="2">${escapeHtml(activeObj.notes || "")}</textarea>
+                        <textarea id="cm-obj-notes" class="cm-input" rows="2" ${dis}>${escapeHtml(activeObj.notes || "")}</textarea>
                     </div>
 
                     <div class="cm-grid-2">
-                        <button type="button" class="cm-btn" id="cm-toggle-hex-text">${activeObj.showText ? "Hide" : "Show"} Hex Text Box</button>
-                        <select id="cm-obj-size" class="cm-select">
+                        <button type="button" class="cm-btn" id="cm-toggle-hex-text" ${dis}>${activeObj.showText ? "Hide" : "Show"} Hex Text Box</button>
+                        <select id="cm-obj-size" class="cm-select" ${dis}>
                             ${["A", "B", "C", "D"].map(s => `<option value="${s}" ${activeObj.size === s ? "selected" : ""}>Size ${s}</option>`).join("")}
                         </select>
                     </div>
@@ -1733,65 +1993,72 @@
                     <div class="cm-grid-2">
                         <div class="cm-field-row">
                             <label>Fill Color</label>
-                            <input type="color" id="cm-obj-color" value="${activeObj.color && activeObj.color.startsWith("#") ? activeObj.color : "#5c1d1d"}" style="width:100%;height:26px;padding:1px;">
+                            <input type="color" id="cm-obj-color" value="${activeObj.color && activeObj.color.startsWith("#") ? activeObj.color : "#5c1d1d"}" style="width:100%;height:26px;padding:1px;" ${dis}>
                         </div>
                         <div class="cm-field-row">
                             <label>Transparency (${Math.round((activeObj.opacity ?? 1) * 100)}%)</label>
-                            <input type="range" id="cm-obj-opacity" min="0.1" max="1" step="0.05" value="${activeObj.opacity ?? 1}">
+                            <input type="range" id="cm-obj-opacity" min="0.1" max="1" step="0.05" value="${activeObj.opacity ?? 1}" ${dis}>
                         </div>
                     </div>
 
                     <div class="cm-field-row">
                         <label>Rotation (${Math.round(activeObj.rotDeg || 0)}°)</label>
                         <div class="cm-rot-row">
-                            <button type="button" class="cm-btn" id="cm-obj-rotl">${scene.grid.snapToGrid ? "-60°" : "-15°"}</button>
-                            <input type="number" id="cm-obj-rot-val" class="cm-input" value="${Math.round(activeObj.rotDeg || 0)}" style="text-align:center;">
-                            <button type="button" class="cm-btn" id="cm-obj-rotr">${scene.grid.snapToGrid ? "+60°" : "+15°"}</button>
+                            <button type="button" class="cm-btn" id="cm-obj-rotl" ${dis}>${scene.grid.snapToGrid ? "-60°" : "-15°"}</button>
+                            <input type="number" id="cm-obj-rot-val" class="cm-input" value="${Math.round(activeObj.rotDeg || 0)}" style="text-align:center;" ${dis}>
+                            <button type="button" class="cm-btn" id="cm-obj-rotr" ${dis}>${scene.grid.snapToGrid ? "+60°" : "+15°"}</button>
                         </div>
                     </div>
 
                     <div class="cm-field-row">
                         <label>Layer / Elevation</label>
                         <div class="cm-grid-2">
-                            <button type="button" class="cm-btn" id="cm-obj-back">To Back</button>
-                            <button type="button" class="cm-btn" id="cm-obj-front">To Front</button>
-                            <button type="button" class="cm-btn" id="cm-obj-down">Backward</button>
-                            <button type="button" class="cm-btn" id="cm-obj-up">Forward</button>
+                            <button type="button" class="cm-btn" id="cm-obj-back" ${dis}>To Back</button>
+                            <button type="button" class="cm-btn" id="cm-obj-front" ${dis}>To Front</button>
+                            <button type="button" class="cm-btn" id="cm-obj-down" ${dis}>Backward</button>
+                            <button type="button" class="cm-btn" id="cm-obj-up" ${dis}>Forward</button>
                         </div>
                     </div>
 
                     <div class="cm-grid-2">
                         <label style="display:flex;align-items:center;gap:4px;font-size:0.74rem;margin:0;">
-                            <input type="checkbox" id="cm-obj-terrain" ${activeObj.isTerrain ? "checked" : ""}> Terrain
+                            <input type="checkbox" id="cm-obj-terrain" ${activeObj.isTerrain ? "checked" : ""} ${dis}> Terrain
                         </label>
                         <label style="display:flex;align-items:center;gap:4px;font-size:0.74rem;margin:0;">
-                            <input type="checkbox" id="cm-obj-locked" ${activeObj.locked ? "checked" : ""}> Locked
+                            <input type="checkbox" id="cm-obj-locked" ${activeObj.locked ? "checked" : ""} ${dis}> Locked
                         </label>
                     </div>
 
                     <div class="cm-field-row">
-                        <label>Hex Art (Folder / Imported)</label>
-                        <select id="cm-obj-art-select" class="cm-select">${artOpts}</select>
+                        <label>Hex Art (Remembers Defaults)</label>
+                        <select id="cm-obj-art-select" class="cm-select" ${dis}>${artOpts}</select>
                         <div class="cm-grid-2" style="margin-top:4px;">
-                            <button type="button" class="cm-btn" id="cm-obj-art-upload">Import Art</button>
-                            <button type="button" class="cm-btn" id="cm-obj-art-clear">Clear Art</button>
+                            <button type="button" class="cm-btn" id="cm-obj-art-upload" ${dis}>Import Art</button>
+                            <button type="button" class="cm-btn" id="cm-obj-art-clear" ${dis}>Clear Art</button>
                         </div>
                         <input type="file" id="cm-obj-art-file" accept="image/*" style="display:none;">
                     </div>
                     <div class="cm-field-row">
                         <label>Art Scale (${Math.round((activeObj.artScale || 1) * 100)}%)</label>
-                        <input type="range" id="cm-obj-art-scale" min="0.5" max="2.5" step="0.05" value="${activeObj.artScale || 1}">
+                        <input type="range" id="cm-obj-art-scale" min="0.5" max="2.5" step="0.05" value="${activeObj.artScale || 1}" ${dis}>
                     </div>
 
                     ${groupData ? `
-                        <div style="border-top:1px dashed var(--theme-border, #d3c4a8);padding-top:6px;margin-top:4px;">
+                        <div style="border-top:1px dashed var(--theme-border, #d3c4a8);padding-top:6px;margin-top:4px;display:flex;flex-direction:column;gap:6px;">
+                            <div class="cm-field-row">
+                                <label>Linked Group Art (Span All Joined Hexes)</label>
+                                <div class="cm-grid-2">
+                                    <button type="button" class="cm-btn" id="cm-grp-art-span" ${canEditGrp ? "" : "disabled"}>Span Selected Art</button>
+                                    <button type="button" class="cm-btn" id="cm-grp-art-clear" ${canEditGrp ? "" : "disabled"}>Clear Span</button>
+                                </div>
+                            </div>
                             <div class="cm-field-row">
                                 <label>Linked Group Name</label>
-                                <input type="text" id="cm-grp-name" class="cm-input" value="${escapeHtml(groupData.name || "")}">
+                                <input type="text" id="cm-grp-name" class="cm-input" value="${escapeHtml(groupData.name || "")}" ${canEditGrp ? "" : "disabled"}>
                             </div>
-                            <div class="cm-field-row" style="margin-top:4px;">
+                            <div class="cm-field-row">
                                 <label>Linked Group Notes</label>
-                                <textarea id="cm-grp-notes" class="cm-input" rows="2">${escapeHtml(groupData.notes || "")}</textarea>
+                                <textarea id="cm-grp-notes" class="cm-input" rows="2" ${canEditGrp ? "" : "disabled"}>${escapeHtml(groupData.notes || "")}</textarea>
                             </div>
                         </div>
                     ` : ""}
@@ -1807,19 +2074,15 @@
                     <button type="button" class="cm-btn" id="cm-spawn-char">+ Character</button>
                     <button type="button" class="cm-btn" id="cm-spawn-mount">+ Mount</button>
                 </div>
-                <div class="cm-field-row">
-                    <label>Character Art (Optional)</label>
-                    <button type="button" class="cm-btn" id="cm-char-art-btn">Import Character Hex Art</button>
-                    <input type="file" id="cm-char-art-file" accept="image/*" style="display:none;">
-                </div>
                 ${pets.length > 0 ? `
                     <div class="cm-field-row">
-                        <label>Spawn Pet / Thrall</label>
-                        <div style="display:flex;gap:4px;">
+                        <label>Pets &amp; Thralls (${pets.length})</label>
+                        <button type="button" class="cm-btn" id="cm-spawn-all-pets">+ Spawn All Pets / Thralls</button>
+                        <div style="display:flex;gap:4px;margin-top:4px;">
                             <select id="cm-spawn-pet-sel" class="cm-select" style="flex:1;">
                                 ${pets.map((p, idx) => `<option value="${idx}">${escapeHtml(p.name || `Pet ${idx + 1}`)}</option>`).join("")}
                             </select>
-                            <button type="button" class="cm-btn" id="cm-spawn-pet-btn">Add</button>
+                            <button type="button" class="cm-btn" id="cm-spawn-pet-btn" style="flex-shrink:0;">Add</button>
                         </div>
                     </div>
                 ` : ""}
@@ -1830,7 +2093,7 @@
                             <option value="None">-- Select Creature --</option>
                             ${compNames.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join("")}
                         </select>
-                        <button type="button" class="cm-btn" id="cm-spawn-comp-btn">Add</button>
+                        <button type="button" class="cm-btn" id="cm-spawn-comp-btn" style="flex-shrink:0;">Add</button>
                     </div>
                 </div>
             `
@@ -1839,7 +2102,7 @@
         const bgPanelHtml = wrapPanel(
             "background",
             "Background &amp; Grid",
-            `
+            isLoreMaster ? `
                 <div class="cm-field-row">
                     <label>Map Background (Folder)</label>
                     <select id="cm-bg-select" class="cm-select">${bgOpts}</select>
@@ -1891,16 +2154,16 @@
                         <input type="range" id="cm-grid-opacity" min="0.05" max="1" step="0.05" value="${scene.grid.opacity ?? 0.45}">
                     </div>
                 </div>
-            `
+            ` : `<div class="hint">Background &amp; Grid are controlled by the Lore Master.</div>`
         );
 
         const scenesPanelHtml = wrapPanel(
             "scenes",
             "Scenes",
-            `
+            isLoreMaster ? `
                 <div style="display:flex;gap:4px;">
                     <input type="text" id="cm-scene-name-input" class="cm-input" value="${escapeHtml(scene.name || "Scene 1")}" style="flex:1;" placeholder="Scene name...">
-                    <button type="button" class="cm-btn" id="cm-scene-save">Save</button>
+                    <button type="button" class="cm-btn" id="cm-scene-save" style="flex-shrink:0;">Save</button>
                 </div>
                 <div class="cm-grid-3">
                     <button type="button" class="cm-btn" id="cm-scene-save-new">Save As</button>
@@ -1919,6 +2182,9 @@
                         </div>
                     `).join("")}
                 </div>
+            ` : `
+                <div class="hint" style="margin-bottom:4px;">Active Scene: <strong>${escapeHtml(scene.name || "Scene 1")}</strong> (Managed by LM)</div>
+                <button type="button" class="cm-btn" id="cm-scene-export">Export Scene JSON</button>
             `
         );
 
@@ -1944,18 +2210,22 @@
     }
 
     function bindSidebarEvents(activeObj) {
-        if (activeObj) {
-            const members = getSelectionMembers(activeObj.id);
-            document.getElementById("cm-del-obj").onclick = deleteSelectedObjects;
+        const { isLoreMaster } = getPartyContext();
+
+        if (activeObj && canEditHexObject(activeObj)) {
+            const members = getSelectionMembers(activeObj.id).filter(canEditHexObject);
+            const delBtn = document.getElementById("cm-del-obj");
+            if (delBtn) delBtn.onclick = deleteSelectedObjects;
+
             document.getElementById("cm-obj-name").oninput = (e) => {
                 activeObj.name = e.target.value;
                 requestRender();
-                notifyChanged();
+                scheduleNotifyChanged();
             };
             document.getElementById("cm-obj-notes").oninput = (e) => {
                 activeObj.notes = e.target.value;
                 syncPerHexNotesOverlay();
-                notifyChanged();
+                scheduleNotifyChanged();
             };
             document.getElementById("cm-toggle-hex-text").onclick = () => {
                 activeObj.showText = !activeObj.showText;
@@ -1975,7 +2245,7 @@
             document.getElementById("cm-obj-color").oninput = (e) => {
                 members.forEach(m => { m.color = e.target.value; });
                 requestRender();
-                notifyChanged();
+                scheduleNotifyChanged();
             };
             document.getElementById("cm-obj-opacity").oninput = (e) => {
                 const op = parseFloat(e.target.value);
@@ -2007,14 +2277,20 @@
             };
 
             const artSel = document.getElementById("cm-obj-art-select");
-            if (activeObj.artSrc) artSel.value = activeObj.artSrc;
+            if (activeObj.artSrc) {
+                if (Array.from(artSel.options).some(o => o.value === activeObj.artSrc)) {
+                    artSel.value = activeObj.artSrc;
+                }
+            }
             artSel.onchange = () => {
                 activeObj.artSrc = artSel.value;
+                rememberObjectArtChoice(activeObj, artSel.value, false);
                 requestRender();
                 notifyChanged();
             };
             document.getElementById("cm-obj-art-clear").onclick = () => {
                 activeObj.artSrc = "";
+                rememberObjectArtChoice(activeObj, "", false);
                 renderSidebar();
                 requestRender();
                 notifyChanged();
@@ -2024,9 +2300,9 @@
                 const file = e.target.files[0];
                 if (!file) return;
                 const { dataUrl } = await compressImageFile(file, 512, 0.84);
-                customHexArtLibrary.push({ name: file.name.replace(/\.[^.]+$/, ""), src: dataUrl });
-                try { localStorage.setItem(STORAGE_CUSTOM_ART_KEY, JSON.stringify(customHexArtLibrary)); } catch (_) {}
+                addPersonalImportedArt(file.name.replace(/\.[^.]+$/, ""), dataUrl);
                 activeObj.artSrc = dataUrl;
+                rememberObjectArtChoice(activeObj, dataUrl, false);
                 renderSidebar();
                 requestRender();
                 notifyChanged();
@@ -2040,20 +2316,48 @@
                 scheduleNotifyChanged();
             };
 
-            const grpNameEl = document.getElementById("cm-grp-name");
-            const grpNotesEl = document.getElementById("cm-grp-notes");
-            if (grpNameEl && activeObj.groupId) {
-                grpNameEl.oninput = () => {
+            const grpSpanBtn = document.getElementById("cm-grp-art-span");
+            const grpClearBtn = document.getElementById("cm-grp-art-clear");
+            if (grpSpanBtn && activeObj.groupId && canEditLinkedGroup(activeObj.groupId)) {
+                grpSpanBtn.onclick = () => {
+                    const chosenSrc = artSel.value || activeObj.artSrc || "";
+                    if (!chosenSrc) {
+                        alert("Select or import an image in Hex Art first, then click 'Span Selected Art'.");
+                        return;
+                    }
                     if (!scene.groups[activeObj.groupId]) scene.groups[activeObj.groupId] = {};
-                    scene.groups[activeObj.groupId].name = grpNameEl.value;
+                    scene.groups[activeObj.groupId].artSrc = chosenSrc;
+                    scene.groups[activeObj.groupId].anchorId = scene.groups[activeObj.groupId].anchorId || activeObj.id;
+                    rememberObjectArtChoice(activeObj, chosenSrc, true);
+                    requestRender();
                     notifyChanged();
                 };
             }
-            if (grpNotesEl && activeObj.groupId) {
+            if (grpClearBtn && activeObj.groupId && canEditLinkedGroup(activeObj.groupId)) {
+                grpClearBtn.onclick = () => {
+                    if (scene.groups[activeObj.groupId]) {
+                        scene.groups[activeObj.groupId].artSrc = "";
+                    }
+                    rememberObjectArtChoice(activeObj, "", true);
+                    requestRender();
+                    notifyChanged();
+                };
+            }
+
+            const grpNameEl = document.getElementById("cm-grp-name");
+            const grpNotesEl = document.getElementById("cm-grp-notes");
+            if (grpNameEl && activeObj.groupId && canEditLinkedGroup(activeObj.groupId)) {
+                grpNameEl.oninput = () => {
+                    if (!scene.groups[activeObj.groupId]) scene.groups[activeObj.groupId] = {};
+                    scene.groups[activeObj.groupId].name = grpNameEl.value;
+                    scheduleNotifyChanged();
+                };
+            }
+            if (grpNotesEl && activeObj.groupId && canEditLinkedGroup(activeObj.groupId)) {
                 grpNotesEl.oninput = () => {
                     if (!scene.groups[activeObj.groupId]) scene.groups[activeObj.groupId] = {};
                     scene.groups[activeObj.groupId].notes = grpNotesEl.value;
-                    notifyChanged();
+                    scheduleNotifyChanged();
                 };
             }
         }
@@ -2061,18 +2365,9 @@
         // Spawn from Sheet
         document.getElementById("cm-spawn-char").onclick = spawnActiveCharacter;
         document.getElementById("cm-spawn-mount").onclick = spawnMountFromSheet;
-        document.getElementById("cm-char-art-btn").onclick = () => document.getElementById("cm-char-art-file").click();
-        document.getElementById("cm-char-art-file").onchange = async (e) => {
-            const file = e.target.files[0];
-            if (!file) return;
-            const { dataUrl } = await compressImageFile(file, 512, 0.84);
-            scene.characterArtSrc = dataUrl;
-            customHexArtLibrary.push({ name: `Char: ${file.name.replace(/\.[^.]+$/, "")}`, src: dataUrl });
-            try { localStorage.setItem(STORAGE_CUSTOM_ART_KEY, JSON.stringify(customHexArtLibrary)); } catch (_) {}
-            alert("Character Hex Art imported! Click '+ Character' to spawn with it.");
-            renderSidebar();
-            notifyChanged();
-        };
+
+        const allPetsBtn = document.getElementById("cm-spawn-all-pets");
+        if (allPetsBtn) allPetsBtn.onclick = spawnAllPetsFromSheet;
 
         const petBtn = document.getElementById("cm-spawn-pet-btn");
         if (petBtn) {
@@ -2087,114 +2382,153 @@
             spawnCompendiumCreature(name);
         };
 
-        // Background & Grid
-        document.getElementById("cm-bg-select").onchange = (e) => {
-            scene.background.src = e.target.value;
-            requestRender();
-            notifyChanged();
-        };
-        document.getElementById("cm-bg-upload-btn").onclick = () => document.getElementById("cm-bg-file").click();
-        document.getElementById("cm-bg-file").onchange = async (e) => {
-            const file = e.target.files[0];
-            if (!file) return;
-            const res = await compressImageFile(file, 1920, 0.84);
-            scene.background.src = res.dataUrl;
-            scene.background.compressionRatio = res.origWidth / res.outWidth;
-            const pxPerYd = scene.background.pxPerYard || TARGET_PX_PER_YARD;
-            scene.background.scale = +((TARGET_PX_PER_YARD / pxPerYd) * scene.background.compressionRatio).toFixed(3);
-            renderSidebar();
-            requestRender();
-            notifyChanged();
-        };
-        document.getElementById("cm-bg-clear-btn").onclick = () => {
-            scene.background.src = "";
-            scene.background.compressionRatio = 1;
-            renderSidebar();
-            requestRender();
-            notifyChanged();
-        };
-        document.getElementById("cm-bg-px-yd").oninput = (e) => {
-            const px = Math.max(10, parseFloat(e.target.value) || TARGET_PX_PER_YARD);
-            scene.background.pxPerYard = px;
-            const ratio = scene.background.compressionRatio || 1;
-            scene.background.scale = +((TARGET_PX_PER_YARD / px) * ratio).toFixed(3);
-            const scaleSlider = document.getElementById("cm-bg-scale");
-            if (scaleSlider) {
-                scaleSlider.value = scene.background.scale;
-                const lbl = scaleSlider.previousElementSibling;
-                if (lbl) lbl.textContent = `BG Scale (${Math.round(scene.background.scale * 100)}%)`;
+        // Background & Grid (LM only when in party)
+        if (isLoreMaster) {
+            document.getElementById("cm-bg-select").onchange = (e) => {
+                scene.background.src = e.target.value;
+                scene.background.compressionRatio = 1;
+                requestRender();
+                notifyChanged();
+            };
+            document.getElementById("cm-bg-upload-btn").onclick = () => document.getElementById("cm-bg-file").click();
+            document.getElementById("cm-bg-file").onchange = async (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+                const res = await compressImageFile(file, 1920, 0.84);
+                scene.background.src = res.dataUrl;
+                scene.background.compressionRatio = res.origWidth / res.outWidth;
+                const pxPerYd = scene.background.pxPerYard || TARGET_PX_PER_YARD;
+                scene.background.scale = +((TARGET_PX_PER_YARD / pxPerYd) * scene.background.compressionRatio).toFixed(3);
+                renderSidebar();
+                requestRender();
+                notifyChanged();
+            };
+            document.getElementById("cm-bg-clear-btn").onclick = () => {
+                scene.background.src = "";
+                scene.background.compressionRatio = 1;
+                renderSidebar();
+                requestRender();
+                notifyChanged();
+            };
+            document.getElementById("cm-bg-px-yd").oninput = (e) => {
+                const px = Math.max(10, parseFloat(e.target.value) || TARGET_PX_PER_YARD);
+                scene.background.pxPerYard = px;
+                const ratio = scene.background.compressionRatio || 1;
+                scene.background.scale = +((TARGET_PX_PER_YARD / px) * ratio).toFixed(3);
+                const scaleSlider = document.getElementById("cm-bg-scale");
+                if (scaleSlider) {
+                    scaleSlider.value = scene.background.scale;
+                    const lbl = scaleSlider.previousElementSibling;
+                    if (lbl) lbl.textContent = `BG Scale (${Math.round(scene.background.scale * 100)}%)`;
+                }
+                requestRender();
+                scheduleNotifyChanged();
+            };
+            document.getElementById("cm-bg-scale").oninput = (e) => {
+                const val = parseFloat(e.target.value) || 1;
+                scene.background.scale = val;
+                const lbl = e.target.previousElementSibling;
+                if (lbl) lbl.textContent = `BG Scale (${Math.round(val * 100)}%)`;
+                requestRender();
+                scheduleNotifyChanged();
+            };
+            document.getElementById("cm-bg-opacity").oninput = (e) => {
+                const val = parseFloat(e.target.value);
+                scene.background.opacity = val;
+                const lbl = e.target.previousElementSibling;
+                if (lbl) lbl.textContent = `BG Opacity (${Math.round(val * 100)}%)`;
+                requestRender();
+                scheduleNotifyChanged();
+            };
+            document.getElementById("cm-bg-x").oninput = (e) => {
+                scene.background.x = parseFloat(e.target.value) || 0;
+                requestRender();
+                scheduleNotifyChanged();
+            };
+            document.getElementById("cm-bg-y").oninput = (e) => {
+                scene.background.y = parseFloat(e.target.value) || 0;
+                requestRender();
+                scheduleNotifyChanged();
+            };
+            document.getElementById("cm-bg-rot").oninput = (e) => {
+                scene.background.rotDeg = parseFloat(e.target.value) || 0;
+                requestRender();
+                scheduleNotifyChanged();
+            };
+            document.getElementById("cm-grid-color").oninput = (e) => {
+                scene.grid.color = e.target.value;
+                requestRender();
+                scheduleNotifyChanged();
+            };
+            document.getElementById("cm-grid-opacity").oninput = (e) => {
+                scene.grid.opacity = parseFloat(e.target.value);
+                requestRender();
+                scheduleNotifyChanged();
+            };
+
+            // Scenes (LM controls)
+            document.getElementById("cm-scene-save").onclick = () => saveCurrentScene(false);
+            document.getElementById("cm-scene-save-new").onclick = () => saveCurrentScene(true);
+            document.getElementById("cm-scene-import-btn").onclick = () => document.getElementById("cm-scene-import-file").click();
+            document.getElementById("cm-scene-import-file").onchange = (e) => {
+                importSceneJSON(e.target.files[0]);
+                e.target.value = "";
+            };
+            document.querySelectorAll(".cm-sc-load").forEach(btn => {
+                btn.onclick = () => loadSavedScene(btn.dataset.sid);
+            });
+            document.querySelectorAll(".cm-sc-del").forEach(btn => {
+                btn.onclick = () => deleteSavedScene(btn.dataset.sid);
+            });
+        }
+
+        const expBtn = document.getElementById("cm-scene-export");
+        if (expBtn) expBtn.onclick = exportSceneJSON;
+    }
+
+    async function discoverGitHubAssets() {
+        const repo = "Artcore1909/The-Crystal-Sphere-Character-Sheet";
+        const imageRe = /\.(png|jpe?g|webp|gif|svg)$/i;
+        window.COMBAT_MAP_ASSETS = window.COMBAT_MAP_ASSETS || { backgrounds: [], hexArt: [] };
+
+        const fetchFolder = async (folder, targetList) => {
+            try {
+                const res = await fetch(`https://api.github.com/repos/${repo}/contents/combat-map/${folder}`);
+                if (!res.ok) return;
+                const items = await res.json();
+                if (!Array.isArray(items)) return;
+
+                const existing = new Set(targetList.map(a => a.file));
+                items.forEach(item => {
+                    if (item.type === "file" && imageRe.test(item.name) && !existing.has(item.name)) {
+                        const label = item.name
+                            .replace(/\.[^.]+$/, "")
+                            .replace(/[_-]+/g, " ")
+                            .replace(/\b\w/g, c => c.toUpperCase());
+                        targetList.push({ name: label, file: item.name });
+                    }
+                });
+                targetList.sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
+            } catch (_) {
+                // Offline or rate-limited: falls back to asset-manifest.js
             }
-            requestRender();
-            scheduleNotifyChanged();
         };
-        document.getElementById("cm-bg-scale").oninput = (e) => {
-            const val = parseFloat(e.target.value) || 1;
-            scene.background.scale = val;
-            const lbl = e.target.previousElementSibling;
-            if (lbl) lbl.textContent = `BG Scale (${Math.round(val * 100)}%)`;
-            requestRender();
-            scheduleNotifyChanged();
-        };
-        document.getElementById("cm-bg-opacity").oninput = (e) => {
-            const val = parseFloat(e.target.value);
-            scene.background.opacity = val;
-            const lbl = e.target.previousElementSibling;
-            if (lbl) lbl.textContent = `BG Opacity (${Math.round(val * 100)}%)`;
-            requestRender();
-            scheduleNotifyChanged();
-        };
-        document.getElementById("cm-bg-x").oninput = (e) => {
-            scene.background.x = parseFloat(e.target.value) || 0;
-            requestRender();
-            scheduleNotifyChanged();
-        };
-        document.getElementById("cm-bg-y").oninput = (e) => {
-            scene.background.y = parseFloat(e.target.value) || 0;
-            requestRender();
-            scheduleNotifyChanged();
-        };
-        document.getElementById("cm-bg-rot").oninput = (e) => {
-            scene.background.rotDeg = parseFloat(e.target.value) || 0;
-            requestRender();
-            scheduleNotifyChanged();
-        };
-        document.getElementById("cm-grid-color").oninput = (e) => {
-            scene.grid.color = e.target.value;
-            requestRender();
-            scheduleNotifyChanged();
-        };
-        document.getElementById("cm-grid-opacity").oninput = (e) => {
-            scene.grid.opacity = parseFloat(e.target.value);
-            requestRender();
-            scheduleNotifyChanged();
-        };
-        // Scenes
-        document.getElementById("cm-scene-save").onclick = () => saveCurrentScene(false);
-        document.getElementById("cm-scene-save-new").onclick = () => saveCurrentScene(true);
-        document.getElementById("cm-scene-export").onclick = exportSceneJSON;
-        document.getElementById("cm-scene-import-btn").onclick = () => document.getElementById("cm-scene-import-file").click();
-        document.getElementById("cm-scene-import-file").onchange = (e) => {
-            importSceneJSON(e.target.files[0]);
-            e.target.value = "";
-        };
-        document.querySelectorAll(".cm-sc-load").forEach(btn => {
-            btn.onclick = () => loadSavedScene(btn.dataset.sid);
-        });
-        document.querySelectorAll(".cm-sc-del").forEach(btn => {
-            btn.onclick = () => deleteSavedScene(btn.dataset.sid);
-        });
+
+        await Promise.all([
+            fetchFolder("backgrounds", window.COMBAT_MAP_ASSETS.backgrounds),
+            fetchFolder("hex-art", window.COMBAT_MAP_ASSETS.hexArt)
+        ]);
+        if (!document.activeElement?.closest("#cm-sidebar")) {
+            renderSidebar();
+        }
     }
 
     function loadInitialData() {
         try {
-            const rawArt = localStorage.getItem(STORAGE_CUSTOM_ART_KEY);
-            if (rawArt) customHexArtLibrary = JSON.parse(rawArt);
-        } catch (_) {}
-
-        try {
             const rawActive = localStorage.getItem(STORAGE_ACTIVE_KEY);
             if (rawActive) {
                 applySceneState(JSON.parse(rawActive));
+                discoverGitHubAssets();
                 return;
             }
         } catch (_) {}
@@ -2203,14 +2537,17 @@
         renderSidebar();
         renderFreeNotesOverlay();
         requestRender();
+        discoverGitHubAssets();
     }
 
-    // Public Bridge for party-sync.js
     window.CombatMapAPI = {
         exportState: () => JSON.parse(JSON.stringify(scene)),
         importState: (remoteScene) => applySceneState(remoteScene),
         refreshPartyNotes: () => renderFreeNotesOverlay(),
-        refreshSidebar: () => renderSidebar()
+        refreshSidebar: () => {
+            renderToolbarControls();
+            renderSidebar();
+        }
     };
 
     if (document.readyState === "loading") {
