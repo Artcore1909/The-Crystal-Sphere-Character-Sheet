@@ -51,7 +51,7 @@
                 compressionRatio: 1
             },
             objects: [],
-            groups: {}, // groupId -> { name, notes, artSrc, artScale, anchorId }
+            groups: {}, // groupId -> { name, notes, artSrc, artScale, artX, artY, artRotDeg, anchorId }
             freeNotes: []
         };
     }
@@ -83,7 +83,15 @@
         return obj.ownerUid === currentUid;
     }
 
-    function canEditLinkedGroup(groupId) {
+    function canMoveOrBreakGroup(groupId, clickedObj) {
+        const { isLoreMaster } = getPartyContext();
+        if (isLoreMaster) return true;
+        if (clickedObj && canEditHexObject(clickedObj)) return true;
+        const members = scene.objects.filter(o => o.groupId === groupId);
+        return members.some(canEditHexObject);
+    }
+
+    function canEditGroupMetadata(groupId) {
         const { isLoreMaster } = getPartyContext();
         if (isLoreMaster) return true;
         const members = scene.objects.filter(o => o.groupId === groupId);
@@ -101,12 +109,13 @@
             const parsed = raw ? JSON.parse(raw) : {};
             return {
                 importedArt: Array.isArray(parsed.importedArt) ? parsed.importedArt : [],
+                importedBackgrounds: Array.isArray(parsed.importedBackgrounds) ? parsed.importedBackgrounds : [],
                 character: parsed.character && typeof parsed.character === "object" ? parsed.character : {},
                 mount: parsed.mount && typeof parsed.mount === "object" ? parsed.mount : {},
                 pets: parsed.pets && typeof parsed.pets === "object" ? parsed.pets : {}
             };
         } catch {
-            return { importedArt: [], character: {}, mount: {}, pets: {} };
+            return { importedArt: [], importedBackgrounds: [], character: {}, mount: {}, pets: {} };
         }
     }
 
@@ -119,30 +128,68 @@
     function addPersonalImportedArt(name, dataUrl) {
         const prefs = getUserArtPrefs();
         if (!prefs.importedArt.some(a => a.src === dataUrl)) {
-            prefs.importedArt.push({ name, src: dataUrl });
+            prefs.importedArt.push({
+                id: `art_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+                name,
+                src: dataUrl
+            });
             saveUserArtPrefs(prefs);
         }
     }
 
-    function rememberObjectArtChoice(obj, artSrc, isGroupSpan = false) {
+    function addPersonalImportedBackground(name, dataUrl) {
+        const prefs = getUserArtPrefs();
+        if (!prefs.importedBackgrounds.some(b => b.src === dataUrl)) {
+            prefs.importedBackgrounds.push({
+                id: `bg_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+                name,
+                src: dataUrl
+            });
+            saveUserArtPrefs(prefs);
+        }
+    }
+
+    function rememberObjectArtChoice(obj, isGroupSpan = false) {
         if (!obj || !obj.spawnMeta) return;
         const meta = obj.spawnMeta;
         const prefs = getUserArtPrefs();
 
-        if (meta.role === "character") {
-            if (!prefs.character[meta.key]) prefs.character[meta.key] = { parts: [], groupArtSrc: "" };
-            if (isGroupSpan) prefs.character[meta.key].groupArtSrc = artSrc;
-            else prefs.character[meta.key].parts[meta.partIndex || 0] = artSrc;
-        } else if (meta.role === "mount") {
-            if (!prefs.mount[meta.key]) prefs.mount[meta.key] = { parts: [], groupArtSrc: "" };
-            if (isGroupSpan) prefs.mount[meta.key].groupArtSrc = artSrc;
-            else prefs.mount[meta.key].parts[meta.partIndex || 0] = artSrc;
-        } else if (meta.role === "pet") {
-            if (!prefs.pets[meta.key]) prefs.pets[meta.key] = { parts: [], groupArtSrc: "" };
-            if (isGroupSpan) prefs.pets[meta.key].groupArtSrc = artSrc;
-            else prefs.pets[meta.key].parts[meta.partIndex || 0] = artSrc;
+        const targetMap = meta.role === "character"
+            ? prefs.character
+            : (meta.role === "mount" ? prefs.mount : (meta.role === "pet" ? prefs.pets : null));
+        if (!targetMap) return;
+
+        if (!targetMap[meta.key]) targetMap[meta.key] = { parts: [], groupArt: null };
+
+        if (isGroupSpan) {
+            const grp = obj.groupId ? scene.groups[obj.groupId] : null;
+            targetMap[meta.key].groupArt = grp && grp.artSrc ? {
+                src: grp.artSrc,
+                scale: grp.artScale || 1,
+                x: grp.artX || 0,
+                y: grp.artY || 0,
+                rotDeg: grp.artRotDeg || 0
+            } : null;
+        } else {
+            targetMap[meta.key].parts[meta.partIndex || 0] = obj.artSrc ? {
+                src: obj.artSrc,
+                scale: obj.artScale || 1,
+                x: obj.artX || 0,
+                y: obj.artY || 0,
+                rotDeg: obj.artRotDeg || 0
+            } : null;
         }
         saveUserArtPrefs(prefs);
+    }
+
+    function normalizeAssetPath(folder, fileVal) {
+        if (!fileVal) return "";
+        const prefix = `combat-map/${folder}/`;
+        return fileVal.startsWith(prefix) ? fileVal : `${prefix}${fileVal}`;
+    }
+
+    function extractAssetFilename(fileVal) {
+        return String(fileVal || "").split("/").pop();
     }
 
     // ---------------------------------------------------------------------
@@ -165,7 +212,7 @@
         return null;
     }
 
-    function compressImageFile(file, maxDim, quality = 0.84) {
+    function compressImageFile(file, maxDim, quality = 0.80) {
         return new Promise((resolve, reject) => {
             const reader = new FileReader();
             reader.onerror = reject;
@@ -423,13 +470,16 @@
         localShapes.forEach(s => appendTransformedHexSubpath(ctx, s.lx, s.ly, s.r, s.lRot));
         ctx.clip();
 
+        const cx = (minX + maxX) / 2 + (grp.artX || 0);
+        const cy = (minY + maxY) / 2 + (grp.artY || 0);
+        ctx.translate(cx, cy);
+        ctx.rotate(((grp.artRotDeg || 0) * Math.PI) / 180);
+
         const artScale = grp.artScale || 1;
         const fit = Math.max(bw / artImg.width, bh / artImg.height) * artScale;
         const dw = artImg.width * fit;
         const dh = artImg.height * fit;
-        const cx = (minX + maxX) / 2;
-        const cy = (minY + maxY) / 2;
-        ctx.drawImage(artImg, cx - dw / 2, cy - dh / 2, dw, dh);
+        ctx.drawImage(artImg, -dw / 2, -dh / 2, dw, dh);
         ctx.restore();
     }
 
@@ -569,12 +619,10 @@
             ctx.restore();
         });
 
-        // 4. Hex Objects sorted by zIndex (supporting group-spanned art & per-hex art)
+        // 4. Hex Objects sorted by zIndex
         const sorted = [...scene.objects].sort((a, b) => (a.zIndex || 0) - (b.zIndex || 0));
         const activeObj = scene.objects.find(o => o.id === uiState.activeId);
         const activeGroupId = activeObj?.groupId || null;
-
-        // Track lowest-zIndex pass per group that uses group.artSrc
         const groupSpannedRendered = new Set();
 
         sorted.forEach(obj => {
@@ -584,7 +632,6 @@
             const grp = obj.groupId ? scene.groups?.[obj.groupId] : null;
             const hasGroupArt = Boolean(grp && grp.artSrc);
 
-            // Base fill
             ctx.save();
             ctx.translate(obj.x, obj.y);
             ctx.rotate(((obj.rotDeg || 0) * Math.PI) / 180);
@@ -600,6 +647,8 @@
             if (!hasGroupArt && obj.artSrc) {
                 const artImg = getImage(obj.artSrc);
                 if (artImg) {
+                    ctx.translate(obj.artX || 0, obj.artY || 0);
+                    ctx.rotate(((obj.artRotDeg || 0) * Math.PI) / 180);
                     const artScale = obj.artScale || 1;
                     const baseFit = Math.max((r * 2) / artImg.width, (r * SQRT3) / artImg.height);
                     const dw = artImg.width * baseFit * artScale;
@@ -610,13 +659,11 @@
             ctx.restore();
             ctx.restore();
 
-            // Draw spanned group art right after filling the first member of the group
             if (hasGroupArt && !groupSpannedRendered.has(obj.groupId)) {
                 groupSpannedRendered.add(obj.groupId);
                 drawGroupSpannedArt(obj.groupId);
             }
 
-            // Border, facing pip, & label
             ctx.save();
             ctx.translate(obj.x, obj.y);
             ctx.rotate(((obj.rotDeg || 0) * Math.PI) / 180);
@@ -1033,8 +1080,8 @@
             const hx = activeObj.x + (r + 18) * Math.cos(rad);
             const hy = activeObj.y + (r + 18) * Math.sin(rad);
             if (Math.hypot(wpt.x - hx, wpt.y - hy) <= 10 / scene.camera.zoom) {
-                const members = getSelectionMembers(activeObj.id).filter(canEditHexObject);
-                if (members.length === getSelectionMembers(activeObj.id).length) {
+                const members = getSelectionMembers(activeObj.id);
+                if (!activeObj.groupId || canMoveOrBreakGroup(activeObj.groupId, activeObj)) {
                     uiState.dragState = {
                         type: "rotate",
                         pivot: activeObj,
@@ -1065,11 +1112,14 @@
                 uiState.activeId = hit.id;
             }
 
-            const groupMembers = hit.groupId ? getSelectionMembers(hit.id) : [hit];
-            const canMoveGroup = groupMembers.every(o => canEditHexObject(o) && !o.locked && !(scene.grid.lockMap && o.isTerrain));
-
-            if (canMoveGroup) {
-                const moveObjs = getActiveMoveSet().filter(o => canEditHexObject(o) && !o.locked && !(scene.grid.lockMap && o.isTerrain));
+            // Players can move their own hex AND any linked hexes attached to it temporarily
+            const canMoveHit = canEditHexObject(hit) && !hit.locked && !(scene.grid.lockMap && hit.isTerrain);
+            if (canMoveHit) {
+                const moveObjs = getActiveMoveSet().filter(o =>
+                    (canEditHexObject(o) || (hit.groupId && o.groupId === hit.groupId)) &&
+                    !o.locked &&
+                    !(scene.grid.lockMap && o.isTerrain)
+                );
                 if (moveObjs.length > 0) {
                     uiState.dragState = {
                         type: "move",
@@ -1209,9 +1259,12 @@
             rotDeg: opts.rotDeg || 0,
             color: opts.color || "#5c1d1d",
             borderColor: opts.borderColor || "#d3c4a8",
-            opacity: opts.opacity ?? 0.92,
+            opacity: opts.opacity ?? 1,
             artSrc: opts.artSrc || "",
             artScale: opts.artScale || 1,
+            artX: opts.artX || 0,
+            artY: opts.artY || 0,
+            artRotDeg: opts.artRotDeg || 0,
             zIndex: opts.zIndex ?? getNextZ(),
             groupId: opts.groupId || null,
             showText: !!opts.showText,
@@ -1261,14 +1314,15 @@
         else if (opts.role === "pet") savedPref = prefs.pets[opts.prefKey];
 
         const savedParts = Array.isArray(savedPref?.parts) ? savedPref.parts : [];
-        const savedGroupArt = savedPref?.groupArtSrc || "";
+        const savedGroupArt = savedPref?.groupArt || (savedPref?.groupArtSrc ? { src: savedPref.groupArtSrc, scale: 1, x: 0, y: 0, rotDeg: 0 } : null);
 
         const offsetX = opts.offsetX || 0;
         const offsetY = opts.offsetY || 0;
         const createdObjs = [];
 
         for (let i = 0; i < count; i++) {
-            const partArt = savedParts[i] || "";
+            const pEntry = savedParts[i];
+            const partSrc = typeof pEntry === "string" ? pEntry : (pEntry?.src || "");
             const obj = addHexObject({
                 name: getSpawnPartLabel(name, i, count),
                 notes: i === 0 ? (notes || "") : "",
@@ -1276,7 +1330,11 @@
                 x: scene.camera.x + offsetX,
                 y: scene.camera.y + offsetY + i * step,
                 color,
-                artSrc: partArt,
+                artSrc: partSrc,
+                artScale: typeof pEntry === "object" && pEntry ? (pEntry.scale || 1) : 1,
+                artX: typeof pEntry === "object" && pEntry ? (pEntry.x || 0) : 0,
+                artY: typeof pEntry === "object" && pEntry ? (pEntry.y || 0) : 0,
+                artRotDeg: typeof pEntry === "object" && pEntry ? (pEntry.rotDeg || 0) : 0,
                 groupId,
                 spawnMeta: opts.role ? { role: opts.role, key: opts.prefKey, partIndex: i } : null,
                 skipSelect: true
@@ -1288,8 +1346,11 @@
             scene.groups[groupId] = {
                 name,
                 notes: notes || "",
-                artSrc: savedGroupArt,
-                artScale: 1,
+                artSrc: savedGroupArt?.src || "",
+                artScale: savedGroupArt?.scale || 1,
+                artX: savedGroupArt?.x || 0,
+                artY: savedGroupArt?.y || 0,
+                artRotDeg: savedGroupArt?.rotDeg || 0,
                 anchorId: createdObjs[0]?.id || null
             };
         }
@@ -1377,8 +1438,9 @@
             alert("Shift+Click at least 2 hexes to link them together.");
             return;
         }
-        if (!objs.every(canEditHexObject)) {
-            alert("You can only link hexes that you own.");
+        const { isLoreMaster } = getPartyContext();
+        if (!isLoreMaster && !objs.every(canEditHexObject)) {
+            alert("Players can only link hexes they own (the Lore Master can link across owners).");
             return;
         }
         const groupId = `grp_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`;
@@ -1388,6 +1450,9 @@
             notes: anchor.notes || "",
             artSrc: "",
             artScale: 1,
+            artX: 0,
+            artY: 0,
+            artRotDeg: 0,
             anchorId: anchor.id
         };
         objs.forEach(o => { o.groupId = groupId; });
@@ -1399,15 +1464,34 @@
     function unlinkSelectedHexes() {
         const active = scene.objects.find(o => o.id === uiState.activeId);
         if (!active || !active.groupId) return;
-        if (!canEditLinkedGroup(active.groupId)) {
-            alert("You can only unlink groups that you own.");
+        const gid = active.groupId;
+        const members = scene.objects.filter(o => o.groupId === gid);
+        const { isLoreMaster } = getPartyContext();
+
+        if (!isLoreMaster && !members.some(canEditHexObject)) {
+            alert("You can only break links on groups containing your own hexes.");
             return;
         }
-        const gid = active.groupId;
-        scene.objects.forEach(o => {
-            if (o.groupId === gid) o.groupId = null;
-        });
-        delete scene.groups[gid];
+
+        if (isLoreMaster || members.every(canEditHexObject)) {
+            scene.objects.forEach(o => {
+                if (o.groupId === gid) o.groupId = null;
+            });
+            delete scene.groups[gid];
+        } else {
+            // Mixed ownership: detach only the player's own hexes from the link
+            members.forEach(o => {
+                if (canEditHexObject(o)) o.groupId = null;
+            });
+            const remaining = scene.objects.filter(o => o.groupId === gid);
+            if (remaining.length <= 1) {
+                remaining.forEach(o => { o.groupId = null; });
+                delete scene.groups[gid];
+            } else if (scene.groups[gid] && !remaining.some(o => o.id === scene.groups[gid].anchorId)) {
+                scene.groups[gid].anchorId = remaining[0].id;
+            }
+        }
+
         uiState.selectedIds = [active.id];
         renderSidebar();
         requestRender();
@@ -1417,7 +1501,6 @@
     function rotateActiveObjects(deltaDeg) {
         const active = scene.objects.find(o => o.id === uiState.activeId);
         if (!active || !canEditHexObject(active)) return;
-        if (active.groupId && !canEditLinkedGroup(active.groupId)) return;
 
         const members = getSelectionMembers(active.id);
         const step = scene.grid.snapToGrid ? (deltaDeg >= 0 ? 60 : -60) : deltaDeg;
@@ -1473,9 +1556,12 @@
     function moveSelectedByArrowKey(key) {
         const anchor = scene.objects.find(o => o.id === uiState.activeId);
         if (!anchor || !canEditHexObject(anchor) || anchor.locked || (scene.grid.lockMap && anchor.isTerrain)) return;
-        if (anchor.groupId && !canEditLinkedGroup(anchor.groupId)) return;
 
-        const moveObjs = getActiveMoveSet().filter(o => canEditHexObject(o) && !o.locked && !(scene.grid.lockMap && o.isTerrain));
+        const moveObjs = getActiveMoveSet().filter(o =>
+            (canEditHexObject(o) || (anchor.groupId && o.groupId === anchor.groupId)) &&
+            !o.locked &&
+            !(scene.grid.lockMap && o.isTerrain)
+        );
         if (moveObjs.length === 0) return;
 
         const screenDirs = {
@@ -1554,7 +1640,7 @@
         const ae = document.activeElement;
         if (ae && (["INPUT", "TEXTAREA", "SELECT"].includes(ae.tagName) || ae.isContentEditable)) return;
 
-        const anyModalOpen = Array.from(document.querySelectorAll(".modal-overlay"))
+        const anyModalOpen = Array.from(document.querySelectorAll(".modal-overlay, .cm-modal-overlay"))
             .some(m => m.style.display === "flex");
         if (anyModalOpen) return;
 
@@ -1589,7 +1675,7 @@
     }
 
     // ---------------------------------------------------------------------
-    // Scene Persistence (Local + JSON + Party Sync Hook)
+    // Scene Persistence & Manage Art / Scenes Modal
     // ---------------------------------------------------------------------
     function getSavedScenes() {
         try {
@@ -1607,8 +1693,7 @@
     }
 
     function saveCurrentScene(asNew = false) {
-        const { isLoreMaster } = getPartyContext();
-        if (!isLoreMaster) return;
+        if (!getPartyContext().isLoreMaster) return;
 
         const nameInput = document.getElementById("cm-scene-name-input");
         const sceneName = (nameInput?.value.trim()) || scene.name || "Untitled Scene";
@@ -1667,6 +1752,146 @@
             }
         };
         reader.readAsText(file);
+    }
+
+    function openAssetsManagerModal(activeSection = "hex_art") {
+        let modal = document.getElementById("cm-assets-modal");
+        if (!modal) {
+            modal = document.createElement("div");
+            modal.id = "cm-assets-modal";
+            modal.className = "cm-modal-overlay";
+            modal.onclick = (e) => { if (e.target === modal) modal.style.display = "none"; };
+            document.body.appendChild(modal);
+        }
+
+        const renderModal = (section) => {
+            const { isLoreMaster } = getPartyContext();
+            const prefs = getUserArtPrefs();
+            const scenes = getSavedScenes();
+
+            const tabsHtml = `
+                <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                    <button type="button" class="cm-btn ${section === "hex_art" ? "active" : ""}" data-sec="hex_art">Uploaded Hex Art (${prefs.importedArt.length})</button>
+                    ${isLoreMaster ? `<button type="button" class="cm-btn ${section === "backgrounds" ? "active" : ""}" data-sec="backgrounds">Uploaded Backgrounds (${prefs.importedBackgrounds.length})</button>` : ""}
+                    ${isLoreMaster ? `<button type="button" class="cm-btn ${section === "scenes" ? "active" : ""}" data-sec="scenes">Saved Scenes (${scenes.length})</button>` : ""}
+                </div>
+            `;
+
+            let listHtml = "";
+            if (section === "hex_art") {
+                listHtml = prefs.importedArt.length === 0
+                    ? `<div class="hint">No custom Hex Art uploaded yet.</div>`
+                    : prefs.importedArt.map((a, idx) => `
+                        <div class="cm-asset-row">
+                            <img src="${a.src}" class="cm-asset-thumb" alt="">
+                            <input type="text" class="cm-input cm-am-name" data-idx="${idx}" value="${escapeHtml(a.name)}" style="flex:1;">
+                            <button type="button" class="cm-btn cm-am-save" data-idx="${idx}">Rename</button>
+                            <button type="button" class="cm-btn cm-btn-danger cm-am-del" data-idx="${idx}">Delete</button>
+                        </div>
+                    `).join("");
+            } else if (section === "backgrounds") {
+                listHtml = prefs.importedBackgrounds.length === 0
+                    ? `<div class="hint">No custom Background Art uploaded yet.</div>`
+                    : prefs.importedBackgrounds.map((b, idx) => `
+                        <div class="cm-asset-row">
+                            <img src="${b.src}" class="cm-asset-thumb" alt="">
+                            <input type="text" class="cm-input cm-am-name" data-idx="${idx}" value="${escapeHtml(b.name)}" style="flex:1;">
+                            <button type="button" class="cm-btn cm-am-use-bg" data-idx="${idx}">Use</button>
+                            <button type="button" class="cm-btn cm-am-save" data-idx="${idx}">Rename</button>
+                            <button type="button" class="cm-btn cm-btn-danger cm-am-del" data-idx="${idx}">Delete</button>
+                        </div>
+                    `).join("");
+            } else {
+                listHtml = scenes.length === 0
+                    ? `<div class="hint">No saved scenes yet.</div>`
+                    : scenes.map((s, idx) => `
+                        <div class="cm-asset-row">
+                            <input type="text" class="cm-input cm-am-name" data-idx="${idx}" value="${escapeHtml(s.name)}" style="flex:1;">
+                            <button type="button" class="cm-btn cm-am-load-sc" data-sid="${s.id}">Load</button>
+                            <button type="button" class="cm-btn cm-am-save" data-idx="${idx}">Rename</button>
+                            <button type="button" class="cm-btn cm-btn-danger cm-am-del" data-idx="${idx}">Delete</button>
+                        </div>
+                    `).join("");
+            }
+
+            modal.innerHTML = `
+                <div class="cm-modal-card">
+                    <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--theme-border,#d3c4a8);padding-bottom:8px;">
+                        <strong style="font-size:1rem;color:var(--theme-accent,#5c1d1d);">Manage Uploaded Art &amp; Scenes</strong>
+                        <button type="button" class="cm-btn" id="cm-am-close">&times;</button>
+                    </div>
+                    ${tabsHtml}
+                    <div style="max-height:360px;overflow-y:auto;">${listHtml}</div>
+                    <div class="hint" style="font-size:0.74rem;">Tip: Open <strong>Library</strong> in the top bar to publish or import Combat Map Scenes, Hex Art, and Backgrounds with the community.</div>
+                </div>
+            `;
+
+            modal.querySelector("#cm-am-close").onclick = () => { modal.style.display = "none"; };
+            modal.querySelectorAll("[data-sec]").forEach(b => {
+                b.onclick = () => renderModal(b.dataset.sec);
+            });
+
+            modal.querySelectorAll(".cm-am-save").forEach(btn => {
+                btn.onclick = () => {
+                    const idx = parseInt(btn.dataset.idx, 10);
+                    const newName = modal.querySelector(`.cm-am-name[data-idx="${idx}"]`)?.value.trim();
+                    if (!newName) return;
+                    if (section === "hex_art") {
+                        prefs.importedArt[idx].name = newName;
+                        saveUserArtPrefs(prefs);
+                    } else if (section === "backgrounds") {
+                        prefs.importedBackgrounds[idx].name = newName;
+                        saveUserArtPrefs(prefs);
+                    } else {
+                        scenes[idx].name = newName;
+                        saveScenesList(scenes);
+                    }
+                    renderSidebar();
+                    renderModal(section);
+                };
+            });
+
+            modal.querySelectorAll(".cm-am-del").forEach(btn => {
+                btn.onclick = () => {
+                    const idx = parseInt(btn.dataset.idx, 10);
+                    if (!confirm("Delete this entry?")) return;
+                    if (section === "hex_art") {
+                        prefs.importedArt.splice(idx, 1);
+                        saveUserArtPrefs(prefs);
+                    } else if (section === "backgrounds") {
+                        prefs.importedBackgrounds.splice(idx, 1);
+                        saveUserArtPrefs(prefs);
+                    } else {
+                        scenes.splice(idx, 1);
+                        saveScenesList(scenes);
+                    }
+                    renderSidebar();
+                    renderModal(section);
+                };
+            });
+
+            modal.querySelectorAll(".cm-am-use-bg").forEach(btn => {
+                btn.onclick = () => {
+                    const bgItem = prefs.importedBackgrounds[parseInt(btn.dataset.idx, 10)];
+                    if (!bgItem) return;
+                    scene.background.src = bgItem.src;
+                    renderSidebar();
+                    requestRender();
+                    notifyChanged();
+                    modal.style.display = "none";
+                };
+            });
+
+            modal.querySelectorAll(".cm-am-load-sc").forEach(btn => {
+                btn.onclick = () => {
+                    loadSavedScene(btn.dataset.sid);
+                    modal.style.display = "none";
+                };
+            });
+        };
+
+        renderModal(activeSection);
+        modal.style.display = "flex";
     }
 
     function applySceneState(newScene) {
@@ -1769,13 +1994,14 @@
                 <div class="cm-topbar">
                     <div class="cm-toolbar-group">
                         <span style="font-size:0.75rem;font-weight:bold;">Add Hex:</span>
-                        <button type="button" class="cm-btn cm-add-size" data-size="A">+ A</button>
-                        <button type="button" class="cm-btn cm-add-size" data-size="B">+ B</button>
-                        <button type="button" class="cm-btn cm-add-size" data-size="C">+ C</button>
-                        <button type="button" class="cm-btn cm-add-size" data-size="D">+ D</button>
-                        <button type="button" id="cm-add-freenote" class="cm-btn">+ Text</button>
+                        <button type="button" class="cm-btn cm-add-size" data-size="A">+ Size A (½")</button>
+                        <button type="button" class="cm-btn cm-add-size" data-size="B">+ Size B (1")</button>
+                        <button type="button" class="cm-btn cm-add-size" data-size="C">+ Size C (2")</button>
+                        <button type="button" class="cm-btn cm-add-size" data-size="D">+ Size D (3")</button>
+                        <button type="button" id="cm-add-freenote" class="cm-btn">+ Free Text / Initiative</button>
                     </div>
                     <div class="cm-toolbar-group">
+                        <button type="button" id="cm-manage-art-btn" class="cm-btn">Manage Art &amp; Scenes</button>
                         <button type="button" id="cm-link-btn" class="cm-btn">Link Selected</button>
                         <button type="button" id="cm-unlink-btn" class="cm-btn">Unlink Group</button>
                     </div>
@@ -1833,6 +2059,7 @@
         bindTopbarEvents();
         loadInitialData();
     }
+
     function bindTopbarEvents() {
         const setTool = (tool) => {
             uiState.tool = tool;
@@ -1897,6 +2124,7 @@
             btn.onclick = () => addHexObject({ size: btn.dataset.size });
         });
         document.getElementById("cm-add-freenote").onclick = addFreeTextNote;
+        document.getElementById("cm-manage-art-btn").onclick = () => openAssetsManagerModal("hex_art");
         document.getElementById("cm-link-btn").onclick = linkSelectedHexes;
         document.getElementById("cm-unlink-btn").onclick = unlinkSelectedHexes;
     }
@@ -1924,22 +2152,30 @@
         const activeObj = scene.objects.find(o => o.id === uiState.activeId);
         const assets = window.COMBAT_MAP_ASSETS || { backgrounds: [], hexArt: [] };
 
-        const bgOpts = [
-            `<option value="">None</option>`,
-            ...(assets.backgrounds || []).map(b =>
-                `<option value="combat-map/backgrounds/${escapeHtml(b.file)}" ${scene.background.src === `combat-map/backgrounds/${b.file}` ? "selected" : ""}>${escapeHtml(b.name)}</option>`
-            )
-        ].join("");
+        const seenBgFiles = new Set();
+        const folderBgOpts = (assets.backgrounds || []).map(b => {
+            const path = normalizeAssetPath("backgrounds", b.file);
+            const fname = extractAssetFilename(b.file);
+            if (seenBgFiles.has(fname)) return "";
+            seenBgFiles.add(fname);
+            return `<option value="${escapeHtml(path)}" ${scene.background.src === path ? "selected" : ""}>${escapeHtml(b.name)}</option>`;
+        }).join("");
 
-        const artOpts = [
-            `<option value="">None</option>`,
-            ...(assets.hexArt || []).map(a =>
-                `<option value="combat-map/hex-art/${escapeHtml(a.file)}">${escapeHtml(a.name)}</option>`
-            ),
-            ...userPrefs.importedArt.map(a =>
-                `<option value="${escapeHtml(a.src)}">${escapeHtml(a.name)} (My Art)</option>`
-            )
-        ].join("");
+        const uploadedBgOpts = userPrefs.importedBackgrounds.map(b =>
+            `<option value="${escapeHtml(b.src)}" ${scene.background.src === b.src ? "selected" : ""}>${escapeHtml(b.name)} (Uploaded)</option>`
+        ).join("");
+        const bgOpts = `<option value="">None</option>${folderBgOpts}${uploadedBgOpts}`;
+
+        const seenArtFiles = new Set();
+        const folderArtOpts = (assets.hexArt || []).map(a => {
+            const path = normalizeAssetPath("hex-art", a.file);
+            const fname = extractAssetFilename(a.file);
+            if (seenArtFiles.has(fname)) return "";
+            seenArtFiles.add(fname);
+            return `<option value="${escapeHtml(path)}">${escapeHtml(a.name)}</option>`;
+        }).join("");
+        const artOpts = `<option value="">None</option>${folderArtOpts}` +
+            userPrefs.importedArt.map(a => `<option value="${escapeHtml(a.src)}">${escapeHtml(a.name)} (My Art)</option>`).join("");
 
         const comp = window.CSCSBridge?.compendium || {};
         const compNames = [];
@@ -1969,14 +2205,16 @@
         let selectedPanelHtml = wrapPanel(
             "selected",
             "Selected Hex",
-            `<div class="hint">Click a hex to inspect or edit, or Shift+Click multiple hexes you own to link.</div>`
+            `<div class="hint">Click a hex to inspect or edit, or Shift+Click multiple hexes to link.</div>`
         );
 
         if (activeObj) {
             const canEditObj = canEditHexObject(activeObj);
-            const canEditGrp = !activeObj.groupId || canEditLinkedGroup(activeObj.groupId);
+            const canEditGrpMeta = !activeObj.groupId || canEditGroupMetadata(activeObj.groupId);
             const groupData = activeObj.groupId ? (scene.groups[activeObj.groupId] || { name: "", notes: "" }) : null;
             const dis = canEditObj ? "" : "disabled";
+            const useGrpTransform = Boolean(groupData && groupData.artSrc);
+            const tObj = useGrpTransform ? groupData : activeObj;
             const ownerNote = activeObj.ownerName
                 ? `<div class="hint" style="font-size:0.7rem;">Owner: <strong>${escapeHtml(activeObj.ownerName)}</strong>${canEditObj ? "" : " (Read-Only)"}</div>`
                 : "";
@@ -2010,7 +2248,7 @@
                         </div>
                         <div class="cm-field-row">
                             <label>Transparency (${Math.round((activeObj.opacity ?? 1) * 100)}%)</label>
-                            <input type="range" id="cm-obj-opacity" min="0.1" max="1" step="0.05" value="${activeObj.opacity ?? 1}" ${dis}>
+                            <input type="range" id="cm-obj-opacity" min="0.05" max="1" step="0.01" value="${activeObj.opacity ?? 1}" ${dis}>
                         </div>
                     </div>
 
@@ -2045,15 +2283,30 @@
                     <div class="cm-field-row">
                         <label>Hex Art (Remembers Defaults)</label>
                         <select id="cm-obj-art-select" class="cm-select" ${dis}>${artOpts}</select>
-                        <div class="cm-grid-2" style="margin-top:4px;">
-                            <button type="button" class="cm-btn" id="cm-obj-art-upload" ${dis}>Import Art</button>
-                            <button type="button" class="cm-btn" id="cm-obj-art-clear" ${dis}>Clear Art</button>
+                        <div class="cm-grid-3" style="margin-top:4px;">
+                            <button type="button" class="cm-btn" id="cm-obj-art-upload" ${dis}>Import</button>
+                            <button type="button" class="cm-btn" id="cm-obj-art-clear" ${dis}>Clear</button>
+                            <button type="button" class="cm-btn" id="cm-obj-art-reset" ${dis}>Reset Fit</button>
                         </div>
                         <input type="file" id="cm-obj-art-file" accept="image/*" style="display:none;">
                     </div>
                     <div class="cm-field-row">
-                        <label>Art Scale (${Math.round((activeObj.artScale || 1) * 100)}%)</label>
-                        <input type="range" id="cm-obj-art-scale" min="0.5" max="2.5" step="0.05" value="${activeObj.artScale || 1}" ${dis}>
+                        <label>${useGrpTransform ? "Group " : ""}Art Scale (${Math.round((tObj.artScale || 1) * 100)}%)</label>
+                        <input type="range" id="cm-obj-art-scale" min="0.2" max="4" step="0.01" value="${tObj.artScale || 1}" ${dis}>
+                    </div>
+                    <div class="cm-grid-3">
+                        <div class="cm-field-row">
+                            <label>Art X</label>
+                            <input type="number" id="cm-obj-art-x" class="cm-input" value="${tObj.artX || 0}" ${dis}>
+                        </div>
+                        <div class="cm-field-row">
+                            <label>Art Y</label>
+                            <input type="number" id="cm-obj-art-y" class="cm-input" value="${tObj.artY || 0}" ${dis}>
+                        </div>
+                        <div class="cm-field-row">
+                            <label>Art Rot°</label>
+                            <input type="number" id="cm-obj-art-rot" class="cm-input" value="${tObj.artRotDeg || 0}" ${dis}>
+                        </div>
                     </div>
 
                     ${activeObj.spawnMeta ? `
@@ -2067,19 +2320,19 @@
                             <div class="cm-field-row">
                                 <label>Linked Group Art (Span All Joined Hexes)</label>
                                 <div class="cm-grid-3">
-                                    <button type="button" class="cm-btn" id="cm-grp-art-span" ${canEditGrp ? "" : "disabled"}>Span Art</button>
-                                    <button type="button" class="cm-btn" id="cm-grp-art-upload" ${canEditGrp ? "" : "disabled"}>Import &amp; Span</button>
-                                    <button type="button" class="cm-btn" id="cm-grp-art-clear" ${canEditGrp ? "" : "disabled"}>Clear</button>
+                                    <button type="button" class="cm-btn" id="cm-grp-art-span" ${canEditGrpMeta ? "" : "disabled"}>Span Art</button>
+                                    <button type="button" class="cm-btn" id="cm-grp-art-upload" ${canEditGrpMeta ? "" : "disabled"}>Import &amp; Span</button>
+                                    <button type="button" class="cm-btn" id="cm-grp-art-clear" ${canEditGrpMeta ? "" : "disabled"}>Clear</button>
                                 </div>
                                 <input type="file" id="cm-grp-art-file" accept="image/*" style="display:none;">
                             </div>
                             <div class="cm-field-row">
                                 <label>Linked Group Name</label>
-                                <input type="text" id="cm-grp-name" class="cm-input" value="${escapeHtml(groupData.name || "")}" ${canEditGrp ? "" : "disabled"}>
+                                <input type="text" id="cm-grp-name" class="cm-input" value="${escapeHtml(groupData.name || "")}" ${canEditGrpMeta ? "" : "disabled"}>
                             </div>
                             <div class="cm-field-row">
                                 <label>Linked Group Notes</label>
-                                <textarea id="cm-grp-notes" class="cm-input" rows="2" ${canEditGrp ? "" : "disabled"}>${escapeHtml(groupData.notes || "")}</textarea>
+                                <textarea id="cm-grp-notes" class="cm-input" rows="2" ${canEditGrpMeta ? "" : "disabled"}>${escapeHtml(groupData.notes || "")}</textarea>
                             </div>
                         </div>
                     ` : ""}
@@ -2125,17 +2378,18 @@
             "Background &amp; Grid",
             isLoreMaster ? `
                 <div class="cm-field-row">
-                    <label>Map Background (Folder)</label>
+                    <label>Map Background (Folder / Uploaded)</label>
                     <select id="cm-bg-select" class="cm-select">${bgOpts}</select>
-                    <div class="cm-grid-2" style="margin-top:4px;">
-                        <button type="button" class="cm-btn" id="cm-bg-upload-btn">Import BG</button>
-                        <button type="button" class="cm-btn" id="cm-bg-clear-btn">Clear BG</button>
+                    <div class="cm-grid-3" style="margin-top:4px;">
+                        <button type="button" class="cm-btn" id="cm-bg-upload-btn">Import</button>
+                        <button type="button" class="cm-btn" id="cm-bg-clear-btn">Clear</button>
+                        <button type="button" class="cm-btn" id="cm-bg-manage-btn">Manage</button>
                     </div>
                     <input type="file" id="cm-bg-file" accept="image/*" style="display:none;">
                 </div>
                 <div class="hint" style="font-size:0.7rem;line-height:1.3;">
                     <strong>Scale:</strong> 1 Hex = 1&quot; (flat-to-flat) = 1 Yard.<br>
-                    <strong>Target Image:</strong> 72 px/hex (e.g. 1440&times;1080 = ~20&times;15 yds; max upload 1920 px).
+                    <strong>Target Image:</strong> 72 px/hex (e.g. 1440&times;1080 = ~20&times;15 yds; max upload 1600 px).
                 </div>
                 <div class="cm-grid-2">
                     <div class="cm-field-row">
@@ -2144,12 +2398,12 @@
                     </div>
                     <div class="cm-field-row">
                         <label>BG Opacity (${Math.round((scene.background.opacity ?? 1) * 100)}%)</label>
-                        <input type="range" id="cm-bg-opacity" min="0.1" max="1" step="0.05" value="${scene.background.opacity ?? 1}">
+                        <input type="range" id="cm-bg-opacity" min="0.05" max="1" step="0.01" value="${scene.background.opacity ?? 1}">
                     </div>
                 </div>
                 <div class="cm-field-row">
                     <label>BG Scale (${Math.round((scene.background.scale || 1) * 100)}%)</label>
-                    <input type="range" id="cm-bg-scale" min="0.2" max="4" step="0.05" value="${scene.background.scale || 1}">
+                    <input type="range" id="cm-bg-scale" min="0.2" max="4" step="0.01" value="${scene.background.scale || 1}">
                 </div>
                 <div class="cm-grid-3">
                     <div class="cm-field-row">
@@ -2172,7 +2426,7 @@
                     </div>
                     <div class="cm-field-row">
                         <label>Grid Opacity</label>
-                        <input type="range" id="cm-grid-opacity" min="0.05" max="1" step="0.05" value="${scene.grid.opacity ?? 0.45}">
+                        <input type="range" id="cm-grid-opacity" min="0.05" max="1" step="0.01" value="${scene.grid.opacity ?? 0.45}">
                     </div>
                 </div>
             ` : `<div class="hint">Background &amp; Grid are controlled by the Lore Master.</div>`
@@ -2192,6 +2446,7 @@
                     <button type="button" class="cm-btn" id="cm-scene-import-btn">Import</button>
                     <input type="file" id="cm-scene-import-file" accept=".json" style="display:none;">
                 </div>
+                <button type="button" class="cm-btn" id="cm-scene-manage-btn">Manage Saved Scenes</button>
                 <div style="max-height:130px;overflow-y:auto;display:flex;flex-direction:column;gap:4px;margin-top:4px;">
                     ${savedScenes.length === 0 ? `<div class="hint">No saved scenes yet.</div>` : savedScenes.map(s => `
                         <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;font-size:0.75rem;border-bottom:1px dashed var(--theme-border,#d3c4a8);padding-bottom:3px;">
@@ -2297,21 +2552,37 @@
                 notifyChanged();
             };
 
+            const grpObj = activeObj.groupId ? scene.groups[activeObj.groupId] : null;
+            const useGrpTransform = Boolean(grpObj && grpObj.artSrc);
+            const tTarget = useGrpTransform ? grpObj : activeObj;
+
             const artSel = document.getElementById("cm-obj-art-select");
-            if (activeObj.artSrc) {
-                if (Array.from(artSel.options).some(o => o.value === activeObj.artSrc)) {
-                    artSel.value = activeObj.artSrc;
-                }
+            if (activeObj.artSrc && Array.from(artSel.options).some(o => o.value === activeObj.artSrc)) {
+                artSel.value = activeObj.artSrc;
             }
             artSel.onchange = () => {
                 activeObj.artSrc = artSel.value;
-                rememberObjectArtChoice(activeObj, artSel.value, false);
+                rememberObjectArtChoice(activeObj, false);
                 requestRender();
                 notifyChanged();
             };
             document.getElementById("cm-obj-art-clear").onclick = () => {
                 activeObj.artSrc = "";
-                rememberObjectArtChoice(activeObj, "", false);
+                activeObj.artScale = 1;
+                activeObj.artX = 0;
+                activeObj.artY = 0;
+                activeObj.artRotDeg = 0;
+                rememberObjectArtChoice(activeObj, false);
+                renderSidebar();
+                requestRender();
+                notifyChanged();
+            };
+            document.getElementById("cm-obj-art-reset").onclick = () => {
+                tTarget.artScale = 1;
+                tTarget.artX = 0;
+                tTarget.artY = 0;
+                tTarget.artRotDeg = 0;
+                rememberObjectArtChoice(activeObj, useGrpTransform);
                 renderSidebar();
                 requestRender();
                 notifyChanged();
@@ -2323,23 +2594,45 @@
                 const { dataUrl } = await compressImageFile(file, 256, 0.80);
                 addPersonalImportedArt(file.name.replace(/\.[^.]+$/, ""), dataUrl);
                 activeObj.artSrc = dataUrl;
-                rememberObjectArtChoice(activeObj, dataUrl, false);
+                rememberObjectArtChoice(activeObj, false);
                 renderSidebar();
                 requestRender();
                 notifyChanged();
             };
             document.getElementById("cm-obj-art-scale").oninput = (e) => {
                 const val = parseFloat(e.target.value) || 1;
-                activeObj.artScale = val;
+                tTarget.artScale = val;
                 const lbl = e.target.previousElementSibling;
-                if (lbl) lbl.textContent = `Art Scale (${Math.round(val * 100)}%)`;
+                if (lbl) lbl.textContent = `${useGrpTransform ? "Group " : ""}Art Scale (${Math.round(val * 100)}%)`;
+                rememberObjectArtChoice(activeObj, useGrpTransform);
+                requestRender();
+                scheduleNotifyChanged();
+            };
+            document.getElementById("cm-obj-art-x").oninput = (e) => {
+                tTarget.artX = parseFloat(e.target.value) || 0;
+                rememberObjectArtChoice(activeObj, useGrpTransform);
+                requestRender();
+                scheduleNotifyChanged();
+            };
+            document.getElementById("cm-obj-art-y").oninput = (e) => {
+                tTarget.artY = parseFloat(e.target.value) || 0;
+                rememberObjectArtChoice(activeObj, useGrpTransform);
+                requestRender();
+                scheduleNotifyChanged();
+            };
+            document.getElementById("cm-obj-art-rot").oninput = (e) => {
+                tTarget.artRotDeg = parseFloat(e.target.value) || 0;
+                rememberObjectArtChoice(activeObj, useGrpTransform);
                 requestRender();
                 scheduleNotifyChanged();
             };
 
             const grpSpanBtn = document.getElementById("cm-grp-art-span");
+            const grpUploadBtn = document.getElementById("cm-grp-art-upload");
+            const grpFileIn = document.getElementById("cm-grp-art-file");
             const grpClearBtn = document.getElementById("cm-grp-art-clear");
-            if (grpSpanBtn && activeObj.groupId && canEditLinkedGroup(activeObj.groupId)) {
+
+            if (grpSpanBtn && activeObj.groupId && canEditGroupMetadata(activeObj.groupId)) {
                 grpSpanBtn.onclick = () => {
                     const chosenSrc = artSel.value || activeObj.artSrc || "";
                     if (!chosenSrc) {
@@ -2349,14 +2642,13 @@
                     if (!scene.groups[activeObj.groupId]) scene.groups[activeObj.groupId] = {};
                     scene.groups[activeObj.groupId].artSrc = chosenSrc;
                     scene.groups[activeObj.groupId].anchorId = scene.groups[activeObj.groupId].anchorId || activeObj.id;
-                    rememberObjectArtChoice(activeObj, chosenSrc, true);
+                    rememberObjectArtChoice(activeObj, true);
+                    renderSidebar();
                     requestRender();
                     notifyChanged();
                 };
             }
-            const grpUploadBtn = document.getElementById("cm-grp-art-upload");
-            const grpFileIn = document.getElementById("cm-grp-art-file");
-            if (grpUploadBtn && grpFileIn && activeObj.groupId && canEditLinkedGroup(activeObj.groupId)) {
+            if (grpUploadBtn && grpFileIn && activeObj.groupId && canEditGroupMetadata(activeObj.groupId)) {
                 grpUploadBtn.onclick = () => grpFileIn.click();
                 grpFileIn.onchange = async (e) => {
                     const file = e.target.files[0];
@@ -2366,18 +2658,23 @@
                     if (!scene.groups[activeObj.groupId]) scene.groups[activeObj.groupId] = {};
                     scene.groups[activeObj.groupId].artSrc = dataUrl;
                     scene.groups[activeObj.groupId].anchorId = scene.groups[activeObj.groupId].anchorId || activeObj.id;
-                    rememberObjectArtChoice(activeObj, dataUrl, true);
+                    rememberObjectArtChoice(activeObj, true);
                     renderSidebar();
                     requestRender();
                     notifyChanged();
                 };
             }
-            if (grpClearBtn && activeObj.groupId && canEditLinkedGroup(activeObj.groupId)) {
+            if (grpClearBtn && activeObj.groupId && canEditGroupMetadata(activeObj.groupId)) {
                 grpClearBtn.onclick = () => {
                     if (scene.groups[activeObj.groupId]) {
                         scene.groups[activeObj.groupId].artSrc = "";
+                        scene.groups[activeObj.groupId].artScale = 1;
+                        scene.groups[activeObj.groupId].artX = 0;
+                        scene.groups[activeObj.groupId].artY = 0;
+                        scene.groups[activeObj.groupId].artRotDeg = 0;
                     }
-                    rememberObjectArtChoice(activeObj, "", true);
+                    rememberObjectArtChoice(activeObj, true);
+                    renderSidebar();
                     requestRender();
                     notifyChanged();
                 };
@@ -2385,14 +2682,14 @@
 
             const grpNameEl = document.getElementById("cm-grp-name");
             const grpNotesEl = document.getElementById("cm-grp-notes");
-            if (grpNameEl && activeObj.groupId && canEditLinkedGroup(activeObj.groupId)) {
+            if (grpNameEl && activeObj.groupId && canEditGroupMetadata(activeObj.groupId)) {
                 grpNameEl.oninput = () => {
                     if (!scene.groups[activeObj.groupId]) scene.groups[activeObj.groupId] = {};
                     scene.groups[activeObj.groupId].name = grpNameEl.value;
                     scheduleNotifyChanged();
                 };
             }
-            if (grpNotesEl && activeObj.groupId && canEditLinkedGroup(activeObj.groupId)) {
+            if (grpNotesEl && activeObj.groupId && canEditGroupMetadata(activeObj.groupId)) {
                 grpNotesEl.oninput = () => {
                     if (!scene.groups[activeObj.groupId]) scene.groups[activeObj.groupId] = {};
                     scene.groups[activeObj.groupId].notes = grpNotesEl.value;
@@ -2421,7 +2718,7 @@
             spawnCompendiumCreature(name);
         };
 
-        // Background & Grid (LM only when in party)
+        // Background & Grid (LM only)
         if (isLoreMaster) {
             document.getElementById("cm-bg-select").onchange = (e) => {
                 scene.background.src = e.target.value;
@@ -2434,6 +2731,7 @@
                 const file = e.target.files[0];
                 if (!file) return;
                 const res = await compressImageFile(file, 1600, 0.80);
+                addPersonalImportedBackground(file.name.replace(/\.[^.]+$/, ""), res.dataUrl);
                 scene.background.src = res.dataUrl;
                 scene.background.compressionRatio = res.origWidth / res.outWidth;
                 const pxPerYd = scene.background.pxPerYard || TARGET_PX_PER_YARD;
@@ -2449,6 +2747,7 @@
                 requestRender();
                 notifyChanged();
             };
+            document.getElementById("cm-bg-manage-btn").onclick = () => openAssetsManagerModal("backgrounds");
             document.getElementById("cm-bg-px-yd").oninput = (e) => {
                 const px = Math.max(10, parseFloat(e.target.value) || TARGET_PX_PER_YARD);
                 scene.background.pxPerYard = px;
@@ -2508,6 +2807,7 @@
             // Scenes (LM controls)
             document.getElementById("cm-scene-save").onclick = () => saveCurrentScene(false);
             document.getElementById("cm-scene-save-new").onclick = () => saveCurrentScene(true);
+            document.getElementById("cm-scene-manage-btn").onclick = () => openAssetsManagerModal("scenes");
             document.getElementById("cm-scene-import-btn").onclick = () => document.getElementById("cm-scene-import-file").click();
             document.getElementById("cm-scene-import-file").onchange = (e) => {
                 importSceneJSON(e.target.files[0]);
@@ -2537,9 +2837,9 @@
                 const items = await res.json();
                 if (!Array.isArray(items)) return;
 
-                const existing = new Set(targetList.map(a => a.file));
+                const existingFilenames = new Set(targetList.map(a => extractAssetFilename(a.file)));
                 items.forEach(item => {
-                    if (item.type === "file" && imageRe.test(item.name) && !existing.has(item.name)) {
+                    if (item.type === "file" && imageRe.test(item.name) && !existingFilenames.has(item.name)) {
                         const label = item.name
                             .replace(/\.[^.]+$/, "")
                             .replace(/[_-]+/g, " ")
@@ -2548,9 +2848,7 @@
                     }
                 });
                 targetList.sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
-            } catch (_) {
-                // Offline or rate-limited: falls back to asset-manifest.js
-            }
+            } catch (_) {}
         };
 
         await Promise.all([
@@ -2585,6 +2883,26 @@
         refreshPartyNotes: () => renderFreeNotesOverlay(),
         refreshSidebar: () => {
             renderToolbarControls();
+            renderSidebar();
+        },
+        getSavedScenes: () => getSavedScenes(),
+        importSavedScene: (sceneObj, finalTitle) => {
+            const list = getSavedScenes();
+            const clean = JSON.parse(JSON.stringify(sceneObj));
+            clean.id = `scene_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`;
+            clean.name = finalTitle || clean.name || "Imported Scene";
+            list.push(clean);
+            saveScenesList(list);
+            renderSidebar();
+        },
+        getImportedHexArt: () => getUserArtPrefs().importedArt,
+        importHexArtAsset: (name, src) => {
+            addPersonalImportedArt(name, src);
+            renderSidebar();
+        },
+        getImportedBackgrounds: () => getUserArtPrefs().importedBackgrounds,
+        importBackgroundAsset: (name, src) => {
+            addPersonalImportedBackground(name, src);
             renderSidebar();
         }
     };
