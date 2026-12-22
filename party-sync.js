@@ -832,6 +832,9 @@ function subscribeToUserParties() {
             renderBazaarLMStatusBanner();
         }
 
+        window.CombatMapAPI?.refreshPartyNotes?.();
+        window.CombatMapAPI?.refreshSidebar?.();
+
         const partyModal = document.getElementById("party-manager-modal");
         if (partyModal && partyModal.style.display === "flex") {
             renderPartyManagerModal();
@@ -859,6 +862,14 @@ function clearActivePartySubscriptions() {
     renderBazaarLMStatusBanner();
     renderPartyChatUI();
 }
+// Ensure Combat Map updates permissions when leaving/switching parties
+const _origClearParty = clearActivePartySubscriptions;
+clearActivePartySubscriptions = function () {
+    _origClearParty();
+    window.CombatMapAPI?.refreshPartyNotes?.();
+    window.CombatMapAPI?.refreshSidebar?.();
+};
+
 function selectActiveParty(partyId) {
     if (activePartyId === partyId && unsubMembers) return;
     if (inspectingPlayer) {
@@ -2742,15 +2753,21 @@ function updateAccountBarUI() {
 }
 
 window.CSCSPartyBridge = {
-    getContext: () => ({
-        currentUid: currentUser ? currentUser.uid : "local_user",
-        members: partyMembers.map(m => ({
-            uid: m.uid,
-            displayName: m.displayName || "Adventurer",
-            name: m.displayName || "Adventurer",
-            email: m.email || ""
-        }))
-    })
+    getContext: () => {
+        const party = getActiveParty();
+        return {
+            currentUid: currentUser ? currentUser.uid : "local_user",
+            currentName: currentProfile?.displayName || currentUser?.displayName || "Player",
+            inParty: Boolean(party),
+            isLoreMaster: Boolean(!party || window.isUserPartyLoreMaster()),
+            members: partyMembers.map(m => ({
+                uid: m.uid,
+                displayName: m.displayName || "Adventurer",
+                name: m.displayName || "Adventurer",
+                email: m.email || ""
+            }))
+        };
+    }
 };
 
 let lastCombatMapRev = "";
