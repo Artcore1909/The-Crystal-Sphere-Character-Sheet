@@ -2501,7 +2501,6 @@
             "Background &amp; Grid",
             isLoreMaster ? `
                 <div class="cm-field-row">
-                    <label>Background</label>
                     <select id="cm-bg-select" class="cm-select">${bgOpts}</select>
                     <div class="cm-grid-3" style="margin-top:4px;">
                         <button type="button" class="cm-btn" id="cm-bg-upload-btn">Import</button>
