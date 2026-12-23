@@ -2501,7 +2501,7 @@
             "Background &amp; Grid",
             isLoreMaster ? `
                 <div class="cm-field-row">
-                    <label>Map Background (Folder / Uploaded)</label>
+                    <label>Background</label>
                     <select id="cm-bg-select" class="cm-select">${bgOpts}</select>
                     <div class="cm-grid-3" style="margin-top:4px;">
                         <button type="button" class="cm-btn" id="cm-bg-upload-btn">Import</button>
@@ -2510,13 +2510,10 @@
                     </div>
                     <input type="file" id="cm-bg-file" accept="image/*" style="display:none;">
                 </div>
-                <div class="hint" style="font-size:0.7rem;line-height:1.3;">
-                    <strong>Scale:</strong> 1 Hex = 1&quot; (flat-to-flat) = 1 Yard.<br>
-                    <strong>Target Image:</strong> 72 px/hex (e.g. 1440&times;1080 = ~20&times;15 yds). Uploads auto-fit under ~520 KB for party sync; use <code>backgrounds/</code> for unlimited 4K+ maps.
-                </div>
+                
                 <div class="cm-grid-2">
                     <div class="cm-field-row">
-                        <label>Image PX / Hex (1 yd)</label>
+                        <label>PX / Hex</label>
                         <input type="number" id="cm-bg-px-yd" class="cm-input" min="10" max="500" value="${scene.background.pxPerYard || 72}">
                     </div>
                     <div class="cm-field-row">
