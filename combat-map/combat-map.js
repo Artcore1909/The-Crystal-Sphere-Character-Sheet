@@ -696,33 +696,16 @@
 
             ctx.fillStyle = isSelected ? "#f59e0b" : (obj.borderColor || "#fff");
             ctx.beginPath();
-            const topY = -(SQRT3 / 2) * r;
-            ctx.moveTo(0, topY + 2);
-            ctx.lineTo(-5, topY + 9);
-            ctx.lineTo(5, topY + 9);
-            ctx.closePath();
-            ctx.fill();
-
-            if (obj.name && !obj.showText) {
-                ctx.save();
-                ctx.font = `bold ${Math.max(10, Math.round(r * 0.28))}px "Segoe UI", sans-serif`;
-                ctx.textAlign = "center";
-                ctx.textBaseline = "middle";
-                ctx.lineWidth = 3;
-                ctx.strokeStyle = "rgba(0,0,0,0.75)";
-                ctx.strokeText(obj.name, 0, 0);
-                ctx.fillStyle = "#ffffff";
-                ctx.fillText(obj.name, 0, 0);
-                ctx.restore();
-            }
-
             ctx.restore();
         });
 
-        // 5. Rotation handle for active editable object
+        // 5. Rotation handle for active editable object (outside hex edge only)
         if (activeObj && canEditHexObject(activeObj) && !activeObj.locked && !(scene.grid.lockMap && activeObj.isTerrain)) {
             const r = BASE_R * (SIZE_MULT[activeObj.size] || 1);
             const rad = (((activeObj.rotDeg || 0) - 90) * Math.PI) / 180;
+            const edgeDist = (SQRT3 / 2) * r;
+            const sx = activeObj.x + edgeDist * Math.cos(rad);
+            const sy = activeObj.y + edgeDist * Math.sin(rad);
             const hx = activeObj.x + (r + 18) * Math.cos(rad);
             const hy = activeObj.y + (r + 18) * Math.sin(rad);
 
@@ -730,7 +713,7 @@
             ctx.strokeStyle = "#f59e0b";
             ctx.lineWidth = 1.5 / cam.zoom;
             ctx.beginPath();
-            ctx.moveTo(activeObj.x, activeObj.y);
+            ctx.moveTo(sx, sy);
             ctx.lineTo(hx, hy);
             ctx.stroke();
 
@@ -1444,6 +1427,120 @@
         spawnCreatureGroup(found.name, found.size || "B", notes, "#5c1d1d");
     }
 
+    function getInspectorEffectiveSlots() {
+        const cards = window.CSCSBridge?.getState?.()?.compendiumInspectorCards || [];
+        const slots = [];
+        cards.forEach((card, cardIdx) => {
+            const creature = typeof window.getInspectorEffectiveCreature === "function"
+                ? window.getInspectorEffectiveCreature(cardIdx)
+                : null;
+            if (!creature) return;
+            const instances = Array.isArray(card.instances) && card.instances.length > 0
+                ? card.instances
+                : [{ num: 1, lostVit: 0, lostMana: 0, notes: "" }];
+            slots.push({ cardIdx, creature, instances });
+        });
+        return slots;
+    }
+
+    function spawnInspectorInstance(cardIdx, instIdx, offsetX = 0) {
+        const slots = getInspectorEffectiveSlots();
+        const slot = slots.find(s => s.cardIdx === cardIdx);
+        if (!slot) return;
+        const inst = slot.instances[instIdx];
+        if (!inst) return;
+        const c = slot.creature;
+        const instNum = inst.num ?? (instIdx + 1);
+        const label = slot.instances.length > 1 ? `${c.name} #${instNum}` : c.name;
+        const parts = [
+            `VIT: ${c.vit ?? "—"} (Lost: ${inst.lostVit || 0})`,
+            `Mana: ${c.mana ?? "—"} (Lost: ${inst.lostMana || 0})`,
+            `Pace: ${c.pace || "8"}`,
+            `Avoid: ${c.avoid || "—"}`
+        ];
+        if (inst.notes && inst.notes.trim()) parts.push(`Notes: ${inst.notes.trim()}`);
+        spawnCreatureGroup(label, c.size || "B", parts.join(" | "), "#5c1d1d", { offsetX });
+    }
+
+    function spawnAllInspectorCreatures() {
+        const slots = getInspectorEffectiveSlots();
+        if (slots.length === 0) {
+            alert("No creatures are currently loaded in the Creature Quick Inspector.");
+            return;
+        }
+        let cursorX = 0;
+        slots.forEach(slot => {
+            const { baseSize } = parseSheetSizeCode(slot.creature.size || "B");
+            const r = BASE_R * (SIZE_MULT[baseSize] || 1);
+            slot.instances.forEach((_, instIdx) => {
+                spawnInspectorInstance(slot.cardIdx, instIdx, cursorX);
+                cursorX += Math.max(BASE_R * 2, r * 2.2);
+            });
+        });
+    }
+
+    function bakeGroupArtToMembers(groupId, targetMembers) {
+        const grp = scene.groups?.[groupId];
+        if (!grp || !grp.artSrc) return;
+        const allMembers = scene.objects.filter(o => o.groupId === groupId);
+        if (allMembers.length === 0) return;
+
+        const artImg = getImage(grp.artSrc);
+        if (!artImg) {
+            targetMembers.forEach(m => { m.artSrc = grp.artSrc; });
+            return;
+        }
+
+        const anchor = allMembers.find(m => m.id === grp.anchorId) || allMembers[0];
+        const aRad = ((anchor.rotDeg || 0) * Math.PI) / 180;
+        const cosInv = Math.cos(-aRad);
+        const sinInv = Math.sin(-aRad);
+
+        let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+        const localMap = new Map();
+
+        allMembers.forEach(m => {
+            const dx = m.x - anchor.x;
+            const dy = m.y - anchor.y;
+            const lx = dx * cosInv - dy * sinInv;
+            const ly = dx * sinInv + dy * cosInv;
+            const lRotDeg = (m.rotDeg || 0) - (anchor.rotDeg || 0);
+            const lRotRad = (lRotDeg * Math.PI) / 180;
+            const r = BASE_R * (SIZE_MULT[m.size] || 1);
+            for (let k = 0; k < 6; k++) {
+                const va = (k * Math.PI) / 3 + lRotRad;
+                const vx = lx + r * Math.cos(va);
+                const vy = ly + r * Math.sin(va);
+                if (vx < minX) minX = vx;
+                if (vx > maxX) maxX = vx;
+                if (vy < minY) minY = vy;
+                if (vy > maxY) maxY = vy;
+            }
+            localMap.set(m.id, { lx, ly, lRotDeg, r });
+        });
+
+        const bw = maxX - minX;
+        const bh = maxY - minY;
+        const fit = Math.max(bw / artImg.width, bh / artImg.height);
+        const gx = (minX + maxX) / 2 + (grp.artX || 0);
+        const gy = (minY + maxY) / 2 + (grp.artY || 0);
+
+        targetMembers.forEach(m => {
+            const loc = localMap.get(m.id);
+            if (!loc) return;
+            const baseFitM = Math.max((2 * loc.r) / artImg.width, (SQRT3 * loc.r) / artImg.height);
+            const vx = gx - loc.lx;
+            const vy = gy - loc.ly;
+            const negRot = (-loc.lRotDeg * Math.PI) / 180;
+
+            m.artSrc = grp.artSrc;
+            m.artScale = +((fit * (grp.artScale || 1)) / baseFitM).toFixed(4);
+            m.artX = +(vx * Math.cos(negRot) - vy * Math.sin(negRot)).toFixed(2);
+            m.artY = +(vx * Math.sin(negRot) + vy * Math.cos(negRot)).toFixed(2);
+            m.artRotDeg = +(((grp.artRotDeg || 0) - loc.lRotDeg) % 360).toFixed(2);
+        });
+    }
+
     function linkSelectedHexes() {
         const objs = getActiveMoveSet();
         if (objs.length < 2) {
@@ -1486,16 +1583,14 @@
         }
 
         if (isLoreMaster || members.every(canEditHexObject)) {
-            scene.objects.forEach(o => {
-                if (o.groupId === gid) o.groupId = null;
-            });
+            bakeGroupArtToMembers(gid, members);
+            members.forEach(o => { o.groupId = null; });
             delete scene.groups[gid];
         } else {
-            // Mixed ownership: detach only the player's own hexes from the link
-            members.forEach(o => {
-                if (canEditHexObject(o)) o.groupId = null;
-            });
-            const remaining = scene.objects.filter(o => o.groupId === gid);
+            const toDetach = members.filter(canEditHexObject);
+            const remaining = members.filter(o => !canEditHexObject(o));
+            bakeGroupArtToMembers(gid, remaining.length <= 1 ? members : toDetach);
+            toDetach.forEach(o => { o.groupId = null; });
             if (remaining.length <= 1) {
                 remaining.forEach(o => { o.groupId = null; });
                 delete scene.groups[gid];
@@ -2199,6 +2294,20 @@
         const pets = window.CSCSBridge?.getState?.()?.pets || [];
         const savedScenes = getSavedScenes();
 
+        const inspectorSlots = isLoreMaster ? getInspectorEffectiveSlots() : [];
+        const inspectorOpts = inspectorSlots.flatMap(slot => {
+            const c = slot.creature;
+            if (slot.instances.length === 1) {
+                return [`<option value="${slot.cardIdx}:0">${escapeHtml(c.name)}</option>`];
+            }
+            return [
+                `<option value="${slot.cardIdx}:all">${escapeHtml(c.name)} (All ${slot.instances.length})</option>`,
+                ...slot.instances.map((inst, idx) =>
+                    `<option value="${slot.cardIdx}:${idx}">${escapeHtml(c.name)} #${inst.num ?? (idx + 1)}</option>`
+                )
+            ];
+        }).join("");
+
         const wrapPanel = (panelKey, headerHtml, bodyHtml) => {
             const isCollapsed = !!uiState.collapsedPanels[panelKey];
             return `
@@ -2382,6 +2491,20 @@
                         <button type="button" class="cm-btn" id="cm-spawn-comp-btn" style="flex-shrink:0;">Add</button>
                     </div>
                 </div>
+            ${isLoreMaster ? `
+                    <div class="cm-field-row">
+                        <label>Creature Inspector (LM)</label>
+                        ${inspectorSlots.length > 0 ? `
+                            <button type="button" class="cm-btn" id="cm-spawn-insp-all">+ Import All Inspector Instances</button>
+                            <div style="display:flex;gap:4px;margin-top:4px;">
+                                <select id="cm-spawn-insp-sel" class="cm-select" style="flex:1;">
+                                    ${inspectorOpts}
+                                </select>
+                                <button type="button" class="cm-btn" id="cm-spawn-insp-btn" style="flex-shrink:0;">Add</button>
+                            </div>
+                        ` : `<div class="hint">Select creatures in the Creature Quick Inspector first.</div>`}
+                    </div>
+                ` : ""}
             `
         );
 
@@ -2572,13 +2695,35 @@
             if (activeObj.artSrc && Array.from(artSel.options).some(o => o.value === activeObj.artSrc)) {
                 artSel.value = activeObj.artSrc;
             }
+            if (useGrpTransform && grpObj.artSrc && Array.from(artSel.options).some(o => o.value === grpObj.artSrc)) {
+                artSel.value = grpObj.artSrc;
+            }
+            const applyChosenArt = (src) => {
+                if (activeObj.groupId && canEditGroupMetadata(activeObj.groupId)) {
+                    if (!scene.groups[activeObj.groupId]) scene.groups[activeObj.groupId] = {};
+                    scene.groups[activeObj.groupId].artSrc = src;
+                    scene.groups[activeObj.groupId].anchorId = scene.groups[activeObj.groupId].anchorId || activeObj.id;
+                    rememberObjectArtChoice(activeObj, true);
+                } else {
+                    activeObj.artSrc = src;
+                    rememberObjectArtChoice(activeObj, false);
+                }
+            };
             artSel.onchange = () => {
-                activeObj.artSrc = artSel.value;
-                rememberObjectArtChoice(activeObj, false);
+                applyChosenArt(artSel.value);
+                renderSidebar();
                 requestRender();
                 notifyChanged();
             };
             document.getElementById("cm-obj-art-clear").onclick = () => {
+                if (activeObj.groupId && scene.groups[activeObj.groupId] && canEditGroupMetadata(activeObj.groupId)) {
+                    scene.groups[activeObj.groupId].artSrc = "";
+                    scene.groups[activeObj.groupId].artScale = 1;
+                    scene.groups[activeObj.groupId].artX = 0;
+                    scene.groups[activeObj.groupId].artY = 0;
+                    scene.groups[activeObj.groupId].artRotDeg = 0;
+                    rememberObjectArtChoice(activeObj, true);
+                }
                 activeObj.artSrc = "";
                 activeObj.artScale = 1;
                 activeObj.artX = 0;
@@ -2603,10 +2748,10 @@
             document.getElementById("cm-obj-art-file").onchange = async (e) => {
                 const file = e.target.files[0];
                 if (!file) return;
-                const { dataUrl } = await compressImageFile(file, 256, 0.80);
+                const maxD = activeObj.groupId ? 512 : 256;
+                const { dataUrl } = await compressImageFile(file, maxD, 0.80);
                 addPersonalImportedArt(file.name.replace(/\.[^.]+$/, ""), dataUrl);
-                activeObj.artSrc = dataUrl;
-                rememberObjectArtChoice(activeObj, false);
+                applyChosenArt(dataUrl);
                 renderSidebar();
                 requestRender();
                 notifyChanged();
@@ -2729,6 +2874,32 @@
             const name = document.getElementById("cm-spawn-comp-sel")?.value;
             spawnCompendiumCreature(name);
         };
+
+        const inspAllBtn = document.getElementById("cm-spawn-insp-all");
+        if (inspAllBtn) inspAllBtn.onclick = spawnAllInspectorCreatures;
+
+        const inspBtn = document.getElementById("cm-spawn-insp-btn");
+        if (inspBtn) {
+            inspBtn.onclick = () => {
+                const val = document.getElementById("cm-spawn-insp-sel")?.value;
+                if (!val) return;
+                const [cardStr, instStr] = val.split(":");
+                const cardIdx = parseInt(cardStr, 10);
+                if (instStr === "all") {
+                    const slot = getInspectorEffectiveSlots().find(s => s.cardIdx === cardIdx);
+                    if (!slot) return;
+                    let cx = 0;
+                    const { baseSize } = parseSheetSizeCode(slot.creature.size || "B");
+                    const r = BASE_R * (SIZE_MULT[baseSize] || 1);
+                    slot.instances.forEach((_, idx) => {
+                        spawnInspectorInstance(cardIdx, idx, cx);
+                        cx += Math.max(BASE_R * 2, r * 2.2);
+                    });
+                } else {
+                    spawnInspectorInstance(cardIdx, parseInt(instStr, 10) || 0, 0);
+                }
+            };
+        }
 
         // Background & Grid (LM only)
         if (isLoreMaster) {
