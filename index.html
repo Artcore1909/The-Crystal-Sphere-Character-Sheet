@@ -28531,9 +28531,48 @@ inputIds.forEach(id => {
 function importCharacterData(data, options = {}) {
     if (!data) return;
 
-    if (data.tabNavigationHtml) {
+    if (data.tabNavigationHtml || Array.isArray(data.tabOrder)) {
         const tabNav = document.querySelector('.tab-navigation');
-        if (tabNav) tabNav.innerHTML = data.tabNavigationHtml;
+        if (tabNav) {
+            const getTabTarget = (btn) => btn.getAttribute('onclick')?.match(/switchTab\('([^']+)'/)?.[1] || "";
+            const liveButtons = Array.from(tabNav.querySelectorAll('.tab-btn'));
+            const liveById = new Map();
+            liveButtons.forEach(btn => {
+                const id = getTabTarget(btn);
+                if (id) liveById.set(id, btn);
+            });
+
+            let savedOrder = Array.isArray(data.tabOrder) ? data.tabOrder : [];
+            if (savedOrder.length === 0 && data.tabNavigationHtml) {
+                const tmp = document.createElement('div');
+                tmp.innerHTML = data.tabNavigationHtml;
+                savedOrder = Array.from(tmp.querySelectorAll('.tab-btn')).map(getTabTarget).filter(Boolean);
+            }
+
+            if (savedOrder.length > 0) {
+                const placed = new Set();
+                savedOrder.forEach(id => {
+                    const btn = liveById.get(id);
+                    if (btn) {
+                        tabNav.appendChild(btn);
+                        placed.add(id);
+                    }
+                });
+                // Preserve any new tabs (like Combat Map) right after their neighboring live tab
+                liveButtons.forEach((btn, idx) => {
+                    const id = getTabTarget(btn);
+                    if (!placed.has(id)) {
+                        const prevBtn = idx > 0 ? liveButtons[idx - 1] : null;
+                        if (prevBtn && prevBtn.parentElement === tabNav) {
+                            prevBtn.after(btn);
+                        } else {
+                            tabNav.appendChild(btn);
+                        }
+                        placed.add(id);
+                    }
+                });
+            }
+        }
     }
     if (data.activeTabId) {
         const targetTab = document.getElementById(data.activeTabId);
