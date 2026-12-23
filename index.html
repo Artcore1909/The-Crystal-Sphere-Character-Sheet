@@ -31603,6 +31603,18 @@ const compendiumRegistry = {
             aspects: { dex: 10, hel: 10, str: 10, act: 6, int: 2, ver: 2 },
             attacks: ["Bite: 6d+4; Crush & Envenom", "Talon: 6d+16; Crush", "Venom: 5d; Pain"],
             abilities: ["Deadly Bite", "Dive (charge) Only", "Venom: TN 7 Health save"]
+        },
+        {
+            name: "Oni-hiryū",
+            description: "Oni-hiryū are wyverns bred to an enormous size to accomodate their massive riders.",
+            size: "2C",
+            pace: "37 fly; 9 land",
+            vit: 75,
+            mana: 22,
+            avoid: "6d+4",
+            aspects: { dex: 10, hel: 15, str: 15, act: 6, int: 2, ver: 2 },
+            attacks: ["Bite: 6d+6; Crush & Envenom", "Talon: 6d+30; Crush", "Venom: 5d; Pain"],
+            abilities: ["Deadly Bite", "Dive (charge) Only", "Venom: TN 7 Health save"]
         }
     ],
     "Construct": [
@@ -32702,7 +32714,7 @@ const encounterChartsRegistry = {
     "Cordillera": {
         minor: ["Beetle, Fire", "Blood Hornet", "Boar", "Eagle, Screeching", "Hawk, Fire", "Keck", "Keck, Bloodbeak", "Kobold", "Phoenix", "Rat, Giant", "Raven, Wise", "Sheep", "Snake, Constrictor [Rat Snake]", "Snake, Venomous [Diamondback]", "Wasps, Giant"],
         moderate: ["Bear [Black]", "Bear, Sun", "Eagle, Giant", "Felivir [Bobcat]", "Gnole", "Goblin", "Gryphon", "Hawk, Giant", "Hellhound", "Hyena", "Jorōgumo", "Keck [Terror Bird]", "Leonthrope", "Lion, Mountain", "Raven, Giant", "Scorpionfolk [Striped Bark Scorpion]", "Spider, Giant", "Tarantula, Giant", "Weftlings [Brown Recluse]", "Werebat", "Werewolf", "Wolf"],
-        major: ["Anpu", "Aqrabu", "Badgerknight [Roaming]", "Basilisk", "Chimera", "Djinn", "Dragon, Gules", "Drake, Red", "Ettin", "Giant, Fire", "Giant, Hill", "Ogre", "Oldra", "Roc", "Thura", "Troll", "Wight", "Wyrm, Cloud-", "Wyrm, Fire-", "Wyvern"]
+        major: ["Anpu", "Aqrabu", "Badgerknight [Roaming]", "Basilisk", "Chimera", "Djinn", "Dragon, Gules", "Drake, Red", "Ettin", "Giant, Fire", "Giant, Hill", "Ogre", "Oldra", "Oni-hiryū", "Roc", "Thura", "Troll", "Wight", "Wyrm, Cloud-", "Wyrm, Fire-", "Wyvern"]
     },
     "Daar Between the mountains and the river": {
         minor: ["Beetle, Fire", "Blood Hornet", "Boar", "Granas", "Hawk, Fire", "Horse [Mustang]", "Pony", "Kobold", "Rat, Giant", "Sheep", "Snake, Constrictor [Boa]", "Snake, Venomous [Copperhead]", "Urox", "Wasps, Giant"],
@@ -32792,7 +32804,7 @@ const encounterChartsRegistry = {
     "Hill Country": {
         minor: ["Beetle, Fire", "Blood Hornet", "Boar", "Hawk, Fire", "Horse [Mustang]", "Pony", "Keck", "Keck, Bloodbeak", "Kobold", "Phoenix", "Rat, Giant", "Raven, Wise", "Sheep", "Snake, Constrictor [Rat Snake]", "Snake, Venomous [Diamondback]", "Wasps, Giant"],
         moderate: ["Bear [Black]", "Bear, Sun", "Canivir [Coyote]", "Eagle, Giant", "Felivir [Cougar]", "Gnole", "Goblin", "Hawk, Giant", "Hellhound", "Hyena", "Jorōgumo", "Keck [Terror Bird]", "Leonthrope", "Lion, Mountain", "Naga [Diamondback]", "Raven, Giant", "Scorpionfolk [Striped Bark Scorpion]", "Spider, Giant", "Tarantula, Giant", "Weftlings [Brown Tarantula]", "Werebat", "Werewolf", "Wolf"],
-        major: ["Anpu", "Aqrabu", "Badgerknight [Roaming]", "Basilisk", "Chimera", "Dragon, Gules", "Dragon, Vert", "Drake, Green", "Drake, Red", "Ettin", "Giant, Hill", "Nagaraja", "Ogre", "Oldra", "Troll", "Wight", "Wyrm, Cloud-", "Wyrm, Fire-", "Wyvern"]
+        major: ["Anpu", "Aqrabu", "Badgerknight [Roaming]", "Basilisk", "Chimera", "Dragon, Gules", "Dragon, Vert", "Drake, Green", "Drake, Red", "Ettin", "Giant, Hill", "Nagaraja", "Ogre", "Oldra", "Oni-hiryū", "Troll", "Wight", "Wyrm, Cloud-", "Wyrm, Fire-", "Wyvern"]
     },
     "Imperial coast": {
         minor: ["Beetle, Fire", "Blood Hornet", "Boar", "Brownies", "Crab, Lightning", "Dryad", "Hawk, Fire", "Horse [Quarter Horse]", "Pony", "Kobold", "Naiad", "Pixie", "Rat, Giant", "Raven, Wise", "Serpent Vine", "Sheep", "Snake, Constrictor [Indigo Snake]", "Snake, Venomous [Cottonmouth]", "Urox", "Wasps, Giant", "Weeping Willow"],
@@ -35418,7 +35430,7 @@ window.toggleMountCatalogModal = function() {
         
         let optionsHtml = `<option value="None">-- Select Mount --</option>`;
         const sourceCats = ["Animal", "Beast"];
-        const knownMounts = ["Bear", "Bear, Sun", "Boar", "Boar-croc", "Camel", "Crocodile", "Dog", "Eagle, Giant", "Goat, War", "Granas", "Gryphon", "Hawk, Giant", "Hellhound", "Horse", "Hyena", "Hyena, Six-paw", "Jaguar", "Keck", "Keck [Terror Bird]", "Lion", "Lion, Fire", "Lion, Mountain", "Pony", "Pegasus", "Raven, Giant", "Shadowcat", "Sheep", "Snow Leopard", "Spider, Giant", "Tarantula, Giant", "Tiger", "Unicorn", "Urox", "Urox [Juggernaut]", "Wolf", "Wolf, Frost", "Badgerknight", "Drake, Black", "Drake, Blue", "Drake, Green", "Drake, Red", "Drake, White", "Drake, Yellow", "Manticore", "Quadricorn", "Roc", "Wyrm, Cloud", "Wyrm, Fire", "Wyrm, Frost", "Wyrm, Glow", "Wyrm [Sarpa]", "Wyvern"];
+        const knownMounts = ["Bear", "Bear, Sun", "Boar", "Boar-croc", "Camel", "Crocodile", "Dog", "Eagle, Giant", "Goat, War", "Granas", "Gryphon", "Hawk, Giant", "Hellhound", "Horse", "Hyena", "Hyena, Six-paw", "Jaguar", "Keck", "Keck [Terror Bird]", "Lion", "Lion, Fire", "Lion, Mountain", "Pony", "Pegasus", "Raven, Giant", "Shadowcat", "Sheep", "Snow Leopard", "Spider, Giant", "Tarantula, Giant", "Tiger", "Unicorn", "Urox", "Urox [Juggernaut]", "Wolf", "Wolf, Frost", "Badgerknight", "Drake, Black", "Drake, Blue", "Drake, Green", "Drake, Red", "Drake, White", "Drake, Yellow", "Manticore", "Oni-hiryū", "Quadricorn", "Roc", "Wyrm, Cloud", "Wyrm, Fire", "Wyrm, Frost", "Wyrm, Glow", "Wyrm [Sarpa]", "Wyvern"];
 
         sourceCats.forEach(cat => {
             if (compendiumRegistry[cat]) {
