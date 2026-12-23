@@ -17,7 +17,7 @@ window.COMBAT_MAP_ASSETS = {
        { name: "Grassy Field 2", file: "GrassyField2.jpg" },
        { name: "Snowscape", file: "Snowscape.jpg" },
        { name: "Wastelands", file: "Wastelands.jpg" },
-       { name: "River Road", file: "RiverRoad.jpg" }
+       { name: "Roadside Camp", file: "RoadsideCamp.jpg" }
     ],
     hexArt: [
        { name: "Knight", file: "Knight.png" },
