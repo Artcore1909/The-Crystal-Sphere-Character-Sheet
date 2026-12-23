@@ -8,6 +8,7 @@
     const SQRT3 = Math.sqrt(3);
     const TARGET_PX_PER_YARD = 72; // 1" flat-to-flat = 72px = 1 yard
     const BASE_R = TARGET_PX_PER_YARD / SQRT3;
+    const BUST_FIT_SCALE = 1.85;
     const STORAGE_SCENES_KEY = "cscs_combat_map_scenes_v1";
     const STORAGE_ACTIVE_KEY = "cscs_combat_map_active_v1";
     const SIZE_MULT = { A: 0.5, B: 1, C: 2, D: 3 };
@@ -272,21 +273,58 @@
     // ---------------------------------------------------------------------
     // Image Loading & Compression
     // ---------------------------------------------------------------------
-    function getImage(src) {
+    function computeHeadOffsetRatio(img) {
+        try {
+            const s = 64;
+            const off = document.createElement("canvas");
+            off.width = s;
+            off.height = s;
+            const octx = off.getContext("2d");
+            octx.drawImage(img, 0, 0, s, s);
+            const data = octx.getImageData(0, 0, s, s).data;
+
+            let minX = s, maxX = -1, transparentCount = 0;
+            const topRows = Math.floor(s * 0.35);
+            for (let y = 0; y < topRows; y++) {
+                for (let x = 0; x < s; x++) {
+                    const a = data[(y * s + x) * 4 + 3];
+                    if (a < 25) {
+                        transparentCount++;
+                    } else {
+                        if (x < minX) minX = x;
+                        if (x > maxX) maxX = x;
+                    }
+                }
+            }
+            if (transparentCount === 0 || maxX < minX) return 0;
+            const headCenterNorm = ((minX + maxX) / 2 + 0.5) / s;
+            return 0.5 - headCenterNorm;
+        } catch (_) {
+            return 0;
+        }
+    }
+
+    function getImageEntry(src) {
         if (!src) return null;
         if (imageCache.has(src)) {
             const entry = imageCache.get(src);
-            return entry.loaded ? entry.img : null;
+            return entry.loaded ? entry : null;
         }
         const img = new Image();
-        const entry = { img, loaded: false };
+        const entry = { img, loaded: false, headOffsetRatio: 0 };
         imageCache.set(src, entry);
         img.onload = () => {
             entry.loaded = true;
+            entry.headOffsetRatio = computeHeadOffsetRatio(img);
             requestRender();
         };
         img.src = src;
         return null;
+    }
+
+    function getImage(src) {
+        const entry = getImageEntry(src);
+        return entry ? entry.img : null;
     }
 
     function compressImageFile(file, maxDim, quality = 0.80) {
@@ -746,13 +784,17 @@
                     ctx.fill();
                 }
                 if (obj.artSrc) {
-                    const artImg = getImage(obj.artSrc);
-                    if (artImg) {
+                    const artEntry = getImageEntry(obj.artSrc);
+                    if (artEntry) {
+                        const artImg = artEntry.img;
                         const artScale = obj.artScale || 1;
-                        const baseFit = (r * SQRT3) / artImg.height;
+                        const hexH = r * SQRT3;
+                        const baseFit = (hexH / artImg.height) * BUST_FIT_SCALE;
                         const dw = artImg.width * baseFit * artScale;
                         const dh = artImg.height * baseFit * artScale;
-                        ctx.translate(obj.artX || 0, obj.artY || 0);
+                        const cx = (artEntry.headOffsetRatio || 0) * dw + (obj.artX || 0);
+                        const cy = Math.max(0, (dh - hexH) / 2) + (obj.artY || 0);
+                        ctx.translate(cx, cy);
                         ctx.rotate(((obj.artRotDeg || 0) * Math.PI) / 180);
                         ctx.drawImage(artImg, -dw / 2, -dh / 2, dw, dh);
                     }
@@ -1634,18 +1676,30 @@
         const gx = (minX + maxX) / 2 + (grp.artX || 0);
         const gy = (minY + maxY) / 2 + (grp.artY || 0);
 
+        const artEntry = getImageEntry(grp.artSrc);
+        const headRatio = artEntry ? (artEntry.headOffsetRatio || 0) : 0;
+
         targetMembers.forEach(m => {
             const loc = localMap.get(m.id);
             if (!loc) return;
-            const baseFitM = (SQRT3 * loc.r) / artImg.height;
+            const hexH = SQRT3 * loc.r;
+            const baseFitM = (hexH / artImg.height) * BUST_FIT_SCALE;
+            const newScale = +(fit / baseFitM).toFixed(4);
+            const dwM = artImg.width * baseFitM * newScale;
+            const dhM = artImg.height * baseFitM * newScale;
+            const cx0M = headRatio * dwM;
+            const cy0M = Math.max(0, (dhM - hexH) / 2);
+
             const vx = gx - loc.lx;
             const vy = gy - loc.ly;
             const negRot = (-loc.lRotDeg * Math.PI) / 180;
+            const targetX = vx * Math.cos(negRot) - vy * Math.sin(negRot);
+            const targetY = vx * Math.sin(negRot) + vy * Math.cos(negRot);
 
             m.artSrc = grp.artSrc;
-            m.artScale = +(fit / baseFitM).toFixed(4);
-            m.artX = +(vx * Math.cos(negRot) - vy * Math.sin(negRot)).toFixed(2);
-            m.artY = +(vx * Math.sin(negRot) + vy * Math.cos(negRot)).toFixed(2);
+            m.artScale = newScale;
+            m.artX = +(targetX - cx0M).toFixed(2);
+            m.artY = +(targetY - cy0M).toFixed(2);
             m.artRotDeg = +(((grp.artRotDeg || 0) - loc.lRotDeg) % 360).toFixed(2);
         });
     }
@@ -2511,13 +2565,12 @@
                     <div class="cm-field-row">
                         <label>Hex Art</label>
                         <select id="cm-obj-art-select" class="cm-select" ${dis}>${artOpts}</select>
-                        <div class="cm-grid-2" style="margin-top:4px;">
+                        <div class="cm-grid-3" style="margin-top:4px;">
                             <button type="button" class="cm-btn" id="cm-obj-art-upload" ${dis}>Import</button>
                             <button type="button" class="cm-btn" id="cm-obj-art-clear" ${dis}>Clear</button>
-                            <button type="button" class="cm-btn" id="cm-obj-art-bust" title="Zoom &amp; align top half (head-to-waist) of a full-body portrait" ${dis}>Bust Fit</button>
                             <button type="button" class="cm-btn" id="cm-obj-art-reset" ${dis}>Reset Fit</button>
-                            ${groupData ? `<button type="button" class="cm-btn" id="cm-grp-art-span" style="grid-column:span 2;" ${canEditGrpMeta ? "" : "disabled"}>Span Across Linked Group</button>` : ""}
                         </div>
+                        ${groupData ? `<button type="button" class="cm-btn" id="cm-grp-art-span" style="margin-top:4px;" ${canEditGrpMeta ? "" : "disabled"}>Span Across Linked Group</button>` : ""}
                         <input type="file" id="cm-obj-art-file" accept="image/*" style="display:none;">
                     </div>
                     <div class="cm-field-row">
@@ -2822,18 +2875,6 @@
                 tTarget.artScale = 1;
                 tTarget.artX = 0;
                 tTarget.artY = 0;
-                tTarget.artRotDeg = 0;
-                rememberObjectArtChoice(activeObj, useGrpTransform);
-                renderSidebar();
-                requestRender();
-                notifyChanged();
-            };
-            document.getElementById("cm-obj-art-bust").onclick = () => {
-                const r = BASE_R * (SIZE_MULT[activeObj.size] || 1);
-                const bustScale = 1.85;
-                tTarget.artScale = bustScale;
-                tTarget.artX = 0;
-                tTarget.artY = +((bustScale - 1) * 0.5 * SQRT3 * r).toFixed(1);
                 tTarget.artRotDeg = 0;
                 rememberObjectArtChoice(activeObj, useGrpTransform);
                 renderSidebar();
