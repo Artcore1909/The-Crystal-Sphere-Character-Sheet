@@ -571,15 +571,14 @@
             }
         });
 
-        const cx = (minX + maxX) / 2 + (grp.artX || 0);
-        const cy = (minY + maxY) / 2 + (grp.artY || 0);
-        ctx.translate(cx, cy);
-        ctx.rotate(((grp.artRotDeg || 0) * Math.PI) / 180);
-
         const artScale = grp.artScale || 1;
         const fit = Math.max(bw / artImg.width, bh / artImg.height) * artScale;
         const dw = artImg.width * fit;
         const dh = artImg.height * fit;
+        const cx = minX + dw / 2 + (grp.artX || 0);
+        const cy = minY + dh / 2 + (grp.artY || 0);
+        ctx.translate(cx, cy);
+        ctx.rotate(((grp.artRotDeg || 0) * Math.PI) / 180);
         ctx.drawImage(artImg, -dw / 2, -dh / 2, dw, dh);
         ctx.restore();
     }
@@ -749,12 +748,14 @@
                 if (obj.artSrc) {
                     const artImg = getImage(obj.artSrc);
                     if (artImg) {
-                        ctx.translate(obj.artX || 0, obj.artY || 0);
-                        ctx.rotate(((obj.artRotDeg || 0) * Math.PI) / 180);
                         const artScale = obj.artScale || 1;
                         const baseFit = Math.max((r * 2) / artImg.width, (r * SQRT3) / artImg.height);
                         const dw = artImg.width * baseFit * artScale;
                         const dh = artImg.height * baseFit * artScale;
+                        const cx = -r + dw / 2 + (obj.artX || 0);
+                        const cy = -(SQRT3 / 2) * r + dh / 2 + (obj.artY || 0);
+                        ctx.translate(cx, cy);
+                        ctx.rotate(((obj.artRotDeg || 0) * Math.PI) / 180);
                         ctx.drawImage(artImg, -dw / 2, -dh / 2, dw, dh);
                     }
                 }
@@ -1630,22 +1631,33 @@
 
         const bw = maxX - minX;
         const bh = maxY - minY;
-        const fit = Math.max(bw / artImg.width, bh / artImg.height);
-        const gx = (minX + maxX) / 2 + (grp.artX || 0);
-        const gy = (minY + maxY) / 2 + (grp.artY || 0);
+        const grpScale = grp.artScale || 1;
+        const fit = Math.max(bw / artImg.width, bh / artImg.height) * grpScale;
+        const dwGrp = artImg.width * fit;
+        const dhGrp = artImg.height * fit;
+        const gx = minX + dwGrp / 2 + (grp.artX || 0);
+        const gy = minY + dhGrp / 2 + (grp.artY || 0);
 
         targetMembers.forEach(m => {
             const loc = localMap.get(m.id);
             if (!loc) return;
             const baseFitM = Math.max((2 * loc.r) / artImg.width, (SQRT3 * loc.r) / artImg.height);
+            const newScale = +(fit / baseFitM).toFixed(4);
+            const dwM = artImg.width * baseFitM * newScale;
+            const dhM = artImg.height * baseFitM * newScale;
+            const cx0M = -loc.r + dwM / 2;
+            const cy0M = -(SQRT3 / 2) * loc.r + dhM / 2;
+
             const vx = gx - loc.lx;
             const vy = gy - loc.ly;
             const negRot = (-loc.lRotDeg * Math.PI) / 180;
+            const targetX = vx * Math.cos(negRot) - vy * Math.sin(negRot);
+            const targetY = vx * Math.sin(negRot) + vy * Math.cos(negRot);
 
             m.artSrc = grp.artSrc;
-            m.artScale = +((fit * (grp.artScale || 1)) / baseFitM).toFixed(4);
-            m.artX = +(vx * Math.cos(negRot) - vy * Math.sin(negRot)).toFixed(2);
-            m.artY = +(vx * Math.sin(negRot) + vy * Math.cos(negRot)).toFixed(2);
+            m.artScale = newScale;
+            m.artX = +(targetX - cx0M).toFixed(2);
+            m.artY = +(targetY - cy0M).toFixed(2);
             m.artRotDeg = +(((grp.artRotDeg || 0) - loc.lRotDeg) % 360).toFixed(2);
         });
     }
