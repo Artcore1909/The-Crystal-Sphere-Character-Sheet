@@ -23,6 +23,7 @@ window.COMBAT_MAP_ASSETS = {
     hexArt: [
         // Example: { name: "Knight", file: "knight.png" }
        { name: "Knight", file: "Knight.png" },
+       { name: "Gnole", file: "GnoleWarrior.png" },
        { name: "Horse", file: "Horse.png" },
        { name: "Oldra", file: "OldraWarrior.png" }
     ]
