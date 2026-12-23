@@ -192,6 +192,83 @@
         return String(fileVal || "").split("/").pop();
     }
 
+    function normalizeCreatureArtKey(str) {
+        return String(str || "")
+            .replace(/\.[^.]+$/, "")
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, "");
+    }
+
+    function resolveCreatureArtConfig(...candidateNames) {
+        const assets = window.COMBAT_MAP_ASSETS || {};
+        const creatureMap = assets.creatureArt || {};
+        const hexArtList = assets.hexArt || [];
+
+        const cleanNames = candidateNames.filter(Boolean);
+        const normNames = cleanNames.map(normalizeCreatureArtKey).filter(Boolean);
+
+        // 1. Explicit creatureArt overrides (exact key or normalized key)
+        for (const name of cleanNames) {
+            const normTarget = normalizeCreatureArtKey(name);
+            const rawCfg = creatureMap[name] || Object.entries(creatureMap).find(
+                ([k]) => normalizeCreatureArtKey(k) === normTarget
+            )?.[1];
+
+            if (rawCfg) {
+                const cfg = typeof rawCfg === "string" ? { file: rawCfg } : rawCfg;
+                if (Array.isArray(cfg.parts)) {
+                    return {
+                        parts: cfg.parts.map(p => {
+                            const pObj = typeof p === "string" ? { file: p } : p;
+                            return {
+                                src: pObj.file ? normalizeAssetPath("hex-art", pObj.file) : "",
+                                scale: pObj.scale ?? 1,
+                                x: pObj.x ?? 0,
+                                y: pObj.y ?? 0,
+                                rotDeg: pObj.rotDeg ?? 0
+                            };
+                        }),
+                        groupArt: null
+                    };
+                }
+                if (cfg.file) {
+                    return {
+                        parts: [],
+                        groupArt: {
+                            src: normalizeAssetPath("hex-art", cfg.file),
+                            scale: cfg.scale ?? 1,
+                            x: cfg.x ?? 0,
+                            y: cfg.y ?? 0,
+                            rotDeg: cfg.rotDeg ?? 0
+                        }
+                    };
+                }
+            }
+        }
+
+        // 2. Auto-match against hexArt folder entries by normalized name
+        for (const norm of normNames) {
+            const match = hexArtList.find(a =>
+                normalizeCreatureArtKey(a.name) === norm ||
+                normalizeCreatureArtKey(extractAssetFilename(a.file)) === norm
+            );
+            if (match && match.file) {
+                return {
+                    parts: [],
+                    groupArt: {
+                        src: normalizeAssetPath("hex-art", match.file),
+                        scale: 1,
+                        x: 0,
+                        y: 0,
+                        rotDeg: 0
+                    }
+                };
+            }
+        }
+
+        return null;
+    }
+
     // ---------------------------------------------------------------------
     // Image Loading & Compression
     // ---------------------------------------------------------------------
@@ -1329,8 +1406,21 @@
         const offsetY = opts.offsetY || 0;
         const createdObjs = [];
 
+        const hasPersonalArt = Boolean(
+            savedGroupArt?.src || savedParts.some(p => (typeof p === "string" ? p : p?.src))
+        );
+        const fallbackArt = !hasPersonalArt
+            ? resolveCreatureArtConfig(...(opts.artCandidates || [name]))
+            : null;
+
+        const effectiveParts = hasPersonalArt ? savedParts : (fallbackArt?.parts || []);
+        const effectiveGroupArt = hasPersonalArt ? savedGroupArt : (fallbackArt?.groupArt || null);
+        const singleHexFallback = (count === 1 && !effectiveParts[0] && effectiveGroupArt)
+            ? effectiveGroupArt
+            : null;
+
         for (let i = 0; i < count; i++) {
-            const pEntry = savedParts[i];
+            const pEntry = effectiveParts[i] || (i === 0 ? singleHexFallback : null);
             const partSrc = typeof pEntry === "string" ? pEntry : (pEntry?.src || "");
             const obj = addHexObject({
                 name: getSpawnPartLabel(name, i, count),
@@ -1355,11 +1445,11 @@
             scene.groups[groupId] = {
                 name,
                 notes: notes || "",
-                artSrc: savedGroupArt?.src || "",
-                artScale: savedGroupArt?.scale || 1,
-                artX: savedGroupArt?.x || 0,
-                artY: savedGroupArt?.y || 0,
-                artRotDeg: savedGroupArt?.rotDeg || 0,
+                artSrc: effectiveGroupArt?.src || "",
+                artScale: effectiveGroupArt?.scale || 1,
+                artX: effectiveGroupArt?.x || 0,
+                artY: effectiveGroupArt?.y || 0,
+                artRotDeg: effectiveGroupArt?.rotDeg || 0,
                 anchorId: createdObjs[0]?.id || null
             };
         }
@@ -1397,7 +1487,8 @@
         const notes = `VIT: ${m.vitalityMax} (Lost: ${m.vitalityLost}) | Pace: ${m.pace} | Avoid: ${m.avoidance}`;
         spawnCreatureGroup(mName, m.size || "2B", notes, "#7d3c1b", {
             role: "mount",
-            prefKey: (m.catalogName || mName).toLowerCase()
+            prefKey: (m.catalogName || mName).toLowerCase(),
+            artCandidates: [mName, m.catalogName]
         });
     }
 
@@ -1438,9 +1529,10 @@
         });
         if (!found) return;
         const notes = `VIT: ${found.vit} | Mana: ${found.mana} | Pace: ${found.pace} | Avoid: ${found.avoid}`;
-        spawnCreatureGroup(found.name, found.size || "B", notes, "#5c1d1d");
+        spawnCreatureGroup(found.name, found.size || "B", notes, "#5c1d1d", {
+            artCandidates: [found.name]
+        });
     }
-
     function getInspectorEffectiveSlots() {
         const cards = window.CSCSBridge?.getState?.()?.compendiumInspectorCards || [];
         const slots = [];
@@ -1473,9 +1565,12 @@
             `Avoid: ${c.avoid || "—"}`
         ];
         if (inst.notes && inst.notes.trim()) parts.push(`Notes: ${inst.notes.trim()}`);
-        spawnCreatureGroup(label, c.size || "B", parts.join(" | "), "#5c1d1d", { offsetX });
+        const rawCardName = window.CSCSBridge?.getState?.()?.compendiumInspectorCards?.[cardIdx]?.selectedCreatureName;
+        spawnCreatureGroup(label, c.size || "B", parts.join(" | "), "#5c1d1d", {
+            offsetX,
+            artCandidates: [c.name, rawCardName]
+        });
     }
-
     function spawnAllInspectorCreatures() {
         const slots = getInspectorEffectiveSlots();
         if (slots.length === 0) {
