@@ -25,7 +25,7 @@
         rulerEnd: null,
         viewW: 800,
         viewH: 640,
-        collapsedPanels: { selected: false, spawn: false, background: false, scenes: false }
+        collapsedPanels: { selected: true, spawn: true, background: true, scenes: true }
     };
 
     function createDefaultScene(name = "Scene 1") {
