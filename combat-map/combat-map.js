@@ -572,11 +572,11 @@
         });
 
         const artScale = grp.artScale || 1;
-        const fit = Math.max(bw / artImg.width, bh / artImg.height) * artScale;
+        const fit = (bh / artImg.height) * artScale;
         const dw = artImg.width * fit;
         const dh = artImg.height * fit;
-        const cx = minX + dw / 2 + (grp.artX || 0);
-        const cy = minY + dh / 2 + (grp.artY || 0);
+        const cx = (minX + maxX) / 2 + (grp.artX || 0);
+        const cy = (minY + maxY) / 2 + (grp.artY || 0);
         ctx.translate(cx, cy);
         ctx.rotate(((grp.artRotDeg || 0) * Math.PI) / 180);
         ctx.drawImage(artImg, -dw / 2, -dh / 2, dw, dh);
@@ -749,12 +749,10 @@
                     const artImg = getImage(obj.artSrc);
                     if (artImg) {
                         const artScale = obj.artScale || 1;
-                        const baseFit = Math.max((r * 2) / artImg.width, (r * SQRT3) / artImg.height);
+                        const baseFit = (r * SQRT3) / artImg.height;
                         const dw = artImg.width * baseFit * artScale;
                         const dh = artImg.height * baseFit * artScale;
-                        const cx = -r + dw / 2 + (obj.artX || 0);
-                        const cy = -(SQRT3 / 2) * r + dh / 2 + (obj.artY || 0);
-                        ctx.translate(cx, cy);
+                        ctx.translate(obj.artX || 0, obj.artY || 0);
                         ctx.rotate(((obj.artRotDeg || 0) * Math.PI) / 180);
                         ctx.drawImage(artImg, -dw / 2, -dh / 2, dw, dh);
                     }
@@ -1632,32 +1630,22 @@
         const bw = maxX - minX;
         const bh = maxY - minY;
         const grpScale = grp.artScale || 1;
-        const fit = Math.max(bw / artImg.width, bh / artImg.height) * grpScale;
-        const dwGrp = artImg.width * fit;
-        const dhGrp = artImg.height * fit;
-        const gx = minX + dwGrp / 2 + (grp.artX || 0);
-        const gy = minY + dhGrp / 2 + (grp.artY || 0);
+        const fit = (bh / artImg.height) * grpScale;
+        const gx = (minX + maxX) / 2 + (grp.artX || 0);
+        const gy = (minY + maxY) / 2 + (grp.artY || 0);
 
         targetMembers.forEach(m => {
             const loc = localMap.get(m.id);
             if (!loc) return;
-            const baseFitM = Math.max((2 * loc.r) / artImg.width, (SQRT3 * loc.r) / artImg.height);
-            const newScale = +(fit / baseFitM).toFixed(4);
-            const dwM = artImg.width * baseFitM * newScale;
-            const dhM = artImg.height * baseFitM * newScale;
-            const cx0M = -loc.r + dwM / 2;
-            const cy0M = -(SQRT3 / 2) * loc.r + dhM / 2;
-
+            const baseFitM = (SQRT3 * loc.r) / artImg.height;
             const vx = gx - loc.lx;
             const vy = gy - loc.ly;
             const negRot = (-loc.lRotDeg * Math.PI) / 180;
-            const targetX = vx * Math.cos(negRot) - vy * Math.sin(negRot);
-            const targetY = vx * Math.sin(negRot) + vy * Math.cos(negRot);
 
             m.artSrc = grp.artSrc;
-            m.artScale = newScale;
-            m.artX = +(targetX - cx0M).toFixed(2);
-            m.artY = +(targetY - cy0M).toFixed(2);
+            m.artScale = +(fit / baseFitM).toFixed(4);
+            m.artX = +(vx * Math.cos(negRot) - vy * Math.sin(negRot)).toFixed(2);
+            m.artY = +(vx * Math.sin(negRot) + vy * Math.cos(negRot)).toFixed(2);
             m.artRotDeg = +(((grp.artRotDeg || 0) - loc.lRotDeg) % 360).toFixed(2);
         });
     }
@@ -2523,11 +2511,12 @@
                     <div class="cm-field-row">
                         <label>Hex Art</label>
                         <select id="cm-obj-art-select" class="cm-select" ${dis}>${artOpts}</select>
-                        <div class="${groupData ? "cm-grid-2" : "cm-grid-3"}" style="margin-top:4px;">
+                        <div class="cm-grid-2" style="margin-top:4px;">
                             <button type="button" class="cm-btn" id="cm-obj-art-upload" ${dis}>Import</button>
-                            ${groupData ? `<button type="button" class="cm-btn" id="cm-grp-art-span" ${canEditGrpMeta ? "" : "disabled"}>Span</button>` : ""}
                             <button type="button" class="cm-btn" id="cm-obj-art-clear" ${dis}>Clear</button>
+                            <button type="button" class="cm-btn" id="cm-obj-art-bust" title="Zoom &amp; align top half (head-to-waist) of a full-body portrait" ${dis}>Bust Fit</button>
                             <button type="button" class="cm-btn" id="cm-obj-art-reset" ${dis}>Reset Fit</button>
+                            ${groupData ? `<button type="button" class="cm-btn" id="cm-grp-art-span" style="grid-column:span 2;" ${canEditGrpMeta ? "" : "disabled"}>Span Across Linked Group</button>` : ""}
                         </div>
                         <input type="file" id="cm-obj-art-file" accept="image/*" style="display:none;">
                     </div>
@@ -2833,6 +2822,18 @@
                 tTarget.artScale = 1;
                 tTarget.artX = 0;
                 tTarget.artY = 0;
+                tTarget.artRotDeg = 0;
+                rememberObjectArtChoice(activeObj, useGrpTransform);
+                renderSidebar();
+                requestRender();
+                notifyChanged();
+            };
+            document.getElementById("cm-obj-art-bust").onclick = () => {
+                const r = BASE_R * (SIZE_MULT[activeObj.size] || 1);
+                const bustScale = 1.85;
+                tTarget.artScale = bustScale;
+                tTarget.artX = 0;
+                tTarget.artY = +((bustScale - 1) * 0.5 * SQRT3 * r).toFixed(1);
                 tTarget.artRotDeg = 0;
                 rememberObjectArtChoice(activeObj, useGrpTransform);
                 renderSidebar();
