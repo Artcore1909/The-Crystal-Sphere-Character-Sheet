@@ -482,6 +482,18 @@
         localShapes.forEach(s => appendTransformedHexSubpath(ctx, s.lx, s.ly, s.r, s.lRot));
         ctx.clip();
 
+        members.forEach((m, idx) => {
+            if (m.color && m.color !== "transparent") {
+                const s = localShapes[idx];
+                ctx.save();
+                ctx.beginPath();
+                appendTransformedHexSubpath(ctx, s.lx, s.ly, s.r, s.lRot);
+                ctx.fillStyle = m.color;
+                ctx.fill();
+                ctx.restore();
+            }
+        });
+
         const cx = (minX + maxX) / 2 + (grp.artX || 0);
         const cy = (minY + maxY) / 2 + (grp.artY || 0);
         ctx.translate(cx, cy);
@@ -649,26 +661,28 @@
             ctx.rotate(((obj.rotDeg || 0) * Math.PI) / 180);
             ctx.globalAlpha = obj.opacity ?? 1;
 
-            drawHexPath(ctx, 0, 0, r);
-            ctx.save();
-            ctx.clip();
-            if (obj.color && obj.color !== "transparent") {
-                ctx.fillStyle = obj.color;
-                ctx.fill();
-            }
-            if (!hasGroupArt && obj.artSrc) {
-                const artImg = getImage(obj.artSrc);
-                if (artImg) {
-                    ctx.translate(obj.artX || 0, obj.artY || 0);
-                    ctx.rotate(((obj.artRotDeg || 0) * Math.PI) / 180);
-                    const artScale = obj.artScale || 1;
-                    const baseFit = Math.max((r * 2) / artImg.width, (r * SQRT3) / artImg.height);
-                    const dw = artImg.width * baseFit * artScale;
-                    const dh = artImg.height * baseFit * artScale;
-                    ctx.drawImage(artImg, -dw / 2, -dh / 2, dw, dh);
+            if (!hasGroupArt) {
+                drawHexPath(ctx, 0, 0, r);
+                ctx.save();
+                ctx.clip();
+                if (obj.color && obj.color !== "transparent") {
+                    ctx.fillStyle = obj.color;
+                    ctx.fill();
                 }
+                if (obj.artSrc) {
+                    const artImg = getImage(obj.artSrc);
+                    if (artImg) {
+                        ctx.translate(obj.artX || 0, obj.artY || 0);
+                        ctx.rotate(((obj.artRotDeg || 0) * Math.PI) / 180);
+                        const artScale = obj.artScale || 1;
+                        const baseFit = Math.max((r * 2) / artImg.width, (r * SQRT3) / artImg.height);
+                        const dw = artImg.width * baseFit * artScale;
+                        const dh = artImg.height * baseFit * artScale;
+                        ctx.drawImage(artImg, -dw / 2, -dh / 2, dw, dh);
+                    }
+                }
+                ctx.restore();
             }
-            ctx.restore();
             ctx.restore();
 
             if (hasGroupArt && !groupSpannedRendered.has(obj.groupId)) {
@@ -2392,20 +2406,16 @@
                         </div>
                     </div>
 
-                    <div class="cm-grid-2">
-                        <label style="display:flex;align-items:center;gap:4px;font-size:0.74rem;margin:0;">
-                            <input type="checkbox" id="cm-obj-terrain" ${activeObj.isTerrain ? "checked" : ""} ${dis}> Terrain
-                        </label>
-                        <label style="display:flex;align-items:center;gap:4px;font-size:0.74rem;margin:0;">
-                            <input type="checkbox" id="cm-obj-locked" ${activeObj.locked ? "checked" : ""} ${dis}> Locked
-                        </label>
-                    </div>
+                    <label style="display:flex;align-items:center;gap:4px;font-size:0.74rem;margin:0;">
+                        <input type="checkbox" id="cm-obj-locked" ${activeObj.locked ? "checked" : ""} ${dis}> Locked
+                    </label>
 
                     <div class="cm-field-row">
                         <label>Hex Art (Remembers Defaults)</label>
                         <select id="cm-obj-art-select" class="cm-select" ${dis}>${artOpts}</select>
-                        <div class="cm-grid-3" style="margin-top:4px;">
+                        <div class="${groupData ? "cm-grid-2" : "cm-grid-3"}" style="margin-top:4px;">
                             <button type="button" class="cm-btn" id="cm-obj-art-upload" ${dis}>Import</button>
+                            ${groupData ? `<button type="button" class="cm-btn" id="cm-grp-art-span" ${canEditGrpMeta ? "" : "disabled"}>Span</button>` : ""}
                             <button type="button" class="cm-btn" id="cm-obj-art-clear" ${dis}>Clear</button>
                             <button type="button" class="cm-btn" id="cm-obj-art-reset" ${dis}>Reset Fit</button>
                         </div>
@@ -2433,28 +2443,6 @@
                     ${activeObj.spawnMeta ? `
                         <div class="hint" style="font-size:0.68rem;">
                             Art auto-saved as default for: <strong>${escapeHtml(activeObj.spawnMeta.role)}${activeObj.spawnMeta.role !== "character" ? ` (${activeObj.spawnMeta.key}, part ${activeObj.spawnMeta.partIndex + 1})` : ""}</strong>
-                        </div>
-                    ` : ""}
-
-                    ${groupData ? `
-                        <div style="border-top:1px dashed var(--theme-border, #d3c4a8);padding-top:6px;margin-top:4px;display:flex;flex-direction:column;gap:6px;">
-                            <div class="cm-field-row">
-                                <label>Linked Group Art (Span All Joined Hexes)</label>
-                                <div class="cm-grid-3">
-                                    <button type="button" class="cm-btn" id="cm-grp-art-span" ${canEditGrpMeta ? "" : "disabled"}>Span Art</button>
-                                    <button type="button" class="cm-btn" id="cm-grp-art-upload" ${canEditGrpMeta ? "" : "disabled"}>Import &amp; Span</button>
-                                    <button type="button" class="cm-btn" id="cm-grp-art-clear" ${canEditGrpMeta ? "" : "disabled"}>Clear</button>
-                                </div>
-                                <input type="file" id="cm-grp-art-file" accept="image/*" style="display:none;">
-                            </div>
-                            <div class="cm-field-row">
-                                <label>Linked Group Name</label>
-                                <input type="text" id="cm-grp-name" class="cm-input" value="${escapeHtml(groupData.name || "")}" ${canEditGrpMeta ? "" : "disabled"}>
-                            </div>
-                            <div class="cm-field-row">
-                                <label>Linked Group Notes</label>
-                                <textarea id="cm-grp-notes" class="cm-input" rows="2" ${canEditGrpMeta ? "" : "disabled"}>${escapeHtml(groupData.notes || "")}</textarea>
-                            </div>
                         </div>
                     ` : ""}
                 `
@@ -2677,10 +2665,6 @@
             document.getElementById("cm-obj-down").onclick = () => reorderActiveObjects("down");
             document.getElementById("cm-obj-up").onclick = () => reorderActiveObjects("up");
 
-            document.getElementById("cm-obj-terrain").onchange = (e) => {
-                members.forEach(m => { m.isTerrain = e.target.checked; });
-                notifyChanged();
-            };
             document.getElementById("cm-obj-locked").onchange = (e) => {
                 members.forEach(m => { m.locked = e.target.checked; });
                 requestRender();
@@ -2785,15 +2769,11 @@
             };
 
             const grpSpanBtn = document.getElementById("cm-grp-art-span");
-            const grpUploadBtn = document.getElementById("cm-grp-art-upload");
-            const grpFileIn = document.getElementById("cm-grp-art-file");
-            const grpClearBtn = document.getElementById("cm-grp-art-clear");
-
             if (grpSpanBtn && activeObj.groupId && canEditGroupMetadata(activeObj.groupId)) {
                 grpSpanBtn.onclick = () => {
                     const chosenSrc = artSel.value || activeObj.artSrc || "";
                     if (!chosenSrc) {
-                        alert("Select or import an image in Hex Art first, then click 'Span Art'.");
+                        alert("Select or import an image in Hex Art first, then click 'Span'.");
                         return;
                     }
                     if (!scene.groups[activeObj.groupId]) scene.groups[activeObj.groupId] = {};
@@ -2803,54 +2783,6 @@
                     renderSidebar();
                     requestRender();
                     notifyChanged();
-                };
-            }
-            if (grpUploadBtn && grpFileIn && activeObj.groupId && canEditGroupMetadata(activeObj.groupId)) {
-                grpUploadBtn.onclick = () => grpFileIn.click();
-                grpFileIn.onchange = async (e) => {
-                    const file = e.target.files[0];
-                    if (!file) return;
-                    const { dataUrl } = await compressImageFile(file, 512, 0.80);
-                    addPersonalImportedArt(file.name.replace(/\.[^.]+$/, ""), dataUrl);
-                    if (!scene.groups[activeObj.groupId]) scene.groups[activeObj.groupId] = {};
-                    scene.groups[activeObj.groupId].artSrc = dataUrl;
-                    scene.groups[activeObj.groupId].anchorId = scene.groups[activeObj.groupId].anchorId || activeObj.id;
-                    rememberObjectArtChoice(activeObj, true);
-                    renderSidebar();
-                    requestRender();
-                    notifyChanged();
-                };
-            }
-            if (grpClearBtn && activeObj.groupId && canEditGroupMetadata(activeObj.groupId)) {
-                grpClearBtn.onclick = () => {
-                    if (scene.groups[activeObj.groupId]) {
-                        scene.groups[activeObj.groupId].artSrc = "";
-                        scene.groups[activeObj.groupId].artScale = 1;
-                        scene.groups[activeObj.groupId].artX = 0;
-                        scene.groups[activeObj.groupId].artY = 0;
-                        scene.groups[activeObj.groupId].artRotDeg = 0;
-                    }
-                    rememberObjectArtChoice(activeObj, true);
-                    renderSidebar();
-                    requestRender();
-                    notifyChanged();
-                };
-            }
-
-            const grpNameEl = document.getElementById("cm-grp-name");
-            const grpNotesEl = document.getElementById("cm-grp-notes");
-            if (grpNameEl && activeObj.groupId && canEditGroupMetadata(activeObj.groupId)) {
-                grpNameEl.oninput = () => {
-                    if (!scene.groups[activeObj.groupId]) scene.groups[activeObj.groupId] = {};
-                    scene.groups[activeObj.groupId].name = grpNameEl.value;
-                    scheduleNotifyChanged();
-                };
-            }
-            if (grpNotesEl && activeObj.groupId && canEditGroupMetadata(activeObj.groupId)) {
-                grpNotesEl.oninput = () => {
-                    if (!scene.groups[activeObj.groupId]) scene.groups[activeObj.groupId] = {};
-                    scene.groups[activeObj.groupId].notes = grpNotesEl.value;
-                    scheduleNotifyChanged();
                 };
             }
         }
