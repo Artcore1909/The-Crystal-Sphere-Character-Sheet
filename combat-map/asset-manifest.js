@@ -24,6 +24,7 @@ window.COMBAT_MAP_ASSETS = {
        { name: "Gnole", file: "GnoleWarrior.png" },
        { name: "Goblin", file: "GoblinSpear.png" },
        { name: "Horse", file: "Horse.png" },
+       { name: "Ogre", file: "Ogre.png" },
        { name: "Oldra", file: "OldraWarrior.png" }
     ],
 creatureArt: {
