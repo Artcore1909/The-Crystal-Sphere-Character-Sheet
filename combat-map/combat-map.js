@@ -1343,7 +1343,7 @@
             x: snapped.x,
             y: snapped.y,
             rotDeg: opts.rotDeg || 0,
-            color: opts.color || "#5c1d1d",
+            color: opts.color !== undefined ? opts.color : "transparent",
             borderColor: opts.borderColor || "#d3c4a8",
             opacity: opts.opacity ?? 1,
             artSrc: opts.artSrc || "",
@@ -1471,7 +1471,7 @@
         const avoid = document.getElementById("stat-avoidance-calc")?.innerText || "—";
         const dr = document.getElementById("stat-armor-calc")?.innerText || "0";
         const notes = `VIT: ${vitMax} (Lost: ${vitLost}) | Pace: ${pace} | Avoid: ${avoid} | DR: ${dr}`;
-        spawnCreatureGroup(name, rSize, notes, "#1b6b55", {
+        spawnCreatureGroup(name, rSize, notes, "transparent", {
             role: "character",
             prefKey: name.toLowerCase()
         });
@@ -1485,7 +1485,7 @@
         }
         const mName = m.name || "Mount";
         const notes = `VIT: ${m.vitalityMax} (Lost: ${m.vitalityLost}) | Pace: ${m.pace} | Avoid: ${m.avoidance}`;
-        spawnCreatureGroup(mName, m.size || "2B", notes, "#7d3c1b", {
+        spawnCreatureGroup(mName, m.size || "2B", notes, "transparent", {
             role: "mount",
             prefKey: (m.catalogName || mName).toLowerCase(),
             artCandidates: [mName, m.catalogName]
@@ -1498,7 +1498,7 @@
         if (!p) return;
         const pName = p.name || `Pet ${idx + 1}`;
         const notes = `VIT: ${p.vitalityMax} (Lost: ${p.vitalityLost}) | Pace: ${p.pace} | Avoid: ${p.avoidance}`;
-        spawnCreatureGroup(pName, p.size || "A", notes, "#2b6cb0", {
+        spawnCreatureGroup(pName, p.size || "A", notes, "transparent", {
             role: "pet",
             prefKey: `pet_${idx + 1}`,
             offsetX
@@ -1529,7 +1529,7 @@
         });
         if (!found) return;
         const notes = `VIT: ${found.vit} | Mana: ${found.mana} | Pace: ${found.pace} | Avoid: ${found.avoid}`;
-        spawnCreatureGroup(found.name, found.size || "B", notes, "#5c1d1d", {
+        spawnCreatureGroup(found.name, found.size || "B", notes, "transparent", {
             artCandidates: [found.name]
         });
     }
@@ -1566,7 +1566,7 @@
         ];
         if (inst.notes && inst.notes.trim()) parts.push(`Notes: ${inst.notes.trim()}`);
         const rawCardName = window.CSCSBridge?.getState?.()?.compendiumInspectorCards?.[cardIdx]?.selectedCreatureName;
-        spawnCreatureGroup(label, c.size || "B", parts.join(" | "), "#5c1d1d", {
+        spawnCreatureGroup(label, c.size || "B", parts.join(" | "), "transparent", {
             offsetX,
             artCandidates: [c.name, rawCardName]
         });
@@ -2474,7 +2474,10 @@
                     <div class="cm-grid-2">
                         <div class="cm-field-row">
                             <label>Fill Color</label>
-                            <input type="color" id="cm-obj-color" value="${activeObj.color && activeObj.color.startsWith("#") ? activeObj.color : "#5c1d1d"}" style="width:100%;height:26px;padding:1px;" ${dis}>
+                            <div style="display:flex;gap:4px;align-items:center;">
+                                <input type="color" id="cm-obj-color" value="${activeObj.color && activeObj.color.startsWith("#") ? activeObj.color : "#5c1d1d"}" style="flex:1;height:26px;padding:1px;" ${dis}>
+                                <button type="button" class="cm-btn cm-mini-btn" id="cm-obj-color-clear" title="Transparent Fill" ${dis}>None</button>
+                            </div>
                         </div>
                         <div class="cm-field-row">
                             <label>Opacity (${Math.round((activeObj.opacity ?? 1) * 100)}%)</label>
@@ -2736,6 +2739,11 @@
                 members.forEach(m => { m.color = e.target.value; });
                 requestRender();
                 scheduleNotifyChanged();
+            };
+            document.getElementById("cm-obj-color-clear").onclick = () => {
+                members.forEach(m => { m.color = "transparent"; });
+                requestRender();
+                notifyChanged();
             };
             document.getElementById("cm-obj-opacity").oninput = (e) => {
                 const op = parseFloat(e.target.value);
