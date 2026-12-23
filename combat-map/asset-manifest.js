@@ -25,7 +25,8 @@ window.COMBAT_MAP_ASSETS = {
        { name: "Goblin", file: "GoblinSpear.png" },
        { name: "Horse", file: "Horse.png" },
        { name: "Ogre", file: "Ogre.png" },
-       { name: "Oldra", file: "OldraWarrior.png" }
+       { name: "Oldra", file: "OldraWarrior.png" },
+       { name: "Oni-hiryū", file: "WyvernMount.png" }
     ],
 creatureArt: {
         // Examples for future creatures:
