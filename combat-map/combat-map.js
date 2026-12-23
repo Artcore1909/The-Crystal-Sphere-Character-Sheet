@@ -2382,7 +2382,7 @@
                             <input type="color" id="cm-obj-color" value="${activeObj.color && activeObj.color.startsWith("#") ? activeObj.color : "#5c1d1d"}" style="width:100%;height:26px;padding:1px;" ${dis}>
                         </div>
                         <div class="cm-field-row">
-                            <label>Transparency (${Math.round((activeObj.opacity ?? 1) * 100)}%)</label>
+                            <label>Opacity (${Math.round((activeObj.opacity ?? 1) * 100)}%)</label>
                             <input type="range" id="cm-obj-opacity" min="0.05" max="1" step="0.01" value="${activeObj.opacity ?? 1}" ${dis}>
                         </div>
                     </div>
@@ -2411,7 +2411,7 @@
                     </label>
 
                     <div class="cm-field-row">
-                        <label>Hex Art (Remembers Defaults)</label>
+                        <label>Hex Art</label>
                         <select id="cm-obj-art-select" class="cm-select" ${dis}>${artOpts}</select>
                         <div class="${groupData ? "cm-grid-2" : "cm-grid-3"}" style="margin-top:4px;">
                             <button type="button" class="cm-btn" id="cm-obj-art-upload" ${dis}>Import</button>
@@ -2650,7 +2650,7 @@
                 const op = parseFloat(e.target.value);
                 members.forEach(m => { m.opacity = op; });
                 const lbl = e.target.previousElementSibling;
-                if (lbl) lbl.textContent = `Transparency (${Math.round(op * 100)}%)`;
+                if (lbl) lbl.textContent = `Opacity (${Math.round(op * 100)}%)`;
                 requestRender();
                 scheduleNotifyChanged();
             };
