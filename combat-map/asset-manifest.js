@@ -24,6 +24,8 @@ window.COMBAT_MAP_ASSETS = {
        { name: "Gnole", file: "GnoleWarrior.png" },
        { name: "Goblin", file: "GoblinSpear.png" },
        { name: "Horse", file: "Horse.png" },
+       { name: "Kappa", file: "Kappa.png" },
+       { name: "Lizardfolk", file: "Lizardfolk.png" },
        { name: "Ogre", file: "Ogre.png" },
        { name: "Oldra", file: "OldraWarrior.png" },
        { name: "Oni-hiryū", file: "WyvernMount.png" }
