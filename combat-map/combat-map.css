@@ -45,6 +45,12 @@
     color: var(--theme-accent, var(--primary-red, #5c1d1d));
 }
 
+.cm-btn:disabled {
+    opacity: 0.42;
+    cursor: not-allowed;
+    pointer-events: none;
+}
+
 .cm-btn.active {
     background: var(--theme-bg-hover, var(--primary-red, #5c1d1d));
     border-color: var(--theme-accent, var(--primary-red, #5c1d1d));
