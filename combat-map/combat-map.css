@@ -509,6 +509,11 @@ body.cm-maximized {
     overflow: hidden !important;
 }
 
+body.cm-maximized.bg-blur .container {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+
 body.cm-maximized #tab-combat-map {
     position: fixed !important;
     inset: 10px !important;
@@ -529,9 +534,15 @@ body.cm-maximized .cm-root {
     height: 100%;
 }
 
+body.cm-maximized .cm-topbar,
+body.cm-maximized .cm-shortcut-hint {
+    flex-shrink: 0;
+}
+
 body.cm-maximized .cm-workspace {
     flex: 1;
     min-height: 0;
+    grid-template-rows: minmax(0, 1fr);
 }
 
 body.cm-maximized .cm-stage-wrapper {
@@ -540,7 +551,18 @@ body.cm-maximized .cm-stage-wrapper {
 }
 
 body.cm-maximized .cm-sidebar {
+    min-height: 0;
     max-height: 100% !important;
+}
+
+@media (max-width: 900px) {
+    body.cm-maximized .cm-workspace {
+        grid-template-rows: minmax(0, 1fr) auto;
+    }
+
+    body.cm-maximized .cm-sidebar {
+        max-height: 38vh !important;
+    }
 }
 
 /* Pop-out Window Mode (Full viewport + hidden sheet chrome) */
