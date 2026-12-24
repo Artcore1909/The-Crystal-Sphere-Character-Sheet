@@ -1092,7 +1092,7 @@
 
             if (rulerPill) {
                 const hexes = hexDistanceWorld(p1.x, p1.y, p2.x, p2.y);
-                rulerPill.textContent = `Distance: ${hexes} hex${hexes === 1 ? "" : "es"} (${hexes} yd${hexes === 1 ? "" : "s"})`;
+                rulerPill.textContent = `Distance: ${hexes} hex${hexes === 1 ? "" : "es"}`;
                 rulerPill.style.display = "block";
             }
         } else if (uiState.dragState?.type === "draw_line" && rulerPill) {
