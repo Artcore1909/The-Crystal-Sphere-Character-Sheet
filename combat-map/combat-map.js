@@ -132,6 +132,21 @@
         return members.length > 0 && members.every(canEditHexObject);
     }
 
+   function canToggleObjectVisibility(obj) {
+        if (!obj) return false;
+        const { currentUid, isLoreMaster } = getPartyContext();
+        if (!isLoreMaster) return false;
+        return !obj.ownerUid || obj.ownerUid === currentUid;
+    }
+
+    function isObjectVisibleToCurrentUser(obj) {
+        if (!obj || !obj.hidden) return true;
+        const { currentUid, isLoreMaster } = getPartyContext();
+        if (obj.ownerUid && obj.ownerUid === currentUid) return true;
+        if (!obj.ownerUid && isLoreMaster) return true;
+        return false;
+    }
+
     function getUserArtPrefsKey() {
         const { currentUid } = getPartyContext();
         return `cscs_cm_art_prefs_v1_${currentUid || "local_user"}`;
@@ -709,9 +724,9 @@
         const artImg = getImage(grp.artSrc);
         if (!artImg) return;
 
-        const members = scene.objects.filter(o => o.groupId === groupId);
+        const members = scene.objects.filter(o => o.groupId === groupId && isObjectVisibleToCurrentUser(o));
         if (members.length === 0) return;
-
+        const anyGroupHidden = members.some(m => m.hidden);
         const anchor = members.find(m => m.id === grp.anchorId) || members[0];
         const aRad = ((anchor.rotDeg || 0) * Math.PI) / 180;
         const cosInv = Math.cos(-aRad);
@@ -744,8 +759,7 @@
         ctx.save();
         ctx.translate(anchor.x, anchor.y);
         ctx.rotate(aRad);
-        ctx.globalAlpha = anchor.opacity ?? 1;
-
+        ctx.globalAlpha = (anchor.opacity ?? 1) * (anyGroupHidden ? 0.42 : 1);
         ctx.beginPath();
         localShapes.forEach(s => appendTransformedHexSubpath(ctx, s.lx, s.ly, s.r, s.lRot));
         ctx.clip();
@@ -890,7 +904,7 @@
         // 3. Linked group connector lines
         const drawnGroups = new Map();
         scene.objects.forEach(o => {
-            if (!o.groupId) return;
+            if (!o.groupId || !isObjectVisibleToCurrentUser(o)) return;
             if (!drawnGroups.has(o.groupId)) drawnGroups.set(o.groupId, []);
             drawnGroups.get(o.groupId).push(o);
         });
@@ -911,8 +925,8 @@
         });
 
         // 4. Hex Objects sorted by zIndex
-        const sorted = [...scene.objects].sort((a, b) => (a.zIndex || 0) - (b.zIndex || 0));
-        const activeObj = scene.objects.find(o => o.id === uiState.activeId);
+        const sorted = scene.objects.filter(isObjectVisibleToCurrentUser).sort((a, b) => (a.zIndex || 0) - (b.zIndex || 0));
+        const activeObj = scene.objects.find(o => o.id === uiState.activeId && isObjectVisibleToCurrentUser(o));
         const activeGroupId = activeObj?.groupId || null;
         const groupSpannedRendered = new Set();
 
@@ -926,7 +940,7 @@
             ctx.save();
             ctx.translate(obj.x, obj.y);
             ctx.rotate(((obj.rotDeg || 0) * Math.PI) / 180);
-            ctx.globalAlpha = obj.opacity ?? 1;
+            ctx.globalAlpha = (obj.opacity ?? 1) * (obj.hidden ? 0.42 : 1);
 
             if (!hasGroupArt) {
                 drawHexPath(ctx, 0, 0, r);
@@ -964,7 +978,7 @@
             ctx.save();
             ctx.translate(obj.x, obj.y);
             ctx.rotate(((obj.rotDeg || 0) * Math.PI) / 180);
-            ctx.globalAlpha = obj.opacity ?? 1;
+            ctx.globalAlpha = (obj.opacity ?? 1) * (obj.hidden ? 0.65 : 1);
 
             drawHexPath(ctx, 0, 0, r);
             if (isSelected) {
@@ -973,12 +987,35 @@
             } else if (isGroupPeer) {
                 ctx.strokeStyle = "#38bdf8";
                 ctx.lineWidth = Math.max(2, 2.2 / cam.zoom);
+            } else if (obj.hidden) {
+                ctx.strokeStyle = "#cbd5e1";
+                ctx.setLineDash([5 / cam.zoom, 4 / cam.zoom]);
+                ctx.lineWidth = Math.max(1.5, 1.8 / cam.zoom);
             } else {
                 ctx.strokeStyle = obj.borderColor || "#2c251e";
                 ctx.lineWidth = Math.max(1.5, 1.8 / cam.zoom);
             }
             ctx.stroke();
             ctx.restore();
+
+            if (obj.hidden) {
+                const badgeScale = Math.max(0.65, Math.min(1.5, SIZE_MULT[obj.size] || 1));
+                ctx.save();
+                ctx.translate(obj.x, obj.y);
+                ctx.rotate((-(cam.viewRotDeg || 0) * Math.PI) / 180);
+                ctx.scale(badgeScale, badgeScale);
+                ctx.fillStyle = "rgba(15, 23, 42, 0.82)";
+                ctx.strokeStyle = "#cbd5e1";
+                ctx.lineWidth = 1;
+                ctx.fillRect(-16, -6, 32, 12);
+                ctx.strokeRect(-16, -6, 32, 12);
+                ctx.fillStyle = "#f8fafc";
+                ctx.font = "bold 7.5px sans-serif";
+                ctx.textAlign = "center";
+                ctx.textBaseline = "middle";
+                ctx.fillText("HIDDEN", 0, 0.5);
+                ctx.restore();
+            }
         });
 
         // 5. Rotation handle for active editable object (outside hex edge only)
@@ -1096,7 +1133,7 @@
         const activeIds = new Set();
 
         scene.objects.forEach(obj => {
-            if (!obj.showText) return;
+            if (!obj.showText || !isObjectVisibleToCurrentUser(obj)) return;
             activeIds.add(obj.id);
             const editable = canEditHexObject(obj);
 
@@ -1439,7 +1476,7 @@
             return;
         }
 
-        const sortedDesc = [...scene.objects].sort((a, b) => (b.zIndex || 0) - (a.zIndex || 0));
+        const sortedDesc = [...scene.objects].filter(isObjectVisibleToCurrentUser).sort((a, b) => (b.zIndex || 0) - (a.zIndex || 0));
         const hit = sortedDesc.find(o => pointInHexObject(wpt.x, wpt.y, o));
 
         if (uiState.tool === "boxselect" || (uiState.tool === "select" && e.shiftKey)) {
@@ -1660,7 +1697,7 @@
                 const maxSx = Math.max(ds.startSx, ds.curSx);
                 const minSy = Math.min(ds.startSy, ds.curSy);
                 const maxSy = Math.max(ds.startSy, ds.curSy);
-                const hits = scene.objects.filter(obj => hexIntersectsScreenRect(obj, minSx, maxSx, minSy, maxSy));
+                const hits = scene.objects.filter(obj => isObjectVisibleToCurrentUser(obj) && hexIntersectsScreenRect(obj, minSx, maxSx, minSy, maxSy));
                 const hitIds = hits.map(o => o.id);
 
                 if (ds.additive) {
@@ -1763,6 +1800,7 @@
             textOffsetX: 24,
             textOffsetY: -24,
             locked: !!opts.locked,
+            hidden: !!opts.hidden,
             ownerUid: opts.ownerUid || currentUid,
             ownerName: opts.ownerName || currentName,
             spawnMeta: opts.spawnMeta || null
@@ -2203,6 +2241,38 @@
         renderSidebar();
         requestRender();
         emitDeleteObjects(targetIds);
+    }
+
+   function toggleSelectedVisibility() {
+        const targets = getActiveMoveSet().filter(canToggleObjectVisibility);
+        if (targets.length === 0) return;
+        const nextHidden = targets.some(o => !o.hidden);
+        targets.forEach(o => { o.hidden = nextHidden; });
+        renderToolbarControls();
+        renderSidebar();
+        requestRender();
+        emitObjectsChanged(targets);
+    }
+
+    function makeSelectedVisible() {
+        const targets = getActiveMoveSet().filter(o => o.hidden && canToggleObjectVisibility(o));
+        if (targets.length === 0) return;
+        targets.forEach(o => { o.hidden = false; });
+        renderToolbarControls();
+        renderSidebar();
+        requestRender();
+        emitObjectsChanged(targets);
+    }
+
+    function makeAllVisible() {
+        if (!getPartyContext().isLoreMaster) return;
+        const targets = scene.objects.filter(o => o.hidden && canToggleObjectVisibility(o));
+        if (targets.length === 0) return;
+        targets.forEach(o => { o.hidden = false; });
+        renderToolbarControls();
+        renderSidebar();
+        requestRender();
+        emitObjectsChanged(targets);
     }
 
     function moveSelectedByVector(sDirX, sDirY, strictCone = false) {
@@ -2782,9 +2852,9 @@
         };
 
         if (sameScene) {
-            const validIds = new Set(scene.objects.map(o => o.id));
-            uiState.selectedIds = uiState.selectedIds.filter(id => validIds.has(id));
-            if (!validIds.has(uiState.activeId)) {
+            const visibleIds = new Set(scene.objects.filter(isObjectVisibleToCurrentUser).map(o => o.id));
+            uiState.selectedIds = uiState.selectedIds.filter(id => visibleIds.has(id));
+            if (!visibleIds.has(uiState.activeId)) {
                 uiState.activeId = uiState.selectedIds[0] || null;
             }
         } else {
@@ -2865,6 +2935,12 @@
                         <button type="button" id="cm-add-freenote" class="cm-btn">+ Text</button>
                     </div>
                     <div class="cm-toolbar-group">
+                        <span id="cm-lm-vis-group" style="display:none;align-items:center;gap:6px;flex-wrap:wrap;">
+                            <button type="button" id="cm-vis-toggle-sel" class="cm-btn" title="Hide or reveal selected objects not owned by other users">Toggle Visibility</button>
+                            <button type="button" id="cm-vis-selected" class="cm-btn" title="Make selected hidden objects visible to all users">Make Selected Visible</button>
+                            <button type="button" id="cm-vis-all" class="cm-btn" title="Make all hidden objects not owned by other users visible to all users">Make All Visible</button>
+                            <span style="opacity:0.35;">|</span>
+                        </span>
                         <button type="button" id="cm-manage-art-btn" class="cm-btn">Manage Art &amp; Scenes</button>
                         <button type="button" id="cm-link-btn" class="cm-btn">Link Selected</button>
                         <button type="button" id="cm-unlink-btn" class="cm-btn">Unlink Group</button>
@@ -3037,9 +3113,43 @@
             };
         }
         document.getElementById("cm-add-freenote").onclick = addFreeTextNote;
+        document.getElementById("cm-vis-toggle-sel").onclick = toggleSelectedVisibility;
+        document.getElementById("cm-vis-selected").onclick = makeSelectedVisible;
+        document.getElementById("cm-vis-all").onclick = makeAllVisible;
         document.getElementById("cm-manage-art-btn").onclick = () => openAssetsManagerModal("hex_art");
         document.getElementById("cm-link-btn").onclick = linkSelectedHexes;
         document.getElementById("cm-unlink-btn").onclick = unlinkSelectedHexes;
+    }
+
+    function updateVisibilityButtonsState() {
+        const { isLoreMaster } = getPartyContext();
+        const groupEl = document.getElementById("cm-lm-vis-group");
+        if (!groupEl) return;
+
+        groupEl.style.display = isLoreMaster ? "inline-flex" : "none";
+        if (!isLoreMaster) return;
+
+        const toggleBtn = document.getElementById("cm-vis-toggle-sel");
+        const selVisBtn = document.getElementById("cm-vis-selected");
+        const allVisBtn = document.getElementById("cm-vis-all");
+
+        const selectedEligible = getActiveMoveSet().filter(canToggleObjectVisibility);
+        const selectedHiddenCount = selectedEligible.filter(o => o.hidden).length;
+        const allHiddenCount = scene.objects.filter(o => o.hidden && canToggleObjectVisibility(o)).length;
+
+        if (toggleBtn) toggleBtn.disabled = selectedEligible.length === 0;
+        if (selVisBtn) {
+            selVisBtn.disabled = selectedHiddenCount === 0;
+            selVisBtn.textContent = selectedHiddenCount > 0
+                ? `Make Selected Visible (${selectedHiddenCount})`
+                : "Make Selected Visible";
+        }
+        if (allVisBtn) {
+            allVisBtn.disabled = allHiddenCount === 0;
+            allVisBtn.textContent = allHiddenCount > 0
+                ? `Make All Visible (${allHiddenCount})`
+                : "Make All Visible";
+        }
     }
 
     function renderToolbarControls() {
@@ -3054,9 +3164,11 @@
         if (lockEl) { lockEl.checked = !!scene.grid.lockMap; lockEl.disabled = !isLoreMaster; }
         if (rotEl) rotEl.value = Math.round(scene.camera.viewRotDeg || 0);
         if (zoomEl) zoomEl.textContent = `${Math.round((scene.camera.zoom || 1) * 100)}%`;
+        updateVisibilityButtonsState();
     }
 
     function renderSidebar() {
+        updateVisibilityButtonsState();
         const sb = document.getElementById("cm-sidebar");
         if (!sb) return;
 
@@ -3208,9 +3320,16 @@
                         </div>
                     </div>
 
-                    <label style="display:flex;align-items:center;gap:4px;font-size:0.74rem;margin:0;">
-                        <input type="checkbox" id="cm-obj-locked" ${activeObj.locked ? "checked" : ""} ${dis}> Locked
-                    </label>
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                        <label style="display:flex;align-items:center;gap:4px;font-size:0.74rem;margin:0;">
+                            <input type="checkbox" id="cm-obj-locked" ${activeObj.locked ? "checked" : ""} ${dis}> Locked
+                        </label>
+                        ${allSelected.some(canToggleObjectVisibility) ? `
+                        <label style="display:flex;align-items:center;gap:4px;font-size:0.74rem;margin:0;cursor:pointer;" title="Hide from other players (Lore Master only)">
+                            <input type="checkbox" id="cm-obj-hidden" ${allSelected.filter(canToggleObjectVisibility).every(o => !!o.hidden) ? "checked" : ""}> Hidden from Players
+                        </label>
+                        ` : ""}
+                    </div>
 
                     <div class="cm-field-row">
                         <label>Hex Art (Remembers Defaults)</label>
@@ -3485,6 +3604,22 @@
                 emitObjectsChanged(members);
             };
 
+                const hiddenChk = document.getElementById("cm-obj-hidden");
+            if (hiddenChk) {
+                const toggleTargets = getActiveMoveSet().filter(canToggleObjectVisibility);
+                const allH = toggleTargets.length > 0 && toggleTargets.every(o => !!o.hidden);
+                const someH = toggleTargets.some(o => !!o.hidden);
+                hiddenChk.indeterminate = someH && !allH;
+                hiddenChk.onchange = (e) => {
+                    const nextHidden = e.target.checked;
+                    toggleTargets.forEach(o => { o.hidden = nextHidden; });
+                    renderToolbarControls();
+                    renderSidebar();
+                    requestRender();
+                    emitObjectsChanged(toggleTargets);
+                };
+            }
+           
             const grpObj = activeObj.groupId ? scene.groups[activeObj.groupId] : null;
             const useGrpTransform = Boolean(grpObj && grpObj.artSrc);
             const tTarget = useGrpTransform ? grpObj : activeObj;
@@ -3833,9 +3968,14 @@
             const idx = scene.objects.findIndex(o => o.id === remoteObj.id);
             if (idx !== -1) scene.objects[idx] = remoteObj;
             else scene.objects.push(remoteObj);
+            if (!isObjectVisibleToCurrentUser(remoteObj)) {
+                uiState.selectedIds = uiState.selectedIds.filter(id => id !== remoteObj.id);
+                if (uiState.activeId === remoteObj.id) uiState.activeId = uiState.selectedIds[0] || null;
+            }
             persistLocalSceneOnly();
+            updateVisibilityButtonsState();
             requestRender();
-            if (uiState.activeId === remoteObj.id && !document.activeElement?.closest("#cm-sidebar")) {
+            if ((uiState.activeId === remoteObj.id || !isObjectVisibleToCurrentUser(remoteObj)) && !document.activeElement?.closest("#cm-sidebar")) {
                 renderSidebar();
             }
         },
@@ -3845,6 +3985,7 @@
             uiState.selectedIds = uiState.selectedIds.filter(id => id !== objId);
             if (uiState.activeId === objId) uiState.activeId = uiState.selectedIds[0] || null;
             persistLocalSceneOnly();
+            updateVisibilityButtonsState();
             requestRender();
             if (!document.activeElement?.closest("#cm-sidebar")) renderSidebar();
         },
@@ -3880,6 +4021,7 @@
         refreshSidebar: () => {
             renderToolbarControls();
             renderSidebar();
+            requestRender();
         },
         getSavedScenes: () => getSavedScenes(),
         importSavedScene: (sceneObj, finalTitle) => {
