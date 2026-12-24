@@ -680,6 +680,286 @@
         }
         return false;
     }
+
+// ---------------------------------------------------------------------
+    // Per-User Delta Undo / Redo History
+    // ---------------------------------------------------------------------
+    const MAX_HISTORY = 80;
+    let undoStack = [];
+    let redoStack = [];
+    let activeSpawnBatch = null;
+    const pendingCoalescedMap = new Map();
+
+    function cloneJson(v) {
+        return v === undefined || v === null ? null : JSON.parse(JSON.stringify(v));
+    }
+
+    function captureMetaSnapshot() {
+        return {
+            grid: cloneJson({
+                visible: !!scene.grid.visible,
+                lockMap: !!scene.grid.lockMap,
+                color: scene.grid.color || "#d3c4a8",
+                opacity: scene.grid.opacity ?? 0.45
+            }),
+            background: cloneJson(scene.background)
+        };
+    }
+
+    function buildDeltaEntry(label, beforeSnap, afterSnap) {
+        const bObjs = new Map((beforeSnap?.objects || []).map(o => [o.id, o]));
+        const aObjs = new Map((afterSnap?.objects || []).map(o => [o.id, o]));
+        const objIds = new Set([...bObjs.keys(), ...aObjs.keys()]);
+        const objects = [];
+        objIds.forEach(id => {
+            const b = bObjs.get(id) ?? null;
+            const a = aObjs.get(id) ?? null;
+            if (JSON.stringify(b) !== JSON.stringify(a)) {
+                objects.push({ id, before: cloneJson(b), after: cloneJson(a) });
+            }
+        });
+
+        const bGrps = new Map((beforeSnap?.groups || []).map(g => [g.id, g.data]));
+        const aGrps = new Map((afterSnap?.groups || []).map(g => [g.id, g.data]));
+        const grpIds = new Set([...bGrps.keys(), ...aGrps.keys()]);
+        const groups = [];
+        grpIds.forEach(id => {
+            const b = bGrps.get(id) ?? null;
+            const a = aGrps.get(id) ?? null;
+            if (JSON.stringify(b) !== JSON.stringify(a)) {
+                groups.push({ id, before: cloneJson(b), after: cloneJson(a) });
+            }
+        });
+
+        const bNotes = new Map((beforeSnap?.notes || []).map(n => [n.id, n]));
+        const aNotes = new Map((afterSnap?.notes || []).map(n => [n.id, n]));
+        const noteIds = new Set([...bNotes.keys(), ...aNotes.keys()]);
+        const notes = [];
+        noteIds.forEach(id => {
+            const b = bNotes.get(id) ?? null;
+            const a = aNotes.get(id) ?? null;
+            if (JSON.stringify(b) !== JSON.stringify(a)) {
+                notes.push({ id, before: cloneJson(b), after: cloneJson(a) });
+            }
+        });
+
+        let meta = null;
+        if (beforeSnap?.meta || afterSnap?.meta) {
+            const bm = beforeSnap?.meta || null;
+            const am = afterSnap?.meta || null;
+            if (JSON.stringify(bm) !== JSON.stringify(am)) {
+                meta = { before: cloneJson(bm), after: cloneJson(am) };
+            }
+        }
+
+        if (objects.length === 0 && groups.length === 0 && notes.length === 0 && !meta) {
+            return null;
+        }
+        return { sceneId: scene.id, label, objects, groups, notes, meta };
+    }
+
+    function updateUndoRedoButtonsUI() {
+        const undoBtn = document.getElementById("cm-btn-undo");
+        const redoBtn = document.getElementById("cm-btn-redo");
+        const pendingCount = pendingCoalescedMap.size;
+        if (undoBtn) {
+            const top = undoStack[undoStack.length - 1];
+            undoBtn.disabled = undoStack.length === 0 && pendingCount === 0;
+            undoBtn.title = top ? `Undo: ${top.label} (Ctrl+Z)` : "Undo (Ctrl+Z)";
+        }
+        if (redoBtn) {
+            const top = redoStack[redoStack.length - 1];
+            redoBtn.disabled = redoStack.length === 0;
+            redoBtn.title = top ? `Redo: ${top.label} (Ctrl+Y / Ctrl+Shift+Z)` : "Redo (Ctrl+Y / Ctrl+Shift+Z)";
+        }
+    }
+
+    function pushUndoEntry(entry) {
+        if (!entry) return;
+        const hasAny =
+            (entry.objects && entry.objects.length > 0) ||
+            (entry.groups && entry.groups.length > 0) ||
+            (entry.notes && entry.notes.length > 0) ||
+            Boolean(entry.meta);
+        if (!hasAny) return;
+
+        entry.sceneId = entry.sceneId || scene.id;
+        undoStack.push(entry);
+        if (undoStack.length > MAX_HISTORY) undoStack.shift();
+        redoStack.length = 0;
+        updateUndoRedoButtonsUI();
+    }
+
+    function commitCoalescedUndo(key) {
+        const rec = pendingCoalescedMap.get(key);
+        if (!rec) return;
+        clearTimeout(rec.timer);
+        pendingCoalescedMap.delete(key);
+
+        const after = rec.captureAfterFn();
+        const entry = buildDeltaEntry(rec.label, rec.before, after);
+        if (entry) pushUndoEntry(entry);
+        else updateUndoRedoButtonsUI();
+    }
+
+    function flushAllCoalescedUndo() {
+        Array.from(pendingCoalescedMap.keys()).forEach(k => commitCoalescedUndo(k));
+    }
+
+    function recordCoalescedUndo(key, label, captureBeforeFn, captureAfterFn) {
+        if (!pendingCoalescedMap.has(key)) {
+            flushAllCoalescedUndo();
+            pendingCoalescedMap.set(key, {
+                key,
+                label,
+                before: captureBeforeFn(),
+                captureAfterFn,
+                timer: null
+            });
+            updateUndoRedoButtonsUI();
+        }
+        const rec = pendingCoalescedMap.get(key);
+        clearTimeout(rec.timer);
+        rec.timer = setTimeout(() => commitCoalescedUndo(key), 450);
+    }
+
+    function clearMapHistory() {
+        pendingCoalescedMap.forEach(r => clearTimeout(r.timer));
+        pendingCoalescedMap.clear();
+        undoStack = [];
+        redoStack = [];
+        updateUndoRedoButtonsUI();
+    }
+
+    function applyHistoryEntry(entry, direction) {
+        if (!entry || (entry.sceneId && entry.sceneId !== scene.id)) return false;
+        const isUndo = direction === "undo";
+        const { currentUid, isLoreMaster } = getPartyContext();
+
+        const objUpserts = [];
+        const objDeletes = [];
+        const grpUpserts = [];
+        const grpDeletes = [];
+        const noteUpserts = [];
+        const noteDeletes = [];
+        let metaChanged = false;
+
+        (entry.objects || []).forEach(({ id, before, after }) => {
+            const target = isUndo ? before : after;
+            const expected = isUndo ? after : before;
+            const curIdx = scene.objects.findIndex(o => o.id === id);
+            const curObj = curIdx !== -1 ? scene.objects[curIdx] : null;
+
+            if (target && !canEditHexObject(target)) return;
+            if (curObj && !canEditHexObject(curObj)) return;
+
+            // Never clobber an object owned by another user if they changed or deleted it after our action
+            if (expected && expected.ownerUid && expected.ownerUid !== currentUid) {
+                if (!curObj || JSON.stringify(curObj) !== JSON.stringify(expected)) return;
+            }
+
+            if (target === null) {
+                if (curIdx !== -1) {
+                    scene.objects.splice(curIdx, 1);
+                    objDeletes.push(id);
+                }
+            } else {
+                const restored = cloneJson(target);
+                if (curIdx !== -1) scene.objects[curIdx] = restored;
+                else scene.objects.push(restored);
+                objUpserts.push(restored);
+            }
+        });
+
+        (entry.groups || []).forEach(({ id, before, after }) => {
+            const target = isUndo ? before : after;
+            if (target === null) {
+                if (scene.groups[id] && !scene.objects.some(o => o.groupId === id)) {
+                    delete scene.groups[id];
+                    grpDeletes.push(id);
+                }
+            } else {
+                scene.groups[id] = cloneJson(target);
+                grpUpserts.push(id);
+            }
+        });
+
+        const canTouchNote = (n) => !n || isLoreMaster || !n.ownerUid || n.ownerUid === currentUid;
+        (entry.notes || []).forEach(({ id, before, after }) => {
+            const target = isUndo ? before : after;
+            const curIdx = scene.freeNotes.findIndex(n => n.id === id);
+            const curNote = curIdx !== -1 ? scene.freeNotes[curIdx] : null;
+            if (!canTouchNote(curNote) || !canTouchNote(target)) return;
+
+            if (target === null) {
+                if (curIdx !== -1) {
+                    scene.freeNotes.splice(curIdx, 1);
+                    noteDeletes.push(id);
+                }
+            } else {
+                const restored = cloneJson(target);
+                if (curIdx !== -1) scene.freeNotes[curIdx] = restored;
+                else scene.freeNotes.push(restored);
+                noteUpserts.push(restored);
+            }
+        });
+
+        if (entry.meta && isLoreMaster) {
+            const targetMeta = isUndo ? entry.meta.before : entry.meta.after;
+            if (targetMeta) {
+                const keepSnap = scene.grid.snapToGrid;
+                if (targetMeta.grid) scene.grid = { ...cloneJson(targetMeta.grid), snapToGrid: keepSnap };
+                if (targetMeta.background) scene.background = cloneJson(targetMeta.background);
+                metaChanged = true;
+            }
+        }
+
+        const visibleIds = new Set(scene.objects.filter(isObjectVisibleToCurrentUser).map(o => o.id));
+        if (objUpserts.length > 0) {
+            const restoredVisible = objUpserts.filter(o => visibleIds.has(o.id));
+            if (restoredVisible.length > 0) {
+                uiState.selectedIds = restoredVisible.map(o => o.id);
+                uiState.activeId = restoredVisible[0].id;
+            }
+        } else {
+            uiState.selectedIds = uiState.selectedIds.filter(id => visibleIds.has(id));
+            if (!visibleIds.has(uiState.activeId)) uiState.activeId = uiState.selectedIds[0] || null;
+        }
+
+        if (objUpserts.length > 0) emitObjectsChanged(objUpserts);
+        if (objDeletes.length > 0) emitDeleteObjects(objDeletes);
+        grpUpserts.forEach(gid => emitGroupChanged(gid));
+        grpDeletes.forEach(gid => emitDeleteGroup(gid));
+        noteUpserts.forEach(n => emitNoteChanged(n));
+        noteDeletes.forEach(nid => emitDeleteNote(nid));
+        if (metaChanged) emitMetaChanged();
+
+        renderToolbarControls();
+        renderSidebar();
+        renderFreeNotesOverlay();
+        requestRender();
+        return true;
+    }
+
+    function undoMapAction() {
+        flushAllCoalescedUndo();
+        if (undoStack.length === 0) return;
+        const entry = undoStack.pop();
+        if (applyHistoryEntry(entry, "undo")) {
+            redoStack.push(entry);
+        }
+        updateUndoRedoButtonsUI();
+    }
+
+    function redoMapAction() {
+        flushAllCoalescedUndo();
+        if (redoStack.length === 0) return;
+        const entry = redoStack.pop();
+        if (applyHistoryEntry(entry, "redo")) {
+            undoStack.push(entry);
+        }
+        updateUndoRedoButtonsUI();
+    }
    
     // ---------------------------------------------------------------------
     // Rendering
@@ -1160,7 +1440,10 @@
                 closeBtn.onclick = (e) => {
                     e.stopPropagation();
                     if (!canEditHexObject(obj)) return;
+                    flushAllCoalescedUndo();
+                    const beforeObj = cloneJson(obj);
                     obj.showText = false;
+                    pushUndoEntry(buildDeltaEntry("Hide hex text", { objects: [beforeObj] }, { objects: [cloneJson(obj)] }));
                     syncPerHexNotesOverlay();
                     requestRender();
                     renderSidebar();
@@ -1168,21 +1451,41 @@
                 };
                 nameIn.oninput = () => {
                     if (!canEditHexObject(obj)) return;
+                    recordCoalescedUndo(
+                        `obj_${obj.id}`,
+                        "Edit hex name",
+                        () => ({ objects: [cloneJson(obj)] }),
+                        () => {
+                            const cur = scene.objects.find(o => o.id === obj.id);
+                            return { objects: cur ? [cloneJson(cur)] : [] };
+                        }
+                    );
                     obj.name = nameIn.value;
                     scheduleObjectsChanged([obj]);
                 };
                 notesIn.oninput = () => {
                     if (!canEditHexObject(obj)) return;
+                    recordCoalescedUndo(
+                        `obj_${obj.id}`,
+                        "Edit hex notes",
+                        () => ({ objects: [cloneJson(obj)] }),
+                        () => {
+                            const cur = scene.objects.find(o => o.id === obj.id);
+                            return { objects: cur ? [cloneJson(cur)] : [] };
+                        }
+                    );
                     obj.notes = notesIn.value;
                     scheduleObjectsChanged([obj]);
                 };
                 hdr.onpointerdown = (e) => {
                     if (e.target.tagName === "BUTTON") return;
                     e.stopPropagation();
+                    flushAllCoalescedUndo();
                     const startX = e.clientX;
                     const startY = e.clientY;
                     const origOx = obj.textOffsetX ?? 24;
                     const origOy = obj.textOffsetY ?? -24;
+                    const beforeObj = canEditHexObject(obj) ? cloneJson(obj) : null;
                     const onMove = (ev) => {
                         obj.textOffsetX = origOx + (ev.clientX - startX);
                         obj.textOffsetY = origOy + (ev.clientY - startY);
@@ -1191,7 +1494,12 @@
                     const onUp = () => {
                         window.removeEventListener("pointermove", onMove);
                         window.removeEventListener("pointerup", onUp);
-                        if (canEditHexObject(obj)) emitObjectsChanged([obj]);
+                        if (canEditHexObject(obj)) {
+                            if (beforeObj) {
+                                pushUndoEntry(buildDeltaEntry("Move hex note", { objects: [beforeObj] }, { objects: [cloneJson(obj)] }));
+                            }
+                            emitObjectsChanged([obj]);
+                        }
                     };
                     window.addEventListener("pointermove", onMove);
                     window.addEventListener("pointerup", onUp);
@@ -1301,18 +1609,36 @@
 
             const hdr = box.querySelector(".cm-free-note-header");
             const titleIn = box.querySelector(".cm-free-note-title");
-            titleIn.oninput = () => { note.title = titleIn.value; scheduleNoteChanged(note); };
+            titleIn.oninput = () => {
+                recordCoalescedUndo(
+                    `note_${note.id}`,
+                    "Edit note title",
+                    () => ({ notes: [cloneJson(note)] }),
+                    () => {
+                        const cur = scene.freeNotes.find(n => n.id === note.id);
+                        return { notes: cur ? [cloneJson(cur)] : [] };
+                    }
+                );
+                note.title = titleIn.value;
+                scheduleNoteChanged(note);
+            };
 
             box.querySelector(".cm-fn-min").onclick = (e) => {
                 e.stopPropagation();
+                flushAllCoalescedUndo();
+                const beforeN = cloneJson(note);
                 note.minimized = !note.minimized;
+                pushUndoEntry(buildDeltaEntry("Toggle note", { notes: [beforeN] }, { notes: [cloneJson(note)] }));
                 renderFreeNotesOverlay();
                 emitNoteChanged(note);
             };
             box.querySelector(".cm-fn-del").onclick = (e) => {
                 e.stopPropagation();
                 if (!confirm(`Delete note "${note.title || "Note"}"?`)) return;
+                flushAllCoalescedUndo();
+                const beforeN = cloneJson(note);
                 scene.freeNotes = scene.freeNotes.filter(n => n.id !== note.id);
+                pushUndoEntry(buildDeltaEntry("Delete note", { notes: [beforeN] }, { notes: [] }));
                 renderFreeNotesOverlay();
                 emitDeleteNote(note.id);
             };
@@ -1320,10 +1646,12 @@
             hdr.onpointerdown = (e) => {
                 if (["INPUT", "BUTTON", "SELECT"].includes(e.target.tagName)) return;
                 e.stopPropagation();
+                flushAllCoalescedUndo();
                 const sx = e.clientX;
                 const sy = e.clientY;
                 const ox = note.x ?? 20;
                 const oy = note.y ?? 50;
+                const beforeN = cloneJson(note);
                 const onMove = (ev) => {
                     note.x = ox + (ev.clientX - sx);
                     note.y = oy + (ev.clientY - sy);
@@ -1333,7 +1661,11 @@
                 const onUp = () => {
                     window.removeEventListener("pointermove", onMove);
                     window.removeEventListener("pointerup", onUp);
-                    emitNoteChanged(note);
+                    const entry = buildDeltaEntry("Move note", { notes: [beforeN] }, { notes: [cloneJson(note)] });
+                    if (entry) {
+                        pushUndoEntry(entry);
+                        emitNoteChanged(note);
+                    }
                 };
                 window.addEventListener("pointermove", onMove);
                 window.addEventListener("pointerup", onUp);
@@ -1341,36 +1673,60 @@
 
             if (!note.minimized) {
                 const ta = box.querySelector(".cm-free-note-textarea");
-                ta.oninput = () => { note.text = ta.value; scheduleNoteChanged(note); };
+                ta.oninput = () => {
+                    recordCoalescedUndo(
+                        `note_${note.id}`,
+                        "Edit note",
+                        () => ({ notes: [cloneJson(note)] }),
+                        () => {
+                            const cur = scene.freeNotes.find(n => n.id === note.id);
+                            return { notes: cur ? [cloneJson(cur)] : [] };
+                        }
+                    );
+                    note.text = ta.value;
+                    scheduleNoteChanged(note);
+                };
 
                 box.querySelector(".cm-fn-rotl").onclick = () => {
+                    flushAllCoalescedUndo();
+                    const beforeN = cloneJson(note);
                     note.rotDeg = ((note.rotDeg || 0) - 15) % 360;
+                    pushUndoEntry(buildDeltaEntry("Rotate note", { notes: [beforeN] }, { notes: [cloneJson(note)] }));
                     renderFreeNotesOverlay();
                     emitNoteChanged(note);
                 };
                 box.querySelector(".cm-fn-rotr").onclick = () => {
+                    flushAllCoalescedUndo();
+                    const beforeN = cloneJson(note);
                     note.rotDeg = ((note.rotDeg || 0) + 15) % 360;
+                    pushUndoEntry(buildDeltaEntry("Rotate note", { notes: [beforeN] }, { notes: [cloneJson(note)] }));
                     renderFreeNotesOverlay();
                     emitNoteChanged(note);
                 };
 
                 const visSel = box.querySelector(".cm-fn-vis-mode");
                 visSel.onchange = () => {
+                    flushAllCoalescedUndo();
+                    const beforeN = cloneJson(note);
                     if (!note.visibility) note.visibility = { mode: "all", allowedUids: [] };
                     note.visibility.mode = visSel.value;
                     if (!note.ownerUid) note.ownerUid = currentUid;
                     uiState.editingFreeNoteVisId = visSel.value === "custom" ? note.id : null;
+                    pushUndoEntry(buildDeltaEntry("Change note visibility", { notes: [beforeN] }, { notes: [cloneJson(note)] }));
                     renderFreeNotesOverlay();
                     emitNoteChanged(note);
                 };
 
                 box.querySelectorAll(".cm-fn-member-cb").forEach(cb => {
                     cb.onchange = () => {
+                        flushAllCoalescedUndo();
+                        const beforeN = cloneJson(note);
                         if (!note.visibility) note.visibility = { mode: "custom", allowedUids: [] };
                         const set = new Set(note.visibility.allowedUids || []);
                         if (cb.checked) set.add(cb.value);
                         else set.delete(cb.value);
                         note.visibility.allowedUids = Array.from(set);
+                        pushUndoEntry(buildDeltaEntry("Change note visibility", { notes: [beforeN] }, { notes: [cloneJson(note)] }));
                         emitNoteChanged(note);
                     };
                 });
@@ -1378,10 +1734,12 @@
                 const resizer = box.querySelector(".cm-free-note-resize");
                 resizer.onpointerdown = (e) => {
                     e.stopPropagation();
+                    flushAllCoalescedUndo();
                     const sx = e.clientX;
                     const sy = e.clientY;
                     const ow = note.width ?? 230;
                     const oh = note.height ?? 180;
+                    const beforeN = cloneJson(note);
                     const onMove = (ev) => {
                         note.width = Math.max(170, ow + (ev.clientX - sx));
                         note.height = Math.max(120, oh + (ev.clientY - sy));
@@ -1391,7 +1749,11 @@
                     const onUp = () => {
                         window.removeEventListener("pointermove", onMove);
                         window.removeEventListener("pointerup", onUp);
-                        emitNoteChanged(note);
+                        const entry = buildDeltaEntry("Resize note", { notes: [beforeN] }, { notes: [cloneJson(note)] });
+                        if (entry) {
+                            pushUndoEntry(entry);
+                            emitNoteChanged(note);
+                        }
                     };
                     window.addEventListener("pointermove", onMove);
                     window.addEventListener("pointerup", onUp);
@@ -1504,12 +1866,13 @@
             if (Math.hypot(wpt.x - hx, wpt.y - hy) <= 10 / scene.camera.zoom) {
                 const members = getActiveMoveSet().filter(canEditHexObject);
                 if (members.length > 0 && (!activeObj.groupId || canMoveOrBreakGroup(activeObj.groupId, activeObj))) {
+                    flushAllCoalescedUndo();
                     uiState.dragState = {
                         type: "rotate",
                         pivot: activeObj,
                         startAngle: Math.atan2(wpt.y - activeObj.y, wpt.x - activeObj.x),
                         hasMoved: false,
-                        origStates: members.map(m => ({ obj: m, x: m.x, y: m.y, rotDeg: m.rotDeg || 0 }))
+                        origStates: members.map(m => ({ obj: m, x: m.x, y: m.y, rotDeg: m.rotDeg || 0, before: cloneJson(m) }))
                     };
                     canvas.setPointerCapture(e.pointerId);
                     return;
@@ -1529,6 +1892,7 @@
                     (canEditHexObject(o) || (hit.groupId && o.groupId === hit.groupId)) && !o.locked
                 );
                 if (moveObjs.length > 0) {
+                    flushAllCoalescedUndo();
                     uiState.dragState = {
                         type: "move",
                         anchor: hit,
@@ -1538,7 +1902,7 @@
                         origAnchorY: hit.y,
                         hasMoved: false,
                         collapseOnClick,
-                        origPositions: moveObjs.map(o => ({ obj: o, x: o.x, y: o.y }))
+                        origPositions: moveObjs.map(o => ({ obj: o, x: o.x, y: o.y, before: cloneJson(o) }))
                     };
                 }
             }
@@ -1664,6 +2028,7 @@
         try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
 
         if (ds.type === "draw_line") {
+            flushAllCoalescedUndo();
             const pts = computeHexLinePoints(ds.startWorld, ds.endWorld, ds.size);
             const created = [];
             pts.forEach(p => {
@@ -1673,8 +2038,30 @@
             if (created.length > 0) {
                 uiState.selectedIds = created.map(o => o.id);
                 uiState.activeId = created[0].id;
+                pushUndoEntry({
+                    label: `Draw ${created.length} hex${created.length === 1 ? "" : "es"}`,
+                    objects: created.map(o => ({ id: o.id, before: null, after: cloneJson(o) })),
+                    groups: [], notes: [], meta: null
+                });
                 renderSidebar();
                 emitObjectsChanged(created);
+            }
+            requestRender();
+            return;
+        }
+
+        if (ds.type === "draw_brush") {
+            flushAllCoalescedUndo();
+            if (ds.createdObjs.length > 0) {
+                uiState.selectedIds = ds.createdObjs.map(o => o.id);
+                uiState.activeId = ds.createdObjs[0].id;
+                pushUndoEntry({
+                    label: `Draw ${ds.createdObjs.length} hex${ds.createdObjs.length === 1 ? "" : "es"}`,
+                    objects: ds.createdObjs.map(o => ({ id: o.id, before: null, after: cloneJson(o) })),
+                    groups: [], notes: [], meta: null
+                });
+                renderSidebar();
+                emitObjectsChanged(ds.createdObjs);
             }
             requestRender();
             return;
@@ -1746,9 +2133,13 @@
         }
 
         if ((ds.type === "move" || ds.type === "rotate") && ds.hasMoved) {
-            const movedObjs = ds.type === "move"
-                ? ds.origPositions.map(p => p.obj)
-                : ds.origStates.map(s => s.obj);
+            const movedPairs = ds.type === "move" ? ds.origPositions : ds.origStates;
+            const movedObjs = movedPairs.map(p => p.obj);
+            pushUndoEntry(buildDeltaEntry(
+                ds.type === "move" ? "Move hexes" : "Rotate hexes",
+                { objects: movedPairs.map(p => p.before) },
+                { objects: movedObjs.map(cloneJson) }
+            ));
             renderSidebar();
             emitObjectsChanged(movedObjs);
         }
@@ -1898,6 +2289,19 @@
             emitGroupChanged(groupId);
         }
 
+        if (activeSpawnBatch) {
+            createdObjs.forEach(o => activeSpawnBatch.objects.push({ id: o.id, before: null, after: cloneJson(o) }));
+            if (groupId) activeSpawnBatch.groups.push({ id: groupId, before: null, after: cloneJson(scene.groups[groupId]) });
+        } else {
+            flushAllCoalescedUndo();
+            pushUndoEntry({
+                label: `Spawn ${name}`,
+                objects: createdObjs.map(o => ({ id: o.id, before: null, after: cloneJson(o) })),
+                groups: groupId ? [{ id: groupId, before: null, after: cloneJson(scene.groups[groupId]) }] : [],
+                notes: [], meta: null
+            });
+        }
+
         uiState.selectedIds = createdObjs.map(o => o.id);
         uiState.activeId = createdObjs[0]?.id || null;
         renderSidebar();
@@ -1958,13 +2362,25 @@
             alert("No pets or thralls configured on the Combat tab.");
             return;
         }
-        let cursorX = 0;
-        pets.forEach((p, idx) => {
-            const { baseSize } = parseSheetSizeCode(p.size || "A");
-            const r = BASE_R * (SIZE_MULT[baseSize] || 1);
-            spawnPetFromSheet(idx, cursorX);
-            cursorX += Math.max(BASE_R * 1.5, r * 2.2);
-        });
+        flushAllCoalescedUndo();
+        activeSpawnBatch = { objects: [], groups: [] };
+        try {
+            let cursorX = 0;
+            pets.forEach((p, idx) => {
+                const { baseSize } = parseSheetSizeCode(p.size || "A");
+                const r = BASE_R * (SIZE_MULT[baseSize] || 1);
+                spawnPetFromSheet(idx, cursorX);
+                cursorX += Math.max(BASE_R * 1.5, r * 2.2);
+            });
+            pushUndoEntry({
+                label: "Spawn all pets",
+                objects: activeSpawnBatch.objects,
+                groups: activeSpawnBatch.groups,
+                notes: [], meta: null
+            });
+        } finally {
+            activeSpawnBatch = null;
+        }
     }
 
     function spawnCompendiumCreature(creatureName) {
@@ -2033,17 +2449,28 @@
             alert("No creatures are currently loaded in the Creature Quick Inspector.");
             return;
         }
-        let cursorX = 0;
-        slots.forEach(slot => {
-            const { baseSize } = parseSheetSizeCode(slot.creature.size || "B");
-            const r = BASE_R * (SIZE_MULT[baseSize] || 1);
-            slot.instances.forEach((_, instIdx) => {
-                spawnInspectorInstance(slot.cardIdx, instIdx, cursorX);
-                cursorX += Math.max(BASE_R * 2, r * 2.2);
+        flushAllCoalescedUndo();
+        activeSpawnBatch = { objects: [], groups: [] };
+        try {
+            let cursorX = 0;
+            slots.forEach(slot => {
+                const { baseSize } = parseSheetSizeCode(slot.creature.size || "B");
+                const r = BASE_R * (SIZE_MULT[baseSize] || 1);
+                slot.instances.forEach((_, instIdx) => {
+                    spawnInspectorInstance(slot.cardIdx, instIdx, cursorX);
+                    cursorX += Math.max(BASE_R * 2, r * 2.2);
+                });
             });
-        });
+            pushUndoEntry({
+                label: "Spawn inspector creatures",
+                objects: activeSpawnBatch.objects,
+                groups: activeSpawnBatch.groups,
+                notes: [], meta: null
+            });
+        } finally {
+            activeSpawnBatch = null;
+        }
     }
-
     function bakeGroupArtToMembers(groupId, targetMembers) {
         const grp = scene.groups?.[groupId];
         if (!grp || !grp.artSrc) return;
@@ -2129,6 +2556,8 @@
             alert("Players can only link hexes they own (the Lore Master can link across owners).");
             return;
         }
+        flushAllCoalescedUndo();
+        const beforeObjs = objs.map(cloneJson);
         const groupId = `grp_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`;
         const anchor = objs[0];
         scene.groups[groupId] = {
@@ -2142,6 +2571,11 @@
             anchorId: anchor.id
         };
         objs.forEach(o => { o.groupId = groupId; });
+        pushUndoEntry(buildDeltaEntry(
+            "Link hexes",
+            { objects: beforeObjs, groups: [] },
+            { objects: objs.map(cloneJson), groups: [{ id: groupId, data: cloneJson(scene.groups[groupId]) }] }
+        ));
         renderSidebar();
         requestRender();
         emitGroupChanged(groupId);
@@ -2159,6 +2593,10 @@
             alert("You can only break links on groups containing your own hexes.");
             return;
         }
+
+        flushAllCoalescedUndo();
+        const beforeObjs = members.map(cloneJson);
+        const beforeGrp = scene.groups[gid] ? [{ id: gid, data: cloneJson(scene.groups[gid]) }] : [];
 
         if (isLoreMaster || members.every(canEditHexObject)) {
             bakeGroupArtToMembers(gid, members);
@@ -2180,6 +2618,13 @@
             }
         }
 
+        const afterGrp = scene.groups[gid] ? [{ id: gid, data: cloneJson(scene.groups[gid]) }] : [];
+        pushUndoEntry(buildDeltaEntry(
+            "Unlink group",
+            { objects: beforeObjs, groups: beforeGrp },
+            { objects: members.map(cloneJson), groups: afterGrp }
+        ));
+
         uiState.selectedIds = [active.id];
         renderSidebar();
         requestRender();
@@ -2190,6 +2635,8 @@
         const active = scene.objects.find(o => o.id === uiState.activeId);
         const members = getActiveMoveSet().filter(canEditHexObject);
         if (members.length === 0) return;
+        flushAllCoalescedUndo();
+        const beforeObjs = members.map(cloneJson);
         const pivot = (active && canEditHexObject(active)) ? active : members[0];
 
         const step = scene.grid.snapToGrid ? (deltaDeg >= 0 ? 60 : -60) : deltaDeg;
@@ -2206,6 +2653,7 @@
             if (scene.grid.snapToGrid) nextRot = Math.round(nextRot / 60) * 60 % 360;
             m.rotDeg = nextRot;
         });
+        pushUndoEntry(buildDeltaEntry("Rotate hexes", { objects: beforeObjs }, { objects: members.map(cloneJson) }));
         renderSidebar();
         requestRender();
         emitObjectsChanged(members);
@@ -2214,6 +2662,8 @@
     function reorderActiveObjects(direction) {
         const targets = getActiveMoveSet().filter(canEditHexObject);
         if (targets.length === 0) return;
+        flushAllCoalescedUndo();
+        const beforeObjs = targets.map(cloneJson);
         const allZs = scene.objects.map(o => o.zIndex || 0);
         const minZ = Math.min(...allZs);
         const maxZ = Math.max(...allZs);
@@ -2224,6 +2674,7 @@
             else if (direction === "up") o.zIndex = (o.zIndex || 0) + 1;
             else if (direction === "down") o.zIndex = (o.zIndex || 0) - 1;
         });
+        pushUndoEntry(buildDeltaEntry("Reorder layers", { objects: beforeObjs }, { objects: targets.map(cloneJson) }));
         requestRender();
         emitObjectsChanged(targets);
     }
@@ -2231,6 +2682,8 @@
     function deleteSelectedObjects() {
         const targets = getActiveMoveSet().filter(canEditHexObject);
         if (targets.length === 0) return;
+        flushAllCoalescedUndo();
+        const beforeObjs = targets.map(cloneJson);
         const targetIds = targets.map(t => t.id);
         const idSet = new Set(targetIds);
         scene.objects = scene.objects.filter(o => !idSet.has(o.id));
@@ -2238,16 +2691,24 @@
         if (idSet.has(uiState.activeId)) {
             uiState.activeId = uiState.selectedIds[0] || null;
         }
+        pushUndoEntry(buildDeltaEntry("Delete hexes", { objects: beforeObjs }, { objects: [] }));
         renderSidebar();
         requestRender();
         emitDeleteObjects(targetIds);
     }
 
-   function toggleSelectedVisibility() {
+    function toggleSelectedVisibility() {
         const targets = getActiveMoveSet().filter(canToggleObjectVisibility);
         if (targets.length === 0) return;
+        flushAllCoalescedUndo();
+        const beforeObjs = targets.map(cloneJson);
         const nextHidden = targets.some(o => !o.hidden);
         targets.forEach(o => { o.hidden = nextHidden; });
+        pushUndoEntry(buildDeltaEntry(
+            nextHidden ? "Hide hexes" : "Show hexes",
+            { objects: beforeObjs },
+            { objects: targets.map(cloneJson) }
+        ));
         renderToolbarControls();
         renderSidebar();
         requestRender();
@@ -2257,7 +2718,10 @@
     function makeSelectedVisible() {
         const targets = getActiveMoveSet().filter(o => o.hidden && canToggleObjectVisibility(o));
         if (targets.length === 0) return;
+        flushAllCoalescedUndo();
+        const beforeObjs = targets.map(cloneJson);
         targets.forEach(o => { o.hidden = false; });
+        pushUndoEntry(buildDeltaEntry("Make selected visible", { objects: beforeObjs }, { objects: targets.map(cloneJson) }));
         renderToolbarControls();
         renderSidebar();
         requestRender();
@@ -2268,7 +2732,10 @@
         if (!getPartyContext().isLoreMaster) return;
         const targets = scene.objects.filter(o => o.hidden && canToggleObjectVisibility(o));
         if (targets.length === 0) return;
+        flushAllCoalescedUndo();
+        const beforeObjs = targets.map(cloneJson);
         targets.forEach(o => { o.hidden = false; });
+        pushUndoEntry(buildDeltaEntry("Make all visible", { objects: beforeObjs }, { objects: targets.map(cloneJson) }));
         renderToolbarControls();
         renderSidebar();
         requestRender();
@@ -2337,10 +2804,13 @@
             dy = best.y - anchor.y;
         }
 
+        flushAllCoalescedUndo();
+        const beforeObjs = moveObjs.map(cloneJson);
         moveObjs.forEach(o => {
             o.x += dx;
             o.y += dy;
         });
+        pushUndoEntry(buildDeltaEntry("Move hexes", { objects: beforeObjs }, { objects: moveObjs.map(cloneJson) }));
         requestRender();
         emitObjectsChanged(moveObjs);
     }
@@ -2348,7 +2818,6 @@
     function onMapKeyDown(e) {
         const tab = document.getElementById("tab-combat-map");
         if (!tab || !tab.classList.contains("active")) return;
-        if (e.ctrlKey || e.metaKey) return;
 
         const ae = document.activeElement;
         if (ae && (["INPUT", "TEXTAREA", "SELECT"].includes(ae.tagName) || ae.isContentEditable)) return;
@@ -2356,6 +2825,18 @@
         const anyModalOpen = Array.from(document.querySelectorAll(".modal-overlay, .cm-modal-overlay"))
             .some(m => m.style.display === "flex");
         if (anyModalOpen) return;
+
+        if (e.ctrlKey || e.metaKey) {
+            const k = e.key.toLowerCase();
+            if (k === "z" && !e.shiftKey) {
+                e.preventDefault();
+                undoMapAction();
+            } else if (k === "y" || (k === "z" && e.shiftKey)) {
+                e.preventDefault();
+                redoMapAction();
+            }
+            return;
+        }
 
         if (e.key === "Escape") {
             if (uiState.dragState) {
@@ -2447,7 +2928,9 @@
             ownerUid: currentUid,
             visibility: { mode: "all", allowedUids: [] }
         };
+        flushAllCoalescedUndo();
         scene.freeNotes.push(note);
+        pushUndoEntry(buildDeltaEntry("Add note", { notes: [] }, { notes: [cloneJson(note)] }));
         renderFreeNotesOverlay();
         emitNoteChanged(note);
     }
@@ -2813,14 +3296,16 @@
                 btn.onclick = () => {
                     const bgItem = prefs.importedBackgrounds[parseInt(btn.dataset.idx, 10)];
                     if (!bgItem) return;
+                    flushAllCoalescedUndo();
+                    const beforeMeta = captureMetaSnapshot();
                     scene.background.src = bgItem.src;
+                    pushUndoEntry(buildDeltaEntry("Change background", { meta: beforeMeta }, { meta: captureMetaSnapshot() }));
                     renderSidebar();
                     requestRender();
                     emitMetaChanged();
                     modal.style.display = "none";
                 };
             });
-
             modal.querySelectorAll(".cm-am-load-sc").forEach(btn => {
                 btn.onclick = () => {
                     loadSavedScene(btn.dataset.sid);
@@ -2860,6 +3345,7 @@
         } else {
             uiState.selectedIds = [];
             uiState.activeId = null;
+            clearMapHistory();
         }
         persistLocalSceneOnly();
         renderToolbarControls();
@@ -2898,6 +3384,9 @@
                         <button type="button" id="cm-tool-boxselect" class="cm-btn" title="Drag a box to select multiple hexes (or hold Shift+Drag in Select mode)">Box Select</button>
                         <button type="button" id="cm-tool-pan" class="cm-btn">Pan</button>
                         <button type="button" id="cm-tool-ruler" class="cm-btn">Hex Ruler</button>
+                        <span style="opacity:0.35;">|</span>
+                        <button type="button" id="cm-btn-undo" class="cm-btn" title="Undo (Ctrl+Z)" disabled>↶ Undo</button>
+                        <button type="button" id="cm-btn-redo" class="cm-btn" title="Redo (Ctrl+Y / Ctrl+Shift+Z)" disabled>↷ Redo</button>
                         <span style="opacity:0.35;">|</span>
                         <label style="display:flex;align-items:center;gap:4px;font-size:0.78rem;margin:0;cursor:pointer;">
                             <input type="checkbox" id="cm-chk-snap" checked> Snap
@@ -2961,8 +3450,7 @@
                     <strong>Keys &amp; Tips:</strong>
                     Numpad <code>7 8 9 / 1 2 3</code> or <code>Q W E / A S D</code> = 6 hex directions •
                     <code>↑ ↓ ← →</code> (<code>Shift</code>+<code>←/→</code> = SE/SW) •
-                    <code>Z</code>/<code>C</code> = Rotate • <code>Del</code> = Remove • <code>Shift</code>+Drag = Box Select • <code>Esc</code> = Select Mode
-                </div>
+                    <code>Z</code>/<code>C</code> = Rotate • <code>Del</code> = Remove • <code>Shift</code>+Drag = Box Select • <code>Ctrl+Z</code>/<code>Y</code> = Undo/Redo • <code>Esc</code> = Select Mode
             </div>
         `;
 
@@ -3042,6 +3530,9 @@
         document.getElementById("cm-tool-boxselect").onclick = () => setTool("boxselect");
         document.getElementById("cm-tool-pan").onclick = () => setTool("pan");
         document.getElementById("cm-tool-ruler").onclick = () => setTool("ruler");
+        document.getElementById("cm-btn-undo").onclick = undoMapAction;
+        document.getElementById("cm-btn-redo").onclick = redoMapAction;
+        updateUndoRedoButtonsUI();
 
         document.getElementById("cm-chk-snap").onchange = (e) => {
             scene.grid.snapToGrid = e.target.checked;
@@ -3049,13 +3540,19 @@
         };
         document.getElementById("cm-chk-grid").onchange = (e) => {
             if (!getPartyContext().isLoreMaster) { e.target.checked = !!scene.grid.visible; return; }
+            flushAllCoalescedUndo();
+            const beforeMeta = captureMetaSnapshot();
             scene.grid.visible = e.target.checked;
+            pushUndoEntry(buildDeltaEntry("Toggle grid", { meta: beforeMeta }, { meta: captureMetaSnapshot() }));
             requestRender();
             emitMetaChanged();
         };
         document.getElementById("cm-chk-lock").onchange = (e) => {
             if (!getPartyContext().isLoreMaster) { e.target.checked = !!scene.grid.lockMap; return; }
+            flushAllCoalescedUndo();
+            const beforeMeta = captureMetaSnapshot();
             scene.grid.lockMap = e.target.checked;
+            pushUndoEntry(buildDeltaEntry("Lock map", { meta: beforeMeta }, { meta: captureMetaSnapshot() }));
             requestRender();
             emitMetaChanged();
         };
@@ -3535,22 +4032,48 @@
         const members = getActiveMoveSet().filter(canEditHexObject);
         if (activeObj && members.length > 0) {
             const canEditPrimary = canEditHexObject(activeObj);
+            const memberIds = members.map(m => m.id);
+            const captureMembersSnap = () => ({
+                objects: memberIds.map(id => scene.objects.find(o => o.id === id)).filter(Boolean).map(cloneJson)
+            });
+
             const delBtn = document.getElementById("cm-del-obj");
             if (delBtn) delBtn.onclick = deleteSelectedObjects;
 
             if (canEditPrimary) {
                 document.getElementById("cm-obj-name").oninput = (e) => {
+                    recordCoalescedUndo(
+                        `obj_${activeObj.id}`,
+                        "Edit hex name",
+                        () => ({ objects: [cloneJson(activeObj)] }),
+                        () => {
+                            const cur = scene.objects.find(o => o.id === activeObj.id);
+                            return { objects: cur ? [cloneJson(cur)] : [] };
+                        }
+                    );
                     activeObj.name = e.target.value;
                     requestRender();
                     scheduleObjectsChanged([activeObj]);
                 };
                 document.getElementById("cm-obj-notes").oninput = (e) => {
+                    recordCoalescedUndo(
+                        `obj_${activeObj.id}`,
+                        "Edit hex notes",
+                        () => ({ objects: [cloneJson(activeObj)] }),
+                        () => {
+                            const cur = scene.objects.find(o => o.id === activeObj.id);
+                            return { objects: cur ? [cloneJson(cur)] : [] };
+                        }
+                    );
                     activeObj.notes = e.target.value;
                     syncPerHexNotesOverlay();
                     scheduleObjectsChanged([activeObj]);
                 };
                 document.getElementById("cm-toggle-hex-text").onclick = () => {
+                    flushAllCoalescedUndo();
+                    const beforeObj = cloneJson(activeObj);
                     activeObj.showText = !activeObj.showText;
+                    pushUndoEntry(buildDeltaEntry("Toggle hex text", { objects: [beforeObj] }, { objects: [cloneJson(activeObj)] }));
                     renderSidebar();
                     requestRender();
                     emitObjectsChanged([activeObj]);
@@ -3558,6 +4081,8 @@
             }
 
             document.getElementById("cm-obj-size").onchange = (e) => {
+                flushAllCoalescedUndo();
+                const beforeSnap = captureMembersSnap();
                 const nextSize = e.target.value;
                 members.forEach(m => {
                     m.size = nextSize;
@@ -3565,25 +4090,41 @@
                     m.x = snapped.x;
                     m.y = snapped.y;
                 });
+                pushUndoEntry(buildDeltaEntry("Resize hexes", beforeSnap, captureMembersSnap()));
                 renderSidebar();
                 requestRender();
                 emitObjectsChanged(members);
             };
             document.getElementById("cm-obj-color").oninput = (e) => {
+                recordCoalescedUndo(
+                    `members_color_${memberIds.join(",")}`,
+                    "Change hex color",
+                    captureMembersSnap,
+                    captureMembersSnap
+                );
                 members.forEach(m => { m.color = e.target.value; });
                 requestRender();
                 scheduleObjectsChanged(members);
             };
             document.getElementById("cm-obj-color-clear").onclick = () => {
+                flushAllCoalescedUndo();
+                const beforeSnap = captureMembersSnap();
                 members.forEach(m => { m.color = "transparent"; });
+                pushUndoEntry(buildDeltaEntry("Clear hex color", beforeSnap, captureMembersSnap()));
                 requestRender();
                 emitObjectsChanged(members);
             };
             document.getElementById("cm-obj-opacity").oninput = (e) => {
+                recordCoalescedUndo(
+                    `members_opacity_${memberIds.join(",")}`,
+                    "Change hex transparency",
+                    captureMembersSnap,
+                    captureMembersSnap
+                );
                 const op = parseFloat(e.target.value);
                 members.forEach(m => { m.opacity = op; });
                 const lbl = e.target.previousElementSibling;
-                if (lbl) lbl.textContent = `Opacity (${Math.round(op * 100)}%)`;
+                if (lbl) lbl.textContent = `Transparency (${Math.round(op * 100)}%)`;
                 requestRender();
                 scheduleObjectsChanged(members);
             };
@@ -3599,30 +4140,49 @@
             document.getElementById("cm-obj-up").onclick = () => reorderActiveObjects("up");
 
             document.getElementById("cm-obj-locked").onchange = (e) => {
+                flushAllCoalescedUndo();
+                const beforeSnap = captureMembersSnap();
                 members.forEach(m => { m.locked = e.target.checked; });
+                pushUndoEntry(buildDeltaEntry("Lock/unlock hexes", beforeSnap, captureMembersSnap()));
                 requestRender();
                 emitObjectsChanged(members);
             };
 
-                const hiddenChk = document.getElementById("cm-obj-hidden");
+            const hiddenChk = document.getElementById("cm-obj-hidden");
             if (hiddenChk) {
                 const toggleTargets = getActiveMoveSet().filter(canToggleObjectVisibility);
                 const allH = toggleTargets.length > 0 && toggleTargets.every(o => !!o.hidden);
                 const someH = toggleTargets.some(o => !!o.hidden);
                 hiddenChk.indeterminate = someH && !allH;
                 hiddenChk.onchange = (e) => {
+                    flushAllCoalescedUndo();
+                    const beforeObjs = toggleTargets.map(cloneJson);
                     const nextHidden = e.target.checked;
                     toggleTargets.forEach(o => { o.hidden = nextHidden; });
+                    pushUndoEntry(buildDeltaEntry(
+                        nextHidden ? "Hide hexes" : "Show hexes",
+                        { objects: beforeObjs },
+                        { objects: toggleTargets.map(cloneJson) }
+                    ));
                     renderToolbarControls();
                     renderSidebar();
                     requestRender();
                     emitObjectsChanged(toggleTargets);
                 };
             }
-           
+
             const grpObj = activeObj.groupId ? scene.groups[activeObj.groupId] : null;
             const useGrpTransform = Boolean(grpObj && grpObj.artSrc);
             const tTarget = useGrpTransform ? grpObj : activeObj;
+
+            const captureArtSnap = () => {
+                const curObj = scene.objects.find(o => o.id === activeObj.id);
+                const curGrp = activeObj.groupId ? scene.groups[activeObj.groupId] : null;
+                return {
+                    objects: curObj ? [cloneJson(curObj)] : [],
+                    groups: (activeObj.groupId && curGrp) ? [{ id: activeObj.groupId, data: cloneJson(curGrp) }] : []
+                };
+            };
 
             const artSel = document.getElementById("cm-obj-art-select");
             if (useGrpTransform && grpObj.artSrc && Array.from(artSel.options).some(o => o.value === grpObj.artSrc)) {
@@ -3646,11 +4206,16 @@
             };
 
             artSel.onchange = () => {
+                flushAllCoalescedUndo();
+                const beforeSnap = captureArtSnap();
                 applyChosenArt(artSel.value);
+                pushUndoEntry(buildDeltaEntry("Change hex art", beforeSnap, captureArtSnap()));
                 renderSidebar();
                 requestRender();
             };
             document.getElementById("cm-obj-art-clear").onclick = () => {
+                flushAllCoalescedUndo();
+                const beforeSnap = captureArtSnap();
                 if (activeObj.groupId && scene.groups[activeObj.groupId] && canEditGroupMetadata(activeObj.groupId)) {
                     scene.groups[activeObj.groupId].artSrc = "";
                     scene.groups[activeObj.groupId].artScale = 1;
@@ -3666,16 +4231,20 @@
                 activeObj.artY = 0;
                 activeObj.artRotDeg = 0;
                 rememberObjectArtChoice(activeObj, false);
+                pushUndoEntry(buildDeltaEntry("Clear hex art", beforeSnap, captureArtSnap()));
                 emitObjectsChanged([activeObj]);
                 renderSidebar();
                 requestRender();
             };
             document.getElementById("cm-obj-art-reset").onclick = () => {
+                flushAllCoalescedUndo();
+                const beforeSnap = captureArtSnap();
                 tTarget.artScale = 1;
                 tTarget.artX = 0;
                 tTarget.artY = 0;
                 tTarget.artRotDeg = 0;
                 rememberObjectArtChoice(activeObj, useGrpTransform);
+                pushUndoEntry(buildDeltaEntry("Reset art fit", beforeSnap, captureArtSnap()));
                 if (useGrpTransform) emitGroupChanged(activeObj.groupId);
                 else emitObjectsChanged([activeObj]);
                 renderSidebar();
@@ -3688,11 +4257,15 @@
                 const maxD = activeObj.groupId ? 512 : 256;
                 const { dataUrl } = await compressImageFile(file, maxD, 0.80);
                 addPersonalImportedArt(file.name.replace(/\.[^.]+$/, ""), dataUrl);
+                flushAllCoalescedUndo();
+                const beforeSnap = captureArtSnap();
                 applyChosenArt(dataUrl);
+                pushUndoEntry(buildDeltaEntry("Import hex art", beforeSnap, captureArtSnap()));
                 renderSidebar();
                 requestRender();
             };
             document.getElementById("cm-obj-art-scale").oninput = (e) => {
+                recordCoalescedUndo(`art_${activeObj.id}`, "Transform hex art", captureArtSnap, captureArtSnap);
                 const val = parseFloat(e.target.value) || 1;
                 tTarget.artScale = val;
                 const lbl = e.target.previousElementSibling;
@@ -3703,6 +4276,7 @@
                 else scheduleObjectsChanged([activeObj]);
             };
             document.getElementById("cm-obj-art-x").oninput = (e) => {
+                recordCoalescedUndo(`art_${activeObj.id}`, "Transform hex art", captureArtSnap, captureArtSnap);
                 tTarget.artX = parseFloat(e.target.value) || 0;
                 rememberObjectArtChoice(activeObj, useGrpTransform);
                 requestRender();
@@ -3710,6 +4284,7 @@
                 else scheduleObjectsChanged([activeObj]);
             };
             document.getElementById("cm-obj-art-y").oninput = (e) => {
+                recordCoalescedUndo(`art_${activeObj.id}`, "Transform hex art", captureArtSnap, captureArtSnap);
                 tTarget.artY = parseFloat(e.target.value) || 0;
                 rememberObjectArtChoice(activeObj, useGrpTransform);
                 requestRender();
@@ -3717,6 +4292,7 @@
                 else scheduleObjectsChanged([activeObj]);
             };
             document.getElementById("cm-obj-art-rot").oninput = (e) => {
+                recordCoalescedUndo(`art_${activeObj.id}`, "Transform hex art", captureArtSnap, captureArtSnap);
                 tTarget.artRotDeg = parseFloat(e.target.value) || 0;
                 rememberObjectArtChoice(activeObj, useGrpTransform);
                 requestRender();
@@ -3732,10 +4308,13 @@
                         alert("Select or import an image in Hex Art first, then click 'Span Across Linked Group'.");
                         return;
                     }
+                    flushAllCoalescedUndo();
+                    const beforeSnap = captureArtSnap();
                     if (!scene.groups[activeObj.groupId]) scene.groups[activeObj.groupId] = {};
                     scene.groups[activeObj.groupId].artSrc = chosenSrc;
                     scene.groups[activeObj.groupId].anchorId = scene.groups[activeObj.groupId].anchorId || activeObj.id;
                     rememberObjectArtChoice(activeObj, true);
+                    pushUndoEntry(buildDeltaEntry("Span group art", beforeSnap, captureArtSnap()));
                     emitGroupChanged(activeObj.groupId);
                     renderSidebar();
                     requestRender();
@@ -3791,9 +4370,15 @@
 
         // Background & Grid (LM only)
         if (isLoreMaster) {
+            const capMeta = () => ({ meta: captureMetaSnapshot() });
+            const recordMetaInput = (label) => recordCoalescedUndo("map_meta", label, capMeta, capMeta);
+
             document.getElementById("cm-bg-select").onchange = (e) => {
+                flushAllCoalescedUndo();
+                const beforeMeta = captureMetaSnapshot();
                 scene.background.src = e.target.value;
                 scene.background.compressionRatio = 1;
+                pushUndoEntry(buildDeltaEntry("Change background", { meta: beforeMeta }, { meta: captureMetaSnapshot() }));
                 requestRender();
                 emitMetaChanged();
             };
@@ -3803,23 +4388,30 @@
                 if (!file) return;
                 const res = await compressImageFile(file, 3600, 0.84);
                 addPersonalImportedBackground(file.name.replace(/\.[^.]+$/, ""), res.dataUrl);
+                flushAllCoalescedUndo();
+                const beforeMeta = captureMetaSnapshot();
                 scene.background.src = res.dataUrl;
                 scene.background.compressionRatio = res.origWidth / res.outWidth;
                 const pxPerYd = scene.background.pxPerYard || TARGET_PX_PER_YARD;
                 scene.background.scale = +((TARGET_PX_PER_YARD / pxPerYd) * scene.background.compressionRatio).toFixed(3);
+                pushUndoEntry(buildDeltaEntry("Import background", { meta: beforeMeta }, { meta: captureMetaSnapshot() }));
                 renderSidebar();
                 requestRender();
                 emitMetaChanged();
             };
             document.getElementById("cm-bg-clear-btn").onclick = () => {
+                flushAllCoalescedUndo();
+                const beforeMeta = captureMetaSnapshot();
                 scene.background.src = "";
                 scene.background.compressionRatio = 1;
+                pushUndoEntry(buildDeltaEntry("Clear background", { meta: beforeMeta }, { meta: captureMetaSnapshot() }));
                 renderSidebar();
                 requestRender();
                 emitMetaChanged();
             };
             document.getElementById("cm-bg-manage-btn").onclick = () => openAssetsManagerModal("backgrounds");
             document.getElementById("cm-bg-px-yd").oninput = (e) => {
+                recordMetaInput("Adjust background scale");
                 const px = Math.max(10, parseFloat(e.target.value) || TARGET_PX_PER_YARD);
                 scene.background.pxPerYard = px;
                 const ratio = scene.background.compressionRatio || 1;
@@ -3834,6 +4426,7 @@
                 scheduleMetaChanged();
             };
             document.getElementById("cm-bg-scale").oninput = (e) => {
+                recordMetaInput("Adjust background scale");
                 const val = parseFloat(e.target.value) || 1;
                 scene.background.scale = val;
                 const lbl = e.target.previousElementSibling;
@@ -3842,6 +4435,7 @@
                 scheduleMetaChanged();
             };
             document.getElementById("cm-bg-opacity").oninput = (e) => {
+                recordMetaInput("Adjust background opacity");
                 const val = parseFloat(e.target.value);
                 scene.background.opacity = val;
                 const lbl = e.target.previousElementSibling;
@@ -3850,31 +4444,35 @@
                 scheduleMetaChanged();
             };
             document.getElementById("cm-bg-x").oninput = (e) => {
+                recordMetaInput("Move background");
                 scene.background.x = parseFloat(e.target.value) || 0;
                 requestRender();
                 scheduleMetaChanged();
             };
             document.getElementById("cm-bg-y").oninput = (e) => {
+                recordMetaInput("Move background");
                 scene.background.y = parseFloat(e.target.value) || 0;
                 requestRender();
                 scheduleMetaChanged();
             };
             document.getElementById("cm-bg-rot").oninput = (e) => {
+                recordMetaInput("Rotate background");
                 scene.background.rotDeg = parseFloat(e.target.value) || 0;
                 requestRender();
                 scheduleMetaChanged();
             };
             document.getElementById("cm-grid-color").oninput = (e) => {
+                recordMetaInput("Change grid color");
                 scene.grid.color = e.target.value;
                 requestRender();
                 scheduleMetaChanged();
             };
             document.getElementById("cm-grid-opacity").oninput = (e) => {
+                recordMetaInput("Adjust grid opacity");
                 scene.grid.opacity = parseFloat(e.target.value);
                 requestRender();
                 scheduleMetaChanged();
             };
-
             document.getElementById("cm-scene-save").onclick = () => saveCurrentScene(false);
             document.getElementById("cm-scene-save-new").onclick = () => saveCurrentScene(true);
             document.getElementById("cm-scene-manage-btn").onclick = () => openAssetsManagerModal("scenes");
