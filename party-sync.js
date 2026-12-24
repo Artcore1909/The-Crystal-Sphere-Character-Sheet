@@ -26,7 +26,8 @@ import {
     arrayUnion,
     arrayRemove,
     serverTimestamp,
-    collectionGroup
+    collectionGroup,
+    writeBatch
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 // =========================================================================
@@ -130,6 +131,11 @@ let unsubCombatMap = null;
 let combatMapDebounceTimer = null;
 let lastCombatMapJson = "";
 let isApplyingRemoteCombatMap = false;
+
+let unsubCombatMapObjects = null;
+let unsubCombatMapGroups = null;
+let unsubCombatMapNotes = null;
+const sentCombatRevs = new Set();
 
 let syncDebounceTimer = null;
 let customItemsInitialLoad = true;
@@ -377,6 +383,9 @@ function cleanupListeners() {
     if (unsubInspectSheet) { unsubInspectSheet(); unsubInspectSheet = null; }
     if (unsubMyLibrary) { unsubMyLibrary(); unsubMyLibrary = null; }
     if (unsubCombatMap) { unsubCombatMap(); unsubCombatMap = null; }
+    if (unsubCombatMapObjects) { unsubCombatMapObjects(); unsubCombatMapObjects = null; }
+    if (unsubCombatMapGroups) { unsubCombatMapGroups(); unsubCombatMapGroups = null; }
+    if (unsubCombatMapNotes) { unsubCombatMapNotes(); unsubCombatMapNotes = null; }
 }
 
 onAuthStateChanged(auth, async (user) => {
@@ -849,7 +858,11 @@ function clearActivePartySubscriptions() {
     if (unsubChatDM) { unsubChatDM(); unsubChatDM = null; }
     if (unsubChatGroups) { unsubChatGroups(); unsubChatGroups = null; }
     if (unsubCombatMap) { unsubCombatMap(); unsubCombatMap = null; }
+    if (unsubCombatMapObjects) { unsubCombatMapObjects(); unsubCombatMapObjects = null; }
+    if (unsubCombatMapGroups) { unsubCombatMapGroups(); unsubCombatMapGroups = null; }
+    if (unsubCombatMapNotes) { unsubCombatMapNotes(); unsubCombatMapNotes = null; }
     lastCombatMapJson = "";
+    sentCombatRevs.clear();
     partyMembers = [];
     partyMessagesGeneral = [];
     partyMessagesDM = [];
@@ -1266,6 +1279,10 @@ window.deleteActiveParty = async function () {
     for (const d of groupsSnap.docs) await deleteDoc(d.ref).catch(() => {});
 
     const combatMapSnap = await getDocs(collection(db, "parties", partyId, "combatMap")).catch(() => ({ docs: [] }));
+    for (const sub of ["objects", "groups", "notes"]) {
+        const subSnap = await getDocs(collection(db, "parties", partyId, "combatMap", "meta", sub)).catch(() => ({ docs: [] }));
+        for (const d of subSnap.docs) await deleteDoc(d.ref).catch(() => {});
+    }
     for (const d of combatMapSnap.docs) await deleteDoc(d.ref).catch(() => {});
 
     const membersSnap = await getDocs(collection(db, "parties", partyId, "members"));
@@ -2772,60 +2789,205 @@ window.CSCSPartyBridge = {
 
 let lastCombatMapRev = "";
 
+function nextCombatRev() {
+    const rev = `${currentUser?.uid || "u"}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    sentCombatRevs.add(rev);
+    if (sentCombatRevs.size > 200) {
+        const first = sentCombatRevs.values().next().value;
+        sentCombatRevs.delete(first);
+    }
+    return rev;
+}
+
 function subscribeToCombatMap(partyId) {
     if (!currentUser || !partyId) return;
-    const mapRef = doc(db, "parties", partyId, "combatMap", "active");
-    unsubCombatMap = onSnapshot(mapRef, (snap) => {
-        if (!snap.exists()) return;
-        const payload = snap.data();
-        if (!payload || !payload.scene) return;
-        if (payload.clientRev && payload.clientRev === lastCombatMapRev) return;
+    const metaRef = doc(db, "parties", partyId, "combatMap", "meta");
 
-        lastCombatMapRev = payload.clientRev || "";
-        lastCombatMapJson = JSON.stringify(payload.scene);
+    unsubCombatMap = onSnapshot(metaRef, (snap) => {
+        if (!snap.exists()) return;
+        const d = snap.data();
+        if (!d || (d.clientRev && sentCombatRevs.has(d.clientRev))) return;
         isApplyingRemoteCombatMap = true;
         try {
-            window.CombatMapAPI?.importState?.(payload.scene);
+            window.CombatMapAPI?.applyRemoteMeta?.(d);
+        } finally {
+            isApplyingRemoteCombatMap = false;
+        }
+    });
+
+    unsubCombatMapObjects = onSnapshot(collection(db, "parties", partyId, "combatMap", "meta", "objects"), (snap) => {
+        isApplyingRemoteCombatMap = true;
+        try {
+            snap.docChanges().forEach(change => {
+                const d = change.doc.data();
+                if (d?.clientRev && sentCombatRevs.has(d.clientRev)) return;
+                if (change.type === "removed") {
+                    window.CombatMapAPI?.removeRemoteObject?.(change.doc.id);
+                } else {
+                    const obj = cloneClean(d);
+                    delete obj.clientRev; delete obj.updatedByUid; delete obj.updatedAtMs;
+                    window.CombatMapAPI?.upsertRemoteObject?.(obj);
+                }
+            });
+        } finally {
+            isApplyingRemoteCombatMap = false;
+        }
+    });
+
+    unsubCombatMapGroups = onSnapshot(collection(db, "parties", partyId, "combatMap", "meta", "groups"), (snap) => {
+        isApplyingRemoteCombatMap = true;
+        try {
+            snap.docChanges().forEach(change => {
+                const d = change.doc.data();
+                if (d?.clientRev && sentCombatRevs.has(d.clientRev)) return;
+                if (change.type === "removed") {
+                    window.CombatMapAPI?.removeRemoteGroup?.(change.doc.id);
+                } else {
+                    const grp = cloneClean(d);
+                    delete grp.clientRev; delete grp.updatedByUid; delete grp.updatedAtMs;
+                    window.CombatMapAPI?.upsertRemoteGroup?.(change.doc.id, grp);
+                }
+            });
+        } finally {
+            isApplyingRemoteCombatMap = false;
+        }
+    });
+
+    unsubCombatMapNotes = onSnapshot(collection(db, "parties", partyId, "combatMap", "meta", "notes"), (snap) => {
+        isApplyingRemoteCombatMap = true;
+        try {
+            snap.docChanges().forEach(change => {
+                const d = change.doc.data();
+                if (d?.clientRev && sentCombatRevs.has(d.clientRev)) return;
+                if (change.type === "removed") {
+                    window.CombatMapAPI?.removeRemoteNote?.(change.doc.id);
+                } else {
+                    const note = cloneClean(d);
+                    delete note.clientRev; delete note.updatedByUid; delete note.updatedAtMs;
+                    window.CombatMapAPI?.upsertRemoteNote?.(note);
+                }
+            });
         } finally {
             isApplyingRemoteCombatMap = false;
         }
     });
 }
 
-window.onCombatMapChanged = function (sceneData) {
-    const party = getActiveParty();
-    if (!currentUser || !party || isApplyingRemoteCombatMap || inspectingPlayer) return;
-
-    clearTimeout(combatMapDebounceTimer);
-    combatMapDebounceTimer = setTimeout(async () => {
-        const activeParty = getActiveParty();
-        if (!currentUser || !activeParty || isApplyingRemoteCombatMap || inspectingPlayer) return;
-
-        const cleanScene = cloneClean(sceneData);
-        const serialized = JSON.stringify(cleanScene);
-        if (serialized === lastCombatMapJson) return;
-
-        if (serialized.length > 900000) {
-            showToast("Combat Map scene is too large to sync (>900KB). Try smaller or fewer custom images.");
-            return;
-        }
-
-        const rev = `${currentUser.uid}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+window.CombatMapSync = {
+    pushMeta: async (meta) => {
+        const party = getActiveParty();
+        if (!currentUser || !party || isApplyingRemoteCombatMap || inspectingPlayer) return;
         try {
-            lastCombatMapRev = rev;
-            lastCombatMapJson = serialized;
-            await setDoc(doc(db, "parties", activeParty.id, "combatMap", "active"), {
-                clientRev: rev,
-                scene: cleanScene,
+            await setDoc(doc(db, "parties", party.id, "combatMap", "meta"), {
+                ...cloneClean(meta),
+                clientRev: nextCombatRev(),
                 updatedByUid: currentUser.uid,
-                updatedByName: currentProfile?.displayName || currentUser.displayName || "Adventurer",
-                updatedAtMs: Date.now(),
-                updatedAt: serverTimestamp()
+                updatedAtMs: Date.now()
             });
-        } catch (err) {
-            console.warn("Combat Map sync error:", err);
-        }
-    }, 300);
+        } catch (err) { console.warn("Map meta sync error:", err); }
+    },
+    upsertObjects: async (objs) => {
+        const party = getActiveParty();
+        if (!currentUser || !party || isApplyingRemoteCombatMap || inspectingPlayer || !objs?.length) return;
+        try {
+            const batch = writeBatch(db);
+            const rev = nextCombatRev();
+            objs.forEach(obj => {
+                batch.set(doc(db, "parties", party.id, "combatMap", "meta", "objects", obj.id), {
+                    ...cloneClean(obj),
+                    clientRev: rev,
+                    updatedByUid: currentUser.uid,
+                    updatedAtMs: Date.now()
+                });
+            });
+            await batch.commit();
+        } catch (err) { console.warn("Map object sync error:", err); }
+    },
+    deleteObjects: async (ids) => {
+        const party = getActiveParty();
+        if (!currentUser || !party || isApplyingRemoteCombatMap || inspectingPlayer || !ids?.length) return;
+        try {
+            const batch = writeBatch(db);
+            ids.forEach(id => batch.delete(doc(db, "parties", party.id, "combatMap", "meta", "objects", id)));
+            await batch.commit();
+        } catch (err) { console.warn("Map object delete error:", err); }
+    },
+    upsertGroup: async (groupId, grp) => {
+        const party = getActiveParty();
+        if (!currentUser || !party || isApplyingRemoteCombatMap || inspectingPlayer || !groupId) return;
+        try {
+            await setDoc(doc(db, "parties", party.id, "combatMap", "meta", "groups", groupId), {
+                ...cloneClean(grp),
+                clientRev: nextCombatRev(),
+                updatedByUid: currentUser.uid,
+                updatedAtMs: Date.now()
+            });
+        } catch (err) { console.warn("Map group sync error:", err); }
+    },
+    deleteGroup: async (groupId) => {
+        const party = getActiveParty();
+        if (!currentUser || !party || isApplyingRemoteCombatMap || inspectingPlayer || !groupId) return;
+        try {
+            await deleteDoc(doc(db, "parties", party.id, "combatMap", "meta", "groups", groupId));
+        } catch (err) { console.warn("Map group delete error:", err); }
+    },
+    upsertNote: async (note) => {
+        const party = getActiveParty();
+        if (!currentUser || !party || isApplyingRemoteCombatMap || inspectingPlayer || !note?.id) return;
+        try {
+            await setDoc(doc(db, "parties", party.id, "combatMap", "meta", "notes", note.id), {
+                ...cloneClean(note),
+                clientRev: nextCombatRev(),
+                updatedByUid: currentUser.uid,
+                updatedAtMs: Date.now()
+            });
+        } catch (err) { console.warn("Map note sync error:", err); }
+    },
+    deleteNote: async (noteId) => {
+        const party = getActiveParty();
+        if (!currentUser || !party || isApplyingRemoteCombatMap || inspectingPlayer || !noteId) return;
+        try {
+            await deleteDoc(doc(db, "parties", party.id, "combatMap", "meta", "notes", noteId));
+        } catch (err) { console.warn("Map note delete error:", err); }
+    },
+    replaceScene: async (sceneData) => {
+        const party = getActiveParty();
+        if (!currentUser || !party || isApplyingRemoteCombatMap || inspectingPlayer) return;
+        try {
+            const rev = nextCombatRev();
+            const batch = writeBatch(db);
+            batch.set(doc(db, "parties", party.id, "combatMap", "meta"), {
+                id: sceneData.id,
+                name: sceneData.name,
+                grid: cloneClean(sceneData.grid),
+                background: cloneClean(sceneData.background),
+                clientRev: rev,
+                updatedByUid: currentUser.uid,
+                updatedAtMs: Date.now()
+            });
+
+            for (const sub of ["objects", "groups", "notes"]) {
+                const snap = await getDocs(collection(db, "parties", party.id, "combatMap", "meta", sub));
+                snap.docs.forEach(d => batch.delete(d.ref));
+            }
+            (sceneData.objects || []).forEach(o => {
+                batch.set(doc(db, "parties", party.id, "combatMap", "meta", "objects", o.id), {
+                    ...cloneClean(o), clientRev: rev, updatedByUid: currentUser.uid, updatedAtMs: Date.now()
+                });
+            });
+            Object.entries(sceneData.groups || {}).forEach(([gid, g]) => {
+                batch.set(doc(db, "parties", party.id, "combatMap", "meta", "groups", gid), {
+                    ...cloneClean(g), clientRev: rev, updatedByUid: currentUser.uid, updatedAtMs: Date.now()
+                });
+            });
+            (sceneData.freeNotes || []).forEach(n => {
+                batch.set(doc(db, "parties", party.id, "combatMap", "meta", "notes", n.id), {
+                    ...cloneClean(n), clientRev: rev, updatedByUid: currentUser.uid, updatedAtMs: Date.now()
+                });
+            });
+            await batch.commit();
+        } catch (err) { console.warn("Map replaceScene error:", err); }
+    }
 };
 // =========================================================================
 // 12. PRIVATE / PUBLIC CUSTOM REGISTRY LIBRARY ENGINE
