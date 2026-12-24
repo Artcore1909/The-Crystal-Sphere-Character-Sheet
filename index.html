@@ -7738,7 +7738,8 @@ const alternateSurfaceKeywords = ["head", "shaft", "blade", "grip", "butt", "pom
     const characterChoicesState = {
         patronDeity: "None",
         backgroundSelections: {},
-        conjurationDisciplines: ["None", "None"], 
+        backgroundSubSkills: {},
+        conjurationDisciplines: ["None", "None"],
         conjurationSkillSelections: {},           
         sagesSelections: {},
         customSkillsText: "",
@@ -18928,6 +18929,7 @@ let rankXpSpent = 0;
     if (typeof syncCustomSkillSlots === "function") syncCustomSkillSlots();
     if (typeof refreshCustomSkillRows === "function") refreshCustomSkillRows();
     if (typeof syncDynamicDropdownSelectionsToExtraTraining === "function") syncDynamicDropdownSelectionsToExtraTraining();
+    if (typeof window.syncBackgroundSkillLabels === "function") window.syncBackgroundSkillLabels();
     if (typeof window.enforceExtraTrainingAndMasteryLimits === "function") window.enforceExtraTrainingAndMasteryLimits();
 
     // ==========================================
@@ -21605,6 +21607,53 @@ window.getCurrentCharacterRank = function () {
     return 1;
 };
 
+window.syncBackgroundSkillLabels = function() {
+    if (!characterChoicesState.backgroundSubSkills) characterChoicesState.backgroundSubSkills = {};
+    const bgLevel = typeof getTreeCurrentLevelByName === "function" ? getTreeCurrentLevelByName("Background") : 0;
+
+    // Clean out sub-skill entries for inactive or changed slots
+    Object.keys(characterChoicesState.backgroundSubSkills).forEach(slotKey => {
+        const slotNum = parseInt(slotKey, 10);
+        if (slotKey === "troupe") {
+            const troupeLvl = typeof getTreeCurrentLevelByName === "function" ? getTreeCurrentLevelByName("Guild: Troupe") : 0;
+            if (troupeLvl < 1) delete characterChoicesState.backgroundSubSkills.troupe;
+            return;
+        }
+        const sel = characterChoicesState.backgroundSelections?.[slotKey];
+        if (isNaN(slotNum) || slotNum < 1 || slotNum > bgLevel || !["Craft", "Trade"].includes(sel)) {
+            delete characterChoicesState.backgroundSubSkills[slotKey];
+        }
+    });
+
+    ["Craft", "Trade", "Performance"].forEach(baseName => {
+        const key = baseName.toLowerCase();
+        const row = document.querySelector(`#nonCastSkillsContainer input[data-skill="${key}"]`)?.closest(".skill-row");
+        const titleEl = row?.querySelector(".skill-title");
+        if (!titleEl) return;
+
+        let typed = "";
+        if (baseName === "Performance") {
+            const troupeLvl = typeof getTreeCurrentLevelByName === "function" ? getTreeCurrentLevelByName("Guild: Troupe") : 0;
+            if (troupeLvl >= 1) typed = (characterChoicesState.backgroundSubSkills.troupe || "").trim();
+        } else {
+            for (let s = 1; s <= bgLevel; s++) {
+                if (characterChoicesState.backgroundSelections?.[s] === baseName) {
+                    const v = (characterChoicesState.backgroundSubSkills[s] || "").trim();
+                    if (v) { typed = v; break; }
+                }
+            }
+        }
+        titleEl.textContent = typed ? `${baseName}: ${typed}` : baseName;
+    });
+};
+
+window.onBackgroundSubSkillInput = function(slotNum, val) {
+    if (!characterChoicesState.backgroundSubSkills) characterChoicesState.backgroundSubSkills = {};
+    characterChoicesState.backgroundSubSkills[slotNum] = val;
+    window.syncBackgroundSkillLabels();
+    if (typeof window.onSheetChanged === "function") window.onSheetChanged();
+};
+
 /* ===== js/16-extra-training-sync.js ===== */
 function updateExtraTrainingDicePools(specificSkillKey = null) {
     // 1. Compile list of safe keys to update
@@ -22494,10 +22543,22 @@ function renderDynamicActiveTreesFeed() {
                     characterChoicesState.backgroundSelections[slotNum] = forcedSkillName;
                     automatedLockedSet.push(forcedSkillName);
                     
+                    const freeNeedsText = ["Craft", "Trade", "Performance"].includes(forcedSkillName);
+                    const freeSubVal = (characterChoicesState.backgroundSubSkills && characterChoicesState.backgroundSubSkills[slotNum]) || "";
+                    const freeSubHtml = freeNeedsText ? `
+                        <div style="margin-top: 4px; padding-left: 15px; display: flex; align-items: center; justify-content: space-between; gap: 6px;">
+                            <span style="font-size: 0.7rem; color: #7c6f64; font-weight: bold;">└ ${forcedSkillName}:</span>
+                            <input type="text" id="bg-subskill-${slotNum}" value="${escapeHtml(freeSubVal)}" placeholder="Specify ${forcedSkillName.toLowerCase()}..." oninput="window.onBackgroundSubSkillInput(${slotNum}, this.value)" style="flex: 1; height: 24px; min-width: 0; padding: 0 6px; font-size: 0.8rem; max-width: 170px; border: 1px dashed #2e7d32; border-radius: 3px; background: #fff;">
+                        </div>
+                    ` : "";
+
                     itemsListHtml += `
-                        <li style="margin-bottom: 8px; list-style-type: none; display: flex; align-items: center; gap: 8px;">
-                            <span style="color: #2e7d32; font-weight: bold; font-size: 0.75rem; white-space: nowrap;">[Free Unlock]</span>
-                            <span style="font-size: 0.9rem; color: #2e7d32; font-weight: bold; padding: 2px 0;">${forcedSkillName}</span>
+                        <li style="margin-bottom: 8px; list-style-type: none;">
+                            <div style="display: flex; align-items: center; gap: 8px;">
+                                <span style="color: #2e7d32; font-weight: bold; font-size: 0.75rem; white-space: nowrap;">[Free Unlock]</span>
+                                <span style="font-size: 0.9rem; color: #2e7d32; font-weight: bold; padding: 2px 0;">${forcedSkillName}</span>
+                            </div>
+                            ${freeSubHtml}
                         </li>
                     `;
                 }
@@ -22508,28 +22569,23 @@ function renderDynamicActiveTreesFeed() {
                 const slotNum = i + 1;
                 if (i >= mandatedFreeSkillsList.length) {
                     const currentSelection = characterChoicesState.backgroundSelections[slotNum] || "None";
-                    
-                    // Force a safety clear if a non-laborer somehow has it selected from an older state
+
                     if (currentSelection === "Vim, Vigor, & Vitality" && uChoice !== "laborer") {
                         characterChoicesState.backgroundSelections[slotNum] = "None";
                     }
 
                     let selectOptionsHtml = `<option value="None">Choose Skill</option>`;
                     availableBackgroundSkillsList.forEach(bgSkill => {
-                        // FIXED EXCLUSIVITY RULE: Strip out Vim, Vigor, & Vitality if Upbringing is not Laborer
                         if (bgSkill === "Vim, Vigor, & Vitality" && uChoice !== "laborer") {
-                            return; // Terminates this specific menu row layout item generation step early
+                            return;
                         }
 
-                        // Check if this skill is taken by another MANUAL dropdown slot
                         let isTakenElsewhere = false;
                         for (let s = (mandatedFreeSkillsList.length + 1); s <= tree.level; s++) {
                             if (s !== slotNum && characterChoicesState.backgroundSelections[s] === bgSkill) {
                                 isTakenElsewhere = true;
                             }
                         }
-                        
-                        // Also check if it's already used as an automated free skill
                         if (automatedLockedSet.includes(bgSkill)) {
                             isTakenElsewhere = true;
                         }
@@ -22539,12 +22595,24 @@ function renderDynamicActiveTreesFeed() {
                         }
                     });
 
+                    const choiceNeedsText = ["Craft", "Trade", "Performance"].includes(currentSelection);
+                    const choiceSubVal = (characterChoicesState.backgroundSubSkills && characterChoicesState.backgroundSubSkills[slotNum]) || "";
+                    const choiceSubHtml = choiceNeedsText ? `
+                        <div style="margin-top: 4px; padding-left: 15px; display: flex; align-items: center; justify-content: space-between; gap: 6px;">
+                            <span style="font-size: 0.7rem; color: #7c6f64; font-weight: bold;">└ ${currentSelection}:</span>
+                            <input type="text" id="bg-subskill-${slotNum}" value="${escapeHtml(choiceSubVal)}" placeholder="Specify ${currentSelection.toLowerCase()}..." oninput="window.onBackgroundSubSkillInput(${slotNum}, this.value)" style="flex: 1; height: 24px; min-width: 0; padding: 0 6px; font-size: 0.8rem; max-width: 170px; border: 1px dashed #7d3c1b; border-radius: 3px; background: #fff;">
+                        </div>
+                    ` : "";
+
                     itemsListHtml += `
-                        <li style="margin-bottom: 8px; list-style-type: none; display: flex; align-items: center; gap: 8px;">
-                            <span style="color: #7d3c1b; font-weight: bold; font-size: 0.75rem; white-space: nowrap;">[Lvl ${slotNum}]</span>
-                            <select onchange="characterChoicesState.backgroundSelections[${slotNum}] = this.value; if(typeof calculateSheet === 'function') calculateSheet();" style="padding: 2px 4px; font-size: 0.85rem; width: 100%; max-width: 250px; border: 1px solid #decdaf; border-radius: 3px; background: #fff;">
-                                ${selectOptionsHtml}
-                            </select>
+                        <li style="margin-bottom: 8px; list-style-type: none;">
+                            <div style="display: flex; align-items: center; gap: 8px;">
+                                <span style="color: #7d3c1b; font-weight: bold; font-size: 0.75rem; white-space: nowrap;">[Lvl ${slotNum}]</span>
+                                <select onchange="characterChoicesState.backgroundSelections[${slotNum}] = this.value; if(typeof calculateSheet === 'function') calculateSheet();" style="padding: 2px 4px; font-size: 0.85rem; width: 100%; max-width: 250px; border: 1px solid #decdaf; border-radius: 3px; background: #fff;">
+                                    ${selectOptionsHtml}
+                                </select>
+                            </div>
+                            ${choiceSubHtml}
                         </li>
                     `;
                 }
@@ -23148,6 +23216,25 @@ else if (tree.key === "mastery: conjuror") {
 // ==========================================
 // 6.5 FIXED: SAGES OPEN-CHOICE UPGRADE AND TRACKING LOOP
 // ==========================================
+else if (tree.key === "guild: troupe") {
+    const troupeSkills = ["Performance", "Bardic Knowledge", "Wyrdsinger"];
+    const perfSubVal = (characterChoicesState.backgroundSubSkills && characterChoicesState.backgroundSubSkills.troupe) || "";
+    for (let i = 0; i < tree.level; i++) {
+        if (!troupeSkills[i]) continue;
+        const perfInputHtml = (i === 0) ? `
+            <div style="margin-top: 4px; padding-left: 15px; display: flex; align-items: center; justify-content: space-between; gap: 6px;">
+                <span style="font-size: 0.7rem; color: #7c6f64; font-weight: bold;">└ Performance:</span>
+                <input type="text" id="bg-subskill-troupe" value="${escapeHtml(perfSubVal)}" placeholder="Specify performance..." oninput="window.onBackgroundSubSkillInput('troupe', this.value)" style="flex: 1; height: 24px; min-width: 0; padding: 0 6px; font-size: 0.8rem; max-width: 170px; border: 1px dashed #7d3c1b; border-radius: 3px; background: #fff;">
+            </div>
+        ` : "";
+        itemsListHtml += `
+            <li style="margin-bottom: 4px; font-size: 0.88rem; color: #4e3e33; font-weight: 500; list-style-type: square;">
+                <span style="color: #7d3c1b; font-weight: bold; font-size: 0.75rem; margin-right: 4px;">[Lvl ${i + 1}]</span> ${troupeSkills[i]}
+                ${perfInputHtml}
+            </li>
+        `;
+    }
+}
 else if (tree.key === "guild: sages") {
     if (!characterChoicesState.sagesSelections) characterChoicesState.sagesSelections = {};
     if (!characterChoicesState.scholarTargets) characterChoicesState.scholarTargets = {};
@@ -28899,6 +28986,7 @@ if (typeof toggleBarkskinSurge === "function") toggleBarkskinSurge();
     });
     if (typeof renderCustomSkillsManager === "function") renderCustomSkillsManager();
     if (typeof refreshCustomSkillRows === "function") refreshCustomSkillRows();
+    if (typeof window.syncBackgroundSkillLabels === "function") window.syncBackgroundSkillLabels();
     if (typeof syncExtraTrainingDomFromState === "function") syncExtraTrainingDomFromState();
     if (typeof renderDynamicActiveTreesFeed === "function") renderDynamicActiveTreesFeed();
     if (typeof syncExtraTrainingTalentsToBoxes === "function") syncExtraTrainingTalentsToBoxes();
