@@ -28446,8 +28446,8 @@ inputIds.forEach(id => {
     });
 
     // Gather Inventories & Laria
-    document.querySelectorAll(".inventory-textarea").forEach(el => data.inventories.push(el.value));
-    document.querySelectorAll(".laria-input").forEach(el => data.laria.push(el.value));
+    document.querySelectorAll("#tab-inventory .inventory-textarea").forEach(el => data.inventories.push(el.value));
+    document.querySelectorAll("#tab-inventory .laria-input").forEach(el => data.laria.push(el.value));
 
     // Gather Custom Equipment Registry Entries
     Object.keys(itemRegistry).forEach(k => {
@@ -28725,30 +28725,102 @@ if (typeof toggleBarkskinSurge === "function") toggleBarkskinSurge();
         window.rebuildCustomEthnosInRegistries({ skipSheetRecalc: true });
     }
 
+    // Helpers for resilient select & legacy equipment restoration
+    const setSelectValueSmart = (el, rawVal) => {
+        if (!el || rawVal === undefined || rawVal === null) return false;
+        const val = String(rawVal).trim();
+        if (!val) return false;
+        const opts = Array.from(el.options || []);
+        const exact = opts.find(o => o.value === val);
+        if (exact) { el.value = exact.value; return true; }
+        const lower = val.toLowerCase();
+        const ciVal = opts.find(o => o.value.toLowerCase() === lower);
+        if (ciVal) { el.value = ciVal.value; return true; }
+        const ciText = opts.find(o => o.textContent.trim().toLowerCase() === lower);
+        if (ciText) { el.value = ciText.value; return true; }
+        const aspectCodeMap = { dexterity: "dex", health: "hel", strength: "str", acuity: "act", intellect: "int", verve: "ver" };
+        if (aspectCodeMap[lower]) {
+            const mapped = opts.find(o => o.value === aspectCodeMap[lower]);
+            if (mapped) { el.value = mapped.value; return true; }
+        }
+        return false;
+    };
+
+    const normalizeAspectChoice = (raw) => {
+        if (!raw) return raw;
+        const map = { dexterity: "dex", health: "hel", strength: "str", acuity: "act", intellect: "int", verve: "ver" };
+        return map[String(raw).trim().toLowerCase()] || raw;
+    };
+
+    const legacyItemAliases = {
+        arming_sword: "sword_arming",
+        war_bow: "bow_war",
+        great_bow: "bow_great",
+        hunting_bow: "bow_hunting",
+        horse_bow: "bow_horse",
+        yumi_bow: "bow_yumi",
+        heavy_crossbow: "crossbow_heavy",
+        staff_sling: "sling_staff",
+        rondel_dagger: "dagger_rondel",
+        throwing_knife: "knife_throwing",
+        lucerne_hammer: "hammer_lucerne",
+        woodsman_axe: "axe_woodsman",
+        great_flail: "flail_great",
+        pole_flail: "flail_pole",
+        dwarven_warpick: "warpick_dwarven",
+        metallic_maul: "maul_metallic",
+        wooden_maul: "maul_wooden"
+    };
+
+    const normalizeEquipSlot = (slot) => {
+        const base = {
+            itemId: "None", materialId: "None", makerId: "None", qualityId: "None",
+            enchantmentId: "None", enchantment2Id: "None", enchantment3Id: "None",
+            profileMaterials: {}, castingDetails: {}, activeGripIndex: 0
+        };
+        if (!slot || typeof slot !== "object") return base;
+        const merged = { ...base, ...slot };
+        if (merged.itemId && legacyItemAliases[merged.itemId] && !itemRegistry[merged.itemId]) {
+            merged.itemId = legacyItemAliases[merged.itemId];
+        }
+        if (!merged.profileMaterials || typeof merged.profileMaterials !== "object") merged.profileMaterials = {};
+        if (!merged.castingDetails || typeof merged.castingDetails !== "object") merged.castingDetails = {};
+        return merged;
+    };
+
     // 2. Restore State
     if (data.state) {
-        Object.assign(characterChoicesState, JSON.parse(JSON.stringify(data.state)));
-    }
-
-if (!Array.isArray(characterChoicesState.bazaarCart)) characterChoicesState.bazaarCart = [];
-    if (!characterChoicesState.bazaarPayment) characterChoicesState.bazaarPayment = { 0: 0, 1: 0, 2: 0, 3: 0 };
-    if (typeof window.renderBazaarCartUI === "function") window.renderBazaarCartUI();
-
-if (data.state) {
         Object.assign(characterChoicesState, JSON.parse(JSON.stringify(data.state)));
         if (data.state.bypassPrerequisites === undefined) {
             characterChoicesState.bypassPrerequisites = false;
         }
     }
 
-if (data.checkboxes) {
-    Object.entries(data.checkboxes).forEach(([id, checked]) => {
-        const el = document.getElementById(id);
-        if (el) el.checked = !!checked;
-    });
-}
+    if (!characterChoicesState.equipment || typeof characterChoicesState.equipment !== "object") {
+        characterChoicesState.equipment = {};
+    }
+    characterChoicesState.equipment.armor = normalizeEquipSlot(characterChoicesState.equipment.armor);
+    characterChoicesState.equipment.shield = normalizeEquipSlot(characterChoicesState.equipment.shield);
+    const rawWeapons = Array.isArray(characterChoicesState.equipment.weapons) ? characterChoicesState.equipment.weapons : [];
+    characterChoicesState.equipment.weapons = [0, 1, 2].map(i => normalizeEquipSlot(rawWeapons[i]));
+    const rawGear = Array.isArray(characterChoicesState.equipment.gear) ? characterChoicesState.equipment.gear : [];
+    characterChoicesState.equipment.gear = [0, 1, 2, 3, 4, 5].map(i =>
+        typeof rawGear[i] === "string"
+            ? normalizeEquipSlot({ itemId: rawGear[i] })
+            : normalizeEquipSlot(rawGear[i])
+    );
 
-// Restore defensive checkboxes (outside of `if (data.activeTabId)`)
+    if (!Array.isArray(characterChoicesState.bazaarCart)) characterChoicesState.bazaarCart = [];
+    if (!characterChoicesState.bazaarPayment) characterChoicesState.bazaarPayment = { 0: 0, 1: 0, 2: 0, 3: 0 };
+    if (typeof window.renderBazaarCartUI === "function") window.renderBazaarCartUI();
+
+    if (data.checkboxes) {
+        Object.entries(data.checkboxes).forEach(([id, checked]) => {
+            const el = document.getElementById(id);
+            if (el) el.checked = !!checked;
+        });
+    }
+
     ["chk-arcane-armor", "chk-barkskin", "chk-spatial-awareness"].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.checked = !!(data.checkboxes && data.checkboxes[id]);
@@ -28759,36 +28831,59 @@ if (data.checkboxes) {
     }
     if (typeof toggleBarkskinSurge === "function") toggleBarkskinSurge();
 
-    // 3. Restore Core Identity Inputs first (so char-upbringing, char-race, etc. are set in DOM)
+    // 3. Restore Core Identity & Aspect Roll Inputs first (unlocking rolls before setting)
     if (data.inputs) {
-        ["char-name", "char-sex", "char-race", "char-ethnos", "char-milieu", "char-setting", "char-upbringing", "char-deity", "char-rank-input-xp", "char-xp-awarded", "roll-dex", "roll-hel", "roll-str", "roll-act", "roll-int", "roll-ver", "base-hap", "xp-dex", "xp-hel", "xp-str", "xp-act", "xp-int", "xp-ver", "tracker-vitality-current", "tracker-mana-current", "tracker-luck-current", "char-native-lang", "char-pidgin-select"].forEach(id => {
+        ["dex", "hel", "str", "act", "int", "ver"].forEach(k => {
+            const el = document.getElementById(`roll-${k}`);
+            if (!el) return;
+            el.disabled = false;
+            const rawVal = data.inputs[`roll-${k}`] ?? data.inputs[`base-${k}`] ?? data.rolls?.[k];
+            if (rawVal !== undefined) el.value = rawVal;
+        });
+
+        ["char-name", "char-sex", "char-race", "char-ethnos", "char-milieu", "char-setting", "char-upbringing", "char-deity"].forEach(id => {
+            const el = document.getElementById(id);
+            if (!el || data.inputs[id] === undefined) return;
+            if (el.tagName === "SELECT") setSelectValueSmart(el, data.inputs[id]);
+            else el.value = data.inputs[id];
+        });
+
+        if (data.inputs["char-deity"] && data.inputs["char-deity"] !== "None") {
+            characterChoicesState.patronDeity = document.getElementById("char-deity")?.value || data.inputs["char-deity"];
+        } else if (characterChoicesState.patronDeity && characterChoicesState.patronDeity !== "None") {
+            setSelectValueSmart(document.getElementById("char-deity"), characterChoicesState.patronDeity);
+        }
+
+        ["char-rank-input-xp", "char-xp-awarded", "base-hap", "xp-dex", "xp-hel", "xp-str", "xp-act", "xp-int", "xp-ver", "tracker-vitality-current", "tracker-mana-current", "tracker-luck-current", "char-native-lang", "barkskin-surge-cc"].forEach(id => {
             const el = document.getElementById(id);
             if (el && data.inputs[id] !== undefined) el.value = data.inputs[id];
         });
     }
 
-// 4. Update upbringing options and conditional dropdowns now that identities are set
-    const savedUpbringingBonus = (data.inputs && data.inputs["upbringing-bonus-choice"]) || "none";
+    // 4. Update upbringing & conditional dropdowns now that sex/race/upbringing are set
+    const savedUpbringingBonus = normalizeAspectChoice(data.inputs && data.inputs["upbringing-bonus-choice"]) || "none";
     if (typeof updateUpbringingOptions === "function") updateUpbringingOptions(savedUpbringingBonus);
-    const savedRaceBonus = data.inputs && data.inputs["race-bonus-choice"];
-    const savedRacePenalty = data.inputs && data.inputs["race-penalty-choice"];
-    const savedSexBonus = data.inputs && data.inputs["sex-bonus-choice"];
+    const savedRaceBonus = normalizeAspectChoice(data.inputs && data.inputs["race-bonus-choice"]);
+    const savedRacePenalty = normalizeAspectChoice(data.inputs && data.inputs["race-penalty-choice"]);
+    const savedSexBonus = normalizeAspectChoice(data.inputs && data.inputs["sex-bonus-choice"]);
     if (typeof setupConditionalDropdowns === "function") setupConditionalDropdowns(savedRaceBonus, savedRacePenalty, savedSexBonus);
 
     // 5. Restore bonus/penalty selection inputs now that their options exist in the DOM
     if (data.inputs) {
-        ["sex-bonus-choice", "upbringing-bonus-choice", "race-bonus-choice", "race-penalty-choice"].forEach(id => {
-            const el = document.getElementById(id);
-            if (el && data.inputs[id] !== undefined) el.value = data.inputs[id];
-        });
+        setSelectValueSmart(document.getElementById("sex-bonus-choice"), savedSexBonus);
+        setSelectValueSmart(document.getElementById("upbringing-bonus-choice"), savedUpbringingBonus);
+        setSelectValueSmart(document.getElementById("race-bonus-choice"), savedRaceBonus);
+        setSelectValueSmart(document.getElementById("race-penalty-choice"), savedRacePenalty);
     }
 
     // 5.5. Render Rank 3+ XP inputs first so Step 6 can populate mastery skill XP fields
     if (typeof renderRank3Cards === "function") renderRank3Cards();
 
-    // 6. Restore remaining dependent inputs (Skill XPs, etc.) BEFORE syncing ET/Mastery limits
+    // 6. Restore remaining dependent inputs (Skill XPs, etc.)
+    const deferredDropdownIds = new Set(["char-sex", "char-race", "char-ethnos", "char-milieu", "char-setting", "char-upbringing", "char-deity", "char-pidgin-select", "sex-bonus-choice", "upbringing-bonus-choice", "race-bonus-choice", "race-penalty-choice"]);
     if (data.inputs) {
         Object.entries(data.inputs).forEach(([id, val]) => {
+            if (deferredDropdownIds.has(id)) return;
             const el = document.getElementById(id);
             if (el) el.value = val;
         });
@@ -28823,12 +28918,24 @@ if (data.checkboxes) {
 
     // 7. Restore Inventories & Laria
     if (data.inventories) {
-        document.querySelectorAll(".inventory-textarea").forEach((el, idx) => {
-            if (data.inventories[idx] !== undefined) el.value = data.inventories[idx];
-        });
+        const invEls = Array.from(document.querySelectorAll("#tab-inventory .inventory-textarea"));
+        if (Array.isArray(data.inventories)) {
+            const aligned = data.inventories.length > invEls.length
+                ? data.inventories.slice(-invEls.length)
+                : data.inventories;
+            invEls.forEach((el, idx) => {
+                if (aligned[idx] !== undefined) el.value = aligned[idx];
+            });
+        } else if (typeof data.inventories === "object") {
+            const keys = ["onPerson", "backpack", "cart", "holdings", "journal"];
+            invEls.forEach((el, idx) => {
+                if (data.inventories[keys[idx]] !== undefined) el.value = data.inventories[keys[idx]];
+            });
+        }
     }
     if (data.laria) {
-        document.querySelectorAll(".laria-input").forEach((el, idx) => {
+        const lariaEls = Array.from(document.querySelectorAll("#tab-inventory .laria-input"));
+        lariaEls.forEach((el, idx) => {
             if (data.laria[idx] !== undefined) el.value = data.laria[idx];
         });
     }
@@ -28847,58 +28954,74 @@ if (data.checkboxes) {
     }
 
 // At the end of importCharacterData(), right before alert("Character loaded successfully!"):
+    const resolvePidginValue = (rawPidgin) => {
+        if (!rawPidgin || rawPidgin === "None") return "None";
+        const eth = document.getElementById("char-ethnos")?.value;
+        const pidgins = (eth && ethnosLanguages[eth]?.pidgins) || [];
+        const norm = String(rawPidgin).trim().toLowerCase().replace(/^pidgin[-\s]*/i, "");
+        const match = pidgins.find(p =>
+            p.toLowerCase() === String(rawPidgin).trim().toLowerCase() ||
+            p.toLowerCase().replace(/^pidgin[-\s]*/i, "") === norm
+        );
+        return match || rawPidgin;
+    };
+
     if (data.inputs) {
-        const savedPidgin = data.inputs["char-pidgin-select"] || "None";
+        const savedPidgin = resolvePidginValue(data.inputs["char-pidgin-select"]);
         const pidginEl = document.getElementById("char-pidgin-select");
         if (pidginEl) {
             pidginEl.dataset.savedPidgin = savedPidgin;
-            pidginEl.dataset.lastLangTracking = ""; // forces calculateSheet to rebuild options for restored ethnos
+            pidginEl.dataset.lastLangTracking = "";
         }
-        if (data.inputs["upbringing-bonus-choice"]) {
-            const upEl = document.getElementById("upbringing-bonus-choice");
-            if (upEl) upEl.value = data.inputs["upbringing-bonus-choice"];
-        }
-        if (data.inputs["sex-bonus-choice"]) {
-            const sexEl = document.getElementById("sex-bonus-choice");
-            if (sexEl) sexEl.value = data.inputs["sex-bonus-choice"];
-        }
-        if (data.inputs["race-bonus-choice"]) {
-            const rBonusEl = document.getElementById("race-bonus-choice");
-            if (rBonusEl) rBonusEl.value = data.inputs["race-bonus-choice"];
-        }
-        if (data.inputs["race-penalty-choice"]) {
-            const rPenEl = document.getElementById("race-penalty-choice");
-            if (rPenEl) rPenEl.value = data.inputs["race-penalty-choice"];
-        }
+        setSelectValueSmart(document.getElementById("upbringing-bonus-choice"), savedUpbringingBonus);
+        setSelectValueSmart(document.getElementById("sex-bonus-choice"), savedSexBonus);
+        setSelectValueSmart(document.getElementById("race-bonus-choice"), savedRaceBonus);
+        setSelectValueSmart(document.getElementById("race-penalty-choice"), savedRacePenalty);
     }
 
-// Force an immediate synchronous recalculation with the restored values
+    // Re-apply aspect rolls & XP selections right before flushing so caps match
+    if (data.inputs) {
+        ["dex", "hel", "str", "act", "int", "ver"].forEach(k => {
+            const rEl = document.getElementById(`roll-${k}`);
+            const xEl = document.getElementById(`xp-${k}`);
+            const rawR = data.inputs[`roll-${k}`] ?? data.inputs[`base-${k}`] ?? data.rolls?.[k];
+            if (rEl && rawR !== undefined) {
+                rEl.disabled = false;
+                rEl.value = rawR;
+            }
+            if (xEl && data.inputs[`xp-${k}`] !== undefined) {
+                xEl.value = data.inputs[`xp-${k}`];
+            }
+        });
+    }
+
     if (typeof calculateSheet.flush === "function") {
         calculateSheet.flush();
     } else if (typeof calculateSheet === "function") {
         calculateSheet();
     }
 
-    // Final safety assignment to ensure DOM dropdown matches restored state
+    // Final safety assignment for dependent dropdowns & XP after calculateSheet rebuilds options
     if (data.inputs) {
-        if (data.inputs["race-penalty-choice"]) {
-            const rPenEl = document.getElementById("race-penalty-choice");
-            if (rPenEl && Array.from(rPenEl.options).some(o => o.value === data.inputs["race-penalty-choice"])) {
-                rPenEl.value = data.inputs["race-penalty-choice"];
-            }
-        }
-        if (data.inputs["race-bonus-choice"]) {
-            const rBonusEl = document.getElementById("race-bonus-choice");
-            if (rBonusEl && Array.from(rBonusEl.options).some(o => o.value === data.inputs["race-bonus-choice"])) {
-                rBonusEl.value = data.inputs["race-bonus-choice"];
-            }
-        }
-        if (data.inputs["char-pidgin-select"] && data.inputs["char-pidgin-select"] !== "None") {
+        ["dex", "hel", "str", "act", "int", "ver"].forEach(k => {
+            const xEl = document.getElementById(`xp-${k}`);
+            if (xEl && data.inputs[`xp-${k}`] !== undefined) xEl.value = data.inputs[`xp-${k}`];
+        });
+        setSelectValueSmart(document.getElementById("sex-bonus-choice"), savedSexBonus);
+        setSelectValueSmart(document.getElementById("upbringing-bonus-choice"), savedUpbringingBonus);
+        setSelectValueSmart(document.getElementById("race-bonus-choice"), savedRaceBonus);
+        setSelectValueSmart(document.getElementById("race-penalty-choice"), savedRacePenalty);
+
+        const resolvedPidgin = resolvePidginValue(data.inputs["char-pidgin-select"]);
+        if (resolvedPidgin && resolvedPidgin !== "None") {
             const pidginEl = document.getElementById("char-pidgin-select");
             if (pidginEl && !pidginEl.disabled) {
-                pidginEl.value = data.inputs["char-pidgin-select"];
+                setSelectValueSmart(pidginEl, resolvedPidgin);
+                pidginEl.dataset.savedPidgin = pidginEl.value;
             }
         }
+
+        if (typeof calculateSheet.flush === "function") calculateSheet.flush();
     }
 
     if (!options.silent) {
@@ -29053,9 +29176,13 @@ function importJSONFile(event) {
     const reader = new FileReader();
     reader.onload = function(e) {
         try {
-            const data = JSON.parse(e.target.result);
+            let data = JSON.parse(e.target.result);
+            if (data && !data.inputs && !data.state && data.data && (data.data.inputs || data.data.state)) {
+                data = data.data;
+            }
             importCharacterData(data);
-            event.target.value = ""; // Reset input so same file can be uploaded again if needed
+            if (typeof window.onSheetChanged === "function") window.onSheetChanged();
+            event.target.value = "";
         } catch (err) {
             console.error(err);
             alert("Failed to parse JSON file.");
