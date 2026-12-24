@@ -21,6 +21,7 @@ window.COMBAT_MAP_ASSETS = {
        { name: "Wastelands", file: "Wastelands.jpg" }
     ],
     hexArt: [
+       { name: "Badgerknight", file: "Badgerknight.png" },
        { name: "Knight", file: "Knight.png" },
        { name: "Gnole", file: "GnoleWarrior.png" },
        { name: "Goblin", file: "GoblinSpear.png" },
