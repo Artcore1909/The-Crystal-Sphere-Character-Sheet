@@ -21,7 +21,10 @@
     let canvas, ctx, stageWrapper, overlayLayer, rulerPill;
 
     let uiState = {
-        tool: "select", // "select" | "pan" | "ruler"
+        tool: "select", // "select" | "boxselect" | "pan" | "ruler" | "draw"
+        drawSize: "B",
+        drawMode: "line", // "line" | "brush"
+        hoverWorld: null,
         selectedIds: [],
         activeId: null,
         editingFreeNoteVisId: null,
@@ -538,6 +541,131 @@
         return Array.from(set);
     }
 
+   function computeHexLinePoints(startW, endW, size) {
+        if (!startW || !endW) return [];
+        if (size === "B" && scene.grid.snapToGrid) {
+            const f0 = worldToAxialFrac(startW.x, startW.y);
+            const f1 = worldToAxialFrac(endW.x, endW.y);
+            const a0 = axialRound(f0.q, f0.r);
+            const a1 = axialRound(f1.q, f1.r);
+            const dq = a1.q - a0.q;
+            const dr = a1.r - a0.r;
+            const ds = (-a1.q - a1.r) - (-a0.q - a0.r);
+            const n = Math.max(Math.abs(dq), Math.abs(dr), Math.abs(ds));
+            if (n === 0) return [axialToWorld(a0.q, a0.r)];
+
+            const pts = [];
+            const seen = new Set();
+            for (let i = 0; i <= n; i++) {
+                const t = i / n;
+                const rd = axialRound(a0.q + dq * t + 1e-6, a0.r + dr * t + 1e-6);
+                const key = `${rd.q},${rd.r}`;
+                if (!seen.has(key)) {
+                    seen.add(key);
+                    pts.push(axialToWorld(rd.q, rd.r));
+                }
+            }
+            return pts;
+        }
+
+        const stepDist = BASE_R * SQRT3 * (SIZE_MULT[size] || 1);
+        const p0 = snapWorldPoint(startW.x, startW.y, size);
+        const p1 = snapWorldPoint(endW.x, endW.y, size);
+        const dx = p1.x - p0.x;
+        const dy = p1.y - p0.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist < 1) return [p0];
+
+        if (!scene.grid.snapToGrid) {
+            const count = Math.floor(dist / stepDist);
+            const ux = dx / dist;
+            const uy = dy / dist;
+            const pts = [];
+            for (let i = 0; i <= count; i++) {
+                pts.push({ x: p0.x + ux * i * stepDist, y: p0.y + uy * i * stepDist });
+            }
+            return pts;
+        }
+
+        const sampleStep = Math.max(4, stepDist / 6);
+        const numSamples = Math.max(1, Math.ceil(dist / sampleStep));
+        const pts = [p0];
+        const minSpacing = stepDist * 0.96;
+        for (let i = 1; i <= numSamples; i++) {
+            const t = i / numSamples;
+            const cand = snapWorldPoint(p0.x + dx * t, p0.y + dy * t, size);
+            if (!pts.some(p => Math.hypot(p.x - cand.x, p.y - cand.y) < minSpacing)) {
+                pts.push(cand);
+            }
+        }
+        return pts;
+    }
+
+    function segmentIntersectsRect(x1, y1, x2, y2, minX, maxX, minY, maxY) {
+        let t0 = 0, t1 = 1;
+        const dx = x2 - x1;
+        const dy = y2 - y1;
+        const checks = [[-dx, x1 - minX], [dx, maxX - x1], [-dy, y1 - minY], [dy, maxY - y1]];
+        for (const [p, q] of checks) {
+            if (Math.abs(p) < 1e-9) {
+                if (q < 0) return false;
+            } else {
+                const r = q / p;
+                if (p < 0) {
+                    if (r > t1) return false;
+                    if (r > t0) t0 = r;
+                } else {
+                    if (r < t0) return false;
+                    if (r < t1) t1 = r;
+                }
+            }
+        }
+        return t0 <= t1;
+    }
+
+    function hexIntersectsScreenRect(obj, minSx, maxSx, minSy, maxSy) {
+        const r = BASE_R * (SIZE_MULT[obj.size] || 1);
+        const rotRad = ((obj.rotDeg || 0) * Math.PI) / 180;
+        const verts = [];
+        let hMinX = Infinity, hMaxX = -Infinity, hMinY = Infinity, hMaxY = -Infinity;
+
+        for (let i = 0; i < 6; i++) {
+            const a = (i * Math.PI) / 3 + rotRad;
+            const sp = worldToScreen(obj.x + r * Math.cos(a), obj.y + r * Math.sin(a));
+            verts.push(sp);
+            if (sp.x < hMinX) hMinX = sp.x;
+            if (sp.x > hMaxX) hMaxX = sp.x;
+            if (sp.y < hMinY) hMinY = sp.y;
+            if (sp.y > hMaxY) hMaxY = sp.y;
+        }
+
+        if (hMaxX < minSx || hMinX > maxSx || hMaxY < minSy || hMinY > maxSy) return false;
+
+        if (verts.some(p => p.x >= minSx && p.x <= maxSx && p.y >= minSy && p.y <= maxSy)) {
+            return true;
+        }
+
+        const corners = [
+            { x: minSx, y: minSy },
+            { x: maxSx, y: minSy },
+            { x: maxSx, y: maxSy },
+            { x: minSx, y: maxSy }
+        ];
+        for (const c of corners) {
+            const w = screenToWorld(c.x, c.y);
+            if (pointInHexObject(w.x, w.y, obj)) return true;
+        }
+
+        for (let i = 0; i < 6; i++) {
+            const p1 = verts[i];
+            const p2 = verts[(i + 1) % 6];
+            if (segmentIntersectsRect(p1.x, p1.y, p2.x, p2.y, minSx, maxSx, minSy, maxSy)) {
+                return true;
+            }
+        }
+        return false;
+    }
+   
     // ---------------------------------------------------------------------
     // Rendering
     // ---------------------------------------------------------------------
@@ -854,7 +982,7 @@
         });
 
         // 5. Rotation handle for active editable object (outside hex edge only)
-        if (activeObj && canEditHexObject(activeObj) && !activeObj.locked) {
+        if (uiState.tool !== "draw" && activeObj && canEditHexObject(activeObj) && !activeObj.locked) {
             const r = BASE_R * (SIZE_MULT[activeObj.size] || 1);
             const rad = (((activeObj.rotDeg || 0) - 90) * Math.PI) / 180;
             const edgeDist = (SQRT3 / 2) * r;
@@ -878,7 +1006,34 @@
             ctx.restore();
         }
 
-        // 6. Hex Ruler overlay
+        // 5.5 Draw Hex Preview (hover cursor or line drag)
+        if (uiState.tool === "draw") {
+            let previewPts = [];
+            let previewSize = uiState.drawSize || "B";
+            if (uiState.dragState?.type === "draw_line") {
+                previewSize = uiState.dragState.size;
+                previewPts = computeHexLinePoints(uiState.dragState.startWorld, uiState.dragState.endWorld, previewSize);
+            } else if (!uiState.dragState && uiState.hoverWorld) {
+                previewPts = [snapWorldPoint(uiState.hoverWorld.x, uiState.hoverWorld.y, previewSize)];
+            }
+
+            if (previewPts.length > 0) {
+                const pr = BASE_R * (SIZE_MULT[previewSize] || 1);
+                ctx.save();
+                ctx.fillStyle = "rgba(245, 158, 11, 0.22)";
+                ctx.strokeStyle = "#f59e0b";
+                ctx.lineWidth = 2 / cam.zoom;
+                ctx.setLineDash([5 / cam.zoom, 4 / cam.zoom]);
+                previewPts.forEach(pt => {
+                    drawHexPath(ctx, pt.x, pt.y, pr);
+                    ctx.fill();
+                    ctx.stroke();
+                });
+                ctx.restore();
+            }
+        }
+
+        // 6. Hex Ruler & Draw Line Pill
         if (uiState.tool === "ruler" && uiState.rulerStart && uiState.rulerEnd) {
             const p1 = uiState.rulerStart;
             const p2 = uiState.rulerEnd;
@@ -903,11 +1058,34 @@
                 rulerPill.textContent = `Distance: ${hexes} hex${hexes === 1 ? "" : "es"} (${hexes} yd${hexes === 1 ? "" : "s"})`;
                 rulerPill.style.display = "block";
             }
-        } else if (rulerPill && uiState.tool !== "ruler") {
+        } else if (uiState.dragState?.type === "draw_line" && rulerPill) {
+            const count = computeHexLinePoints(uiState.dragState.startWorld, uiState.dragState.endWorld, uiState.dragState.size).length;
+            rulerPill.textContent = `Draw Size ${uiState.dragState.size}: ${count} hex${count === 1 ? "" : "es"}`;
+            rulerPill.style.display = "block";
+        } else if (rulerPill) {
             rulerPill.style.display = "none";
         }
 
         ctx.restore();
+
+        // 7. Screen-space Box Select Marquee
+        if (uiState.dragState?.type === "boxselect" && uiState.dragState.hasDragged) {
+            const ds = uiState.dragState;
+            const rx = Math.min(ds.startSx, ds.curSx);
+            const ry = Math.min(ds.startSy, ds.curSy);
+            const rw = Math.abs(ds.curSx - ds.startSx);
+            const rh = Math.abs(ds.curSy - ds.startSy);
+
+            ctx.save();
+            ctx.scale(dpr, dpr);
+            ctx.fillStyle = "rgba(56, 189, 248, 0.14)";
+            ctx.strokeStyle = "#38bdf8";
+            ctx.lineWidth = 1.5;
+            ctx.setLineDash([5, 4]);
+            ctx.fillRect(rx, ry, rw, rh);
+            ctx.strokeRect(rx, ry, rw, rh);
+            ctx.restore();
+        }
     }
 
     // ---------------------------------------------------------------------
@@ -1195,6 +1373,18 @@
         return { x: e.clientX - rect.left, y: e.clientY - rect.top };
     }
 
+    function placeBrushPoint(pt, ds) {
+        const stepDist = BASE_R * SQRT3 * (SIZE_MULT[ds.size] || 1);
+        const minSpacing = scene.grid.snapToGrid ? stepDist * 0.96 : stepDist * 0.95;
+
+        if (ds.placedPoints.some(p => Math.hypot(p.x - pt.x, p.y - pt.y) < minSpacing)) return;
+        if (scene.objects.some(o => o.size === ds.size && Math.hypot(o.x - pt.x, o.y - pt.y) < 2)) return;
+
+        const created = addHexObject({ size: ds.size, x: pt.x, y: pt.y, skipSelect: true });
+        ds.placedPoints.push({ x: created.x, y: created.y });
+        ds.createdObjs.push(created);
+    }
+
     function onCanvasPointerDown(e) {
         const pt = getCanvasPoint(e);
         const wpt = screenToWorld(pt.x, pt.y);
@@ -1212,10 +1402,57 @@
             return;
         }
 
+        if (e.button !== 0) return;
+
         if (uiState.tool === "ruler") {
             uiState.rulerStart = wpt;
             uiState.rulerEnd = wpt;
             uiState.dragState = { type: "ruler" };
+            canvas.setPointerCapture(e.pointerId);
+            requestRender();
+            return;
+        }
+
+        if (uiState.tool === "draw") {
+            const size = uiState.drawSize || "B";
+            const startSnapped = snapWorldPoint(wpt.x, wpt.y, size);
+            if (uiState.drawMode === "brush") {
+                const ds = {
+                    type: "draw_brush",
+                    size,
+                    lastWorld: startSnapped,
+                    placedPoints: [],
+                    createdObjs: []
+                };
+                uiState.dragState = ds;
+                placeBrushPoint(startSnapped, ds);
+            } else {
+                uiState.dragState = {
+                    type: "draw_line",
+                    size,
+                    startWorld: startSnapped,
+                    endWorld: startSnapped
+                };
+            }
+            canvas.setPointerCapture(e.pointerId);
+            requestRender();
+            return;
+        }
+
+        const sortedDesc = [...scene.objects].sort((a, b) => (b.zIndex || 0) - (a.zIndex || 0));
+        const hit = sortedDesc.find(o => pointInHexObject(wpt.x, wpt.y, o));
+
+        if (uiState.tool === "boxselect" || (uiState.tool === "select" && e.shiftKey)) {
+            uiState.dragState = {
+                type: "boxselect",
+                startSx: pt.x,
+                startSy: pt.y,
+                curSx: pt.x,
+                curSy: pt.y,
+                additive: e.shiftKey,
+                hitOnDown: hit || null,
+                hasDragged: false
+            };
             canvas.setPointerCapture(e.pointerId);
             requestRender();
             return;
@@ -1228,8 +1465,8 @@
             const hx = activeObj.x + (r + 18) * Math.cos(rad);
             const hy = activeObj.y + (r + 18) * Math.sin(rad);
             if (Math.hypot(wpt.x - hx, wpt.y - hy) <= 10 / scene.camera.zoom) {
-                const members = getSelectionMembers(activeObj.id);
-                if (!activeObj.groupId || canMoveOrBreakGroup(activeObj.groupId, activeObj)) {
+                const members = getActiveMoveSet().filter(canEditHexObject);
+                if (members.length > 0 && (!activeObj.groupId || canMoveOrBreakGroup(activeObj.groupId, activeObj))) {
                     uiState.dragState = {
                         type: "rotate",
                         pivot: activeObj,
@@ -1243,21 +1480,12 @@
             }
         }
 
-        const sortedDesc = [...scene.objects].sort((a, b) => (b.zIndex || 0) - (a.zIndex || 0));
-        const hit = sortedDesc.find(o => pointInHexObject(wpt.x, wpt.y, o));
-
         if (hit) {
-            if (e.shiftKey) {
-                if (uiState.selectedIds.includes(hit.id)) {
-                    uiState.selectedIds = uiState.selectedIds.filter(id => id !== hit.id);
-                } else {
-                    uiState.selectedIds.push(hit.id);
-                }
-                uiState.activeId = hit.id;
-            } else {
+            const collapseOnClick = uiState.selectedIds.includes(hit.id) && uiState.selectedIds.length > 1;
+            if (!collapseOnClick) {
                 uiState.selectedIds = [hit.id];
-                uiState.activeId = hit.id;
             }
+            uiState.activeId = hit.id;
 
             if (canEditHexObject(hit) && !hit.locked) {
                 const moveObjs = getActiveMoveSet().filter(o =>
@@ -1272,6 +1500,7 @@
                         origAnchorX: hit.x,
                         origAnchorY: hit.y,
                         hasMoved: false,
+                        collapseOnClick,
                         origPositions: moveObjs.map(o => ({ obj: o, x: o.x, y: o.y }))
                     };
                 }
@@ -1282,11 +1511,9 @@
             return;
         }
 
-        if (!e.shiftKey) {
-            uiState.selectedIds = [];
-            uiState.activeId = null;
-            renderSidebar();
-        }
+        uiState.selectedIds = [];
+        uiState.activeId = null;
+        renderSidebar();
         uiState.dragState = {
             type: "pan",
             startSx: pt.x,
@@ -1300,8 +1527,15 @@
 
     function onCanvasPointerMove(e) {
         const ds = uiState.dragState;
-        if (!ds) return;
         const pt = getCanvasPoint(e);
+
+        if (!ds) {
+            if (uiState.tool === "draw") {
+                uiState.hoverWorld = screenToWorld(pt.x, pt.y);
+                requestRender();
+            }
+            return;
+        }
 
         if (ds.type === "pan") {
             const rad = (-scene.camera.viewRotDeg * Math.PI) / 180;
@@ -1313,10 +1547,39 @@
             return;
         }
 
+        if (ds.type === "boxselect") {
+            ds.curSx = pt.x;
+            ds.curSy = pt.y;
+            if (Math.hypot(ds.curSx - ds.startSx, ds.curSy - ds.startSy) > 5) {
+                ds.hasDragged = true;
+            }
+            requestRender();
+            return;
+        }
+
         const wpt = screenToWorld(pt.x, pt.y);
 
         if (ds.type === "ruler") {
             uiState.rulerEnd = wpt;
+            requestRender();
+            return;
+        }
+
+        if (ds.type === "draw_line") {
+            ds.endWorld = snapWorldPoint(wpt.x, wpt.y, ds.size);
+            requestRender();
+            return;
+        }
+
+        if (ds.type === "draw_brush") {
+            const cand = snapWorldPoint(wpt.x, wpt.y, ds.size);
+            if (ds.size === "B" && scene.grid.snapToGrid && ds.lastWorld) {
+                const linePts = computeHexLinePoints(ds.lastWorld, cand, "B");
+                linePts.forEach(lp => placeBrushPoint(lp, ds));
+            } else {
+                placeBrushPoint(cand, ds);
+            }
+            ds.lastWorld = cand;
             requestRender();
             return;
         }
@@ -1362,6 +1625,89 @@
         uiState.dragState = null;
         if (!ds) return;
         try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
+
+        if (ds.type === "draw_line") {
+            const pts = computeHexLinePoints(ds.startWorld, ds.endWorld, ds.size);
+            const created = [];
+            pts.forEach(p => {
+                if (scene.objects.some(o => o.size === ds.size && Math.hypot(o.x - p.x, o.y - p.y) < 2)) return;
+                created.push(addHexObject({ size: ds.size, x: p.x, y: p.y, skipSelect: true }));
+            });
+            if (created.length > 0) {
+                uiState.selectedIds = created.map(o => o.id);
+                uiState.activeId = created[0].id;
+                renderSidebar();
+                emitObjectsChanged(created);
+            }
+            requestRender();
+            return;
+        }
+
+        if (ds.type === "draw_brush") {
+            if (ds.createdObjs.length > 0) {
+                uiState.selectedIds = ds.createdObjs.map(o => o.id);
+                uiState.activeId = ds.createdObjs[0].id;
+                renderSidebar();
+                emitObjectsChanged(ds.createdObjs);
+            }
+            requestRender();
+            return;
+        }
+
+        if (ds.type === "boxselect") {
+            if (ds.hasDragged) {
+                const minSx = Math.min(ds.startSx, ds.curSx);
+                const maxSx = Math.max(ds.startSx, ds.curSx);
+                const minSy = Math.min(ds.startSy, ds.curSy);
+                const maxSy = Math.max(ds.startSy, ds.curSy);
+                const hits = scene.objects.filter(obj => hexIntersectsScreenRect(obj, minSx, maxSx, minSy, maxSy));
+                const hitIds = hits.map(o => o.id);
+
+                if (ds.additive) {
+                    uiState.selectedIds = Array.from(new Set([...uiState.selectedIds, ...hitIds]));
+                } else {
+                    uiState.selectedIds = hitIds;
+                }
+
+                const activeExisting = scene.objects.find(o => o.id === uiState.activeId);
+                if (!activeExisting || !uiState.selectedIds.includes(activeExisting.id)) {
+                    const selectedObjs = uiState.selectedIds
+                        .map(id => scene.objects.find(o => o.id === id))
+                        .filter(Boolean);
+                    const preferred = selectedObjs.find(canEditHexObject) || selectedObjs[0];
+                    uiState.activeId = preferred ? preferred.id : null;
+                }
+            } else if (ds.hitOnDown) {
+                if (ds.additive) {
+                    if (uiState.selectedIds.includes(ds.hitOnDown.id)) {
+                        uiState.selectedIds = uiState.selectedIds.filter(id => id !== ds.hitOnDown.id);
+                    } else {
+                        uiState.selectedIds.push(ds.hitOnDown.id);
+                    }
+                    uiState.activeId = uiState.selectedIds.includes(ds.hitOnDown.id)
+                        ? ds.hitOnDown.id
+                        : (uiState.selectedIds[0] || null);
+                } else {
+                    uiState.selectedIds = [ds.hitOnDown.id];
+                    uiState.activeId = ds.hitOnDown.id;
+                }
+            } else if (!ds.additive) {
+                uiState.selectedIds = [];
+                uiState.activeId = null;
+            }
+            renderSidebar();
+            requestRender();
+            return;
+        }
+
+        if (ds.type === "move" && !ds.hasMoved && ds.collapseOnClick) {
+            uiState.selectedIds = [ds.anchor.id];
+            uiState.activeId = ds.anchor.id;
+            renderSidebar();
+            requestRender();
+            return;
+        }
+
         if ((ds.type === "move" || ds.type === "rotate") && ds.hasMoved) {
             const movedObjs = ds.type === "move"
                 ? ds.origPositions.map(p => p.obj)
@@ -1804,18 +2150,19 @@
 
     function rotateActiveObjects(deltaDeg) {
         const active = scene.objects.find(o => o.id === uiState.activeId);
-        if (!active || !canEditHexObject(active)) return;
+        const members = getActiveMoveSet().filter(canEditHexObject);
+        if (members.length === 0) return;
+        const pivot = (active && canEditHexObject(active)) ? active : members[0];
 
-        const members = getSelectionMembers(active.id);
         const step = scene.grid.snapToGrid ? (deltaDeg >= 0 ? 60 : -60) : deltaDeg;
         const rad = (step * Math.PI) / 180;
         const cos = Math.cos(rad);
         const sin = Math.sin(rad);
         members.forEach(m => {
-            const ox = m.x - active.x;
-            const oy = m.y - active.y;
-            m.x = active.x + ox * cos - oy * sin;
-            m.y = active.y + ox * sin + oy * cos;
+            const ox = m.x - pivot.x;
+            const oy = m.y - pivot.y;
+            m.x = pivot.x + ox * cos - oy * sin;
+            m.y = pivot.y + ox * sin + oy * cos;
             let nextRot = ((m.rotDeg || 0) + step) % 360;
             if (nextRot < 0) nextRot += 360;
             if (scene.grid.snapToGrid) nextRot = Math.round(nextRot / 60) * 60 % 360;
@@ -1940,8 +2287,26 @@
             .some(m => m.style.display === "flex");
         if (anyModalOpen) return;
 
-        if (uiState.selectedIds.length === 0) return;
+        if (e.key === "Escape") {
+            if (uiState.dragState) {
+                uiState.dragState = null;
+                requestRender();
+                return;
+            }
+            if (uiState.tool !== "select") {
+                document.getElementById("cm-tool-select")?.click();
+                return;
+            }
+            if (uiState.selectedIds.length > 0) {
+                uiState.selectedIds = [];
+                uiState.activeId = null;
+                renderSidebar();
+                requestRender();
+            }
+            return;
+        }
 
+        if (uiState.selectedIds.length === 0) return;
         if (e.key === "Delete" || e.key === "Backspace") {
             e.preventDefault();
             deleteSelectedObjects();
@@ -2460,6 +2825,7 @@
                 <div class="cm-topbar">
                     <div class="cm-toolbar-group">
                         <button type="button" id="cm-tool-select" class="cm-btn active">Select / Move</button>
+                        <button type="button" id="cm-tool-boxselect" class="cm-btn" title="Drag a box to select multiple hexes (or hold Shift+Drag in Select mode)">Box Select</button>
                         <button type="button" id="cm-tool-pan" class="cm-btn">Pan</button>
                         <button type="button" id="cm-tool-ruler" class="cm-btn">Hex Ruler</button>
                         <span style="opacity:0.35;">|</span>
@@ -2491,11 +2857,12 @@
                 <div class="cm-topbar">
                     <div class="cm-toolbar-group">
                         <span style="font-size:0.75rem;font-weight:bold;">Add Hex:</span>
-                        <button type="button" class="cm-btn cm-add-size" data-size="A">+ Size A (½")</button>
-                        <button type="button" class="cm-btn cm-add-size" data-size="B">+ Size B (1")</button>
-                        <button type="button" class="cm-btn cm-add-size" data-size="C">+ Size C (2")</button>
-                        <button type="button" class="cm-btn cm-add-size" data-size="D">+ Size D (3")</button>
-                        <button type="button" id="cm-add-freenote" class="cm-btn">+ Free Text / Initiative</button>
+                        <button type="button" class="cm-btn cm-add-size" data-size="A" title="Click or drag on map to place Size A (½&quot;) hexes">A (½")</button>
+                        <button type="button" class="cm-btn cm-add-size" data-size="B" title="Click or drag on map to place Size B (1&quot;) hexes">B (1")</button>
+                        <button type="button" class="cm-btn cm-add-size" data-size="C" title="Click or drag on map to place Size C (2&quot;) hexes">C (2")</button>
+                        <button type="button" class="cm-btn cm-add-size" data-size="D" title="Click or drag on map to place Size D (3&quot;) hexes">D (3")</button>
+                        <button type="button" id="cm-draw-mode-toggle" class="cm-btn" title="Switch between drawing straight lines or freehand brush strokes">Draw: Line</button>
+                        <button type="button" id="cm-add-freenote" class="cm-btn">+ Text</button>
                     </div>
                     <div class="cm-toolbar-group">
                         <button type="button" id="cm-manage-art-btn" class="cm-btn">Manage Art &amp; Scenes</button>
@@ -2515,10 +2882,10 @@
                 </div>
 
                 <div class="cm-shortcut-hint">
-                    <strong>Keys (when hex selected):</strong>
+                    <strong>Keys &amp; Tips:</strong>
                     Numpad <code>7 8 9 / 1 2 3</code> or <code>Q W E / A S D</code> = 6 hex directions •
-                    <code>↑ ↓ ← →</code> (hold <code>Shift</code> + <code>←/→</code> for SE/SW) •
-                    <code>Z</code>/<code>C</code> = Rotate • <code>Del</code> = Remove
+                    <code>↑ ↓ ← →</code> (<code>Shift</code>+<code>←/→</code> = SE/SW) •
+                    <code>Z</code>/<code>C</code> = Rotate • <code>Del</code> = Remove • <code>Shift</code>+Drag = Box Select • <code>Esc</code> = Select Mode
                 </div>
             </div>
         `;
@@ -2532,6 +2899,12 @@
         canvas.addEventListener("pointerdown", onCanvasPointerDown);
         canvas.addEventListener("pointermove", onCanvasPointerMove);
         canvas.addEventListener("pointerup", onCanvasPointerUp);
+        canvas.addEventListener("pointerleave", () => {
+            if (uiState.hoverWorld) {
+                uiState.hoverWorld = null;
+                requestRender();
+            }
+        });
         canvas.addEventListener("wheel", onCanvasWheel, { passive: false });
 
         if (!window._cmKeyBound) {
@@ -2567,17 +2940,30 @@
     function bindTopbarEvents() {
         const setTool = (tool) => {
             uiState.tool = tool;
-            ["select", "pan", "ruler"].forEach(t => {
+            uiState.dragState = null;
+            ["select", "boxselect", "pan", "ruler"].forEach(t => {
                 document.getElementById(`cm-tool-${t}`)?.classList.toggle("active", t === tool);
+            });
+            document.querySelectorAll(".cm-add-size").forEach(btn => {
+                btn.classList.toggle("active", tool === "draw" && btn.dataset.size === uiState.drawSize);
             });
             if (tool !== "ruler") {
                 uiState.rulerStart = null;
                 uiState.rulerEnd = null;
             }
+            if (tool !== "draw") {
+                uiState.hoverWorld = null;
+            }
+            if (canvas) {
+                canvas.style.cursor = (tool === "draw" || tool === "ruler" || tool === "boxselect")
+                    ? "crosshair"
+                    : (tool === "pan" ? "grab" : "default");
+            }
             requestRender();
         };
 
         document.getElementById("cm-tool-select").onclick = () => setTool("select");
+        document.getElementById("cm-tool-boxselect").onclick = () => setTool("boxselect");
         document.getElementById("cm-tool-pan").onclick = () => setTool("pan");
         document.getElementById("cm-tool-ruler").onclick = () => setTool("ruler");
 
@@ -2629,8 +3015,27 @@
         if (popBtn) popBtn.onclick = openPopoutMapWindow;
 
         document.querySelectorAll(".cm-add-size").forEach(btn => {
-            btn.onclick = () => addHexObject({ size: btn.dataset.size });
+            btn.onclick = () => {
+                const chosenSize = btn.dataset.size;
+                if (uiState.tool === "draw" && uiState.drawSize === chosenSize) {
+                    setTool("select");
+                } else {
+                    uiState.drawSize = chosenSize;
+                    setTool("draw");
+                }
+            };
         });
+
+        const drawModeBtn = document.getElementById("cm-draw-mode-toggle");
+        if (drawModeBtn) {
+            drawModeBtn.onclick = () => {
+                uiState.drawMode = uiState.drawMode === "line" ? "brush" : "line";
+                drawModeBtn.textContent = uiState.drawMode === "line" ? "Draw: Line" : "Draw: Brush";
+                if (uiState.tool !== "draw") {
+                    setTool("draw");
+                }
+            };
+        }
         document.getElementById("cm-add-freenote").onclick = addFreeTextNote;
         document.getElementById("cm-manage-art-btn").onclick = () => openAssetsManagerModal("hex_art");
         document.getElementById("cm-link-btn").onclick = linkSelectedHexes;
@@ -2731,20 +3136,27 @@
         );
 
         if (activeObj) {
+            const allSelected = getActiveMoveSet();
+            const editableSelected = allSelected.filter(canEditHexObject);
             const canEditObj = canEditHexObject(activeObj);
+            const canEditAny = editableSelected.length > 0;
             const canEditGrpMeta = !activeObj.groupId || canEditGroupMetadata(activeObj.groupId);
             const groupData = activeObj.groupId ? (scene.groups[activeObj.groupId] || { name: "", notes: "" }) : null;
             const dis = canEditObj ? "" : "disabled";
+            const bulkDis = canEditAny ? "" : "disabled";
             const useGrpTransform = Boolean(groupData && groupData.artSrc);
             const tObj = useGrpTransform ? groupData : activeObj;
             const ownerNote = activeObj.ownerName
                 ? `<div class="hint" style="font-size:0.7rem;">Owner: <strong>${escapeHtml(activeObj.ownerName)}</strong>${canEditObj ? "" : " (Read-Only)"}</div>`
                 : "";
+            const selLabel = allSelected.length > 1
+                ? `Selected: ${allSelected.length} hexes`
+                : `Selected: Size ${activeObj.size}`;
 
             selectedPanelHtml = wrapPanel(
                 "selected",
-                `<span>Selected: Size ${activeObj.size}</span>
-                 ${canEditObj ? `<button type="button" class="cm-btn cm-mini-btn cm-btn-danger" id="cm-del-obj">Delete</button>` : ""}`,
+                `<span>${selLabel}</span>
+                 ${canEditAny ? `<button type="button" class="cm-btn cm-mini-btn cm-btn-danger" id="cm-del-obj">Delete</button>` : ""}`,
                 `
                     ${ownerNote}
                     <div class="cm-field-row">
@@ -3001,35 +3413,42 @@
     function bindSidebarEvents(activeObj) {
         const { isLoreMaster } = getPartyContext();
 
-        if (activeObj && canEditHexObject(activeObj)) {
-            const members = getSelectionMembers(activeObj.id).filter(canEditHexObject);
+        const members = getActiveMoveSet().filter(canEditHexObject);
+        if (activeObj && members.length > 0) {
+            const canEditPrimary = canEditHexObject(activeObj);
             const delBtn = document.getElementById("cm-del-obj");
             if (delBtn) delBtn.onclick = deleteSelectedObjects;
 
-            document.getElementById("cm-obj-name").oninput = (e) => {
-                activeObj.name = e.target.value;
-                requestRender();
-                scheduleObjectsChanged([activeObj]);
-            };
-            document.getElementById("cm-obj-notes").oninput = (e) => {
-                activeObj.notes = e.target.value;
-                syncPerHexNotesOverlay();
-                scheduleObjectsChanged([activeObj]);
-            };
-            document.getElementById("cm-toggle-hex-text").onclick = () => {
-                activeObj.showText = !activeObj.showText;
-                renderSidebar();
-                requestRender();
-                emitObjectsChanged([activeObj]);
-            };
+            if (canEditPrimary) {
+                document.getElementById("cm-obj-name").oninput = (e) => {
+                    activeObj.name = e.target.value;
+                    requestRender();
+                    scheduleObjectsChanged([activeObj]);
+                };
+                document.getElementById("cm-obj-notes").oninput = (e) => {
+                    activeObj.notes = e.target.value;
+                    syncPerHexNotesOverlay();
+                    scheduleObjectsChanged([activeObj]);
+                };
+                document.getElementById("cm-toggle-hex-text").onclick = () => {
+                    activeObj.showText = !activeObj.showText;
+                    renderSidebar();
+                    requestRender();
+                    emitObjectsChanged([activeObj]);
+                };
+            }
+
             document.getElementById("cm-obj-size").onchange = (e) => {
-                activeObj.size = e.target.value;
-                const snapped = snapWorldPoint(activeObj.x, activeObj.y, activeObj.size);
-                activeObj.x = snapped.x;
-                activeObj.y = snapped.y;
+                const nextSize = e.target.value;
+                members.forEach(m => {
+                    m.size = nextSize;
+                    const snapped = snapWorldPoint(m.x, m.y, m.size);
+                    m.x = snapped.x;
+                    m.y = snapped.y;
+                });
                 renderSidebar();
                 requestRender();
-                emitObjectsChanged([activeObj]);
+                emitObjectsChanged(members);
             };
             document.getElementById("cm-obj-color").oninput = (e) => {
                 members.forEach(m => { m.color = e.target.value; });
