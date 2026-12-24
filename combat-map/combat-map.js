@@ -3296,7 +3296,7 @@
                             </div>
                         </div>
                         <div class="cm-field-row">
-                            <label>Transparency (${Math.round((activeObj.opacity ?? 1) * 100)}%)</label>
+                            <label>Opacity (${Math.round((activeObj.opacity ?? 1) * 100)}%)</label>
                             <input type="range" id="cm-obj-opacity" min="0.05" max="1" step="0.01" value="${activeObj.opacity ?? 1}" ${dis}>
                         </div>
                     </div>
@@ -3583,7 +3583,7 @@
                 const op = parseFloat(e.target.value);
                 members.forEach(m => { m.opacity = op; });
                 const lbl = e.target.previousElementSibling;
-                if (lbl) lbl.textContent = `Transparency (${Math.round(op * 100)}%)`;
+                if (lbl) lbl.textContent = `Opacity (${Math.round(op * 100)}%)`;
                 requestRender();
                 scheduleObjectsChanged(members);
             };
