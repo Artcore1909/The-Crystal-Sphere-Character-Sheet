@@ -37,5 +37,6 @@ creatureArt: {
         // Examples for future creatures:
         // "Bear, Sun": { file: "SunBear.png", scale: 1.1, x: 0, y: 0, rotDeg: 0 },
         // "Horse": { parts: ["Horse_Front.png", "Horse_Rear.png"] }
+       "Spider, Giant": { file: "GiantSpider.png". scale: .4 }
     }
 };
