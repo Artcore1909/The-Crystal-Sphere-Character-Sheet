@@ -13,6 +13,10 @@
     const STORAGE_ACTIVE_KEY = "cscs_combat_map_active_v1";
     const SIZE_MULT = { A: 0.5, B: 1, C: 2, D: 3 };
 
+    const isPopoutWindow = new URLSearchParams(window.location.search).get("combatMapPopout") === "1";
+    const localChannel = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel("cscs_combat_map_v1") : null;
+    const tabInstanceId = `win_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+
     const imageCache = new Map();
     let canvas, ctx, stageWrapper, overlayLayer, rulerPill;
 
@@ -26,6 +30,7 @@
         rulerEnd: null,
         viewW: 800,
         viewH: 640,
+        maximized: isPopoutWindow,
         collapsedPanels: { selected: true, spawn: true, background: true, scenes: true }
     };
 
@@ -52,7 +57,7 @@
                 compressionRatio: 1
             },
             objects: [],
-            groups: {}, // groupId -> { name, notes, artSrc, artScale, artX, artY, artRotDeg, anchorId }
+            groups: {},
             freeNotes: []
         };
     }
@@ -60,11 +65,37 @@
     let scene = createDefaultScene();
 
     // ---------------------------------------------------------------------
-    // Party & Ownership Context + Per-User Art Preferences
+    // Sheet & Party Bridges (also reads live from window.opener in Pop-Out)
     // ---------------------------------------------------------------------
+    function getSheetBridge() {
+        try {
+            if (isPopoutWindow && window.opener && !window.opener.closed && window.opener.CSCSBridge) {
+                return window.opener.CSCSBridge;
+            }
+        } catch (_) {}
+        return window.CSCSBridge || null;
+    }
+
+    function getSheetDocument() {
+        try {
+            if (isPopoutWindow && window.opener && !window.opener.closed && window.opener.document) {
+                return window.opener.document;
+            }
+        } catch (_) {}
+        return document;
+    }
+
     function getPartyContext() {
-        if (window.CSCSPartyBridge && typeof window.CSCSPartyBridge.getContext === "function") {
-            const ctxData = window.CSCSPartyBridge.getContext();
+        const bridge = (() => {
+            if (window.CSCSPartyBridge) return window.CSCSPartyBridge;
+            try {
+                if (isPopoutWindow && window.opener && !window.opener.closed) return window.opener.CSCSPartyBridge;
+            } catch (_) {}
+            return null;
+        })();
+
+        if (bridge && typeof bridge.getContext === "function") {
+            const ctxData = bridge.getContext();
             return {
                 currentUid: ctxData.currentUid || "local_user",
                 currentName: ctxData.currentName || "Player",
@@ -88,8 +119,7 @@
         const { isLoreMaster } = getPartyContext();
         if (isLoreMaster) return true;
         if (clickedObj && canEditHexObject(clickedObj)) return true;
-        const members = scene.objects.filter(o => o.groupId === groupId);
-        return members.some(canEditHexObject);
+        return scene.objects.filter(o => o.groupId === groupId).some(canEditHexObject);
     }
 
     function canEditGroupMetadata(groupId) {
@@ -154,7 +184,6 @@
         if (!obj || !obj.spawnMeta) return;
         const meta = obj.spawnMeta;
         const prefs = getUserArtPrefs();
-
         const targetMap = meta.role === "character"
             ? prefs.character
             : (meta.role === "mount" ? prefs.mount : (meta.role === "pet" ? prefs.pets : null));
@@ -204,11 +233,9 @@
         const assets = window.COMBAT_MAP_ASSETS || {};
         const creatureMap = assets.creatureArt || {};
         const hexArtList = assets.hexArt || [];
-
         const cleanNames = candidateNames.filter(Boolean);
         const normNames = cleanNames.map(normalizeCreatureArtKey).filter(Boolean);
 
-        // 1. Explicit creatureArt overrides (exact key or normalized key)
         for (const name of cleanNames) {
             const normTarget = normalizeCreatureArtKey(name);
             const rawCfg = creatureMap[name] || Object.entries(creatureMap).find(
@@ -247,7 +274,6 @@
             }
         }
 
-        // 2. Auto-match against hexArt folder entries by normalized name
         for (const norm of normNames) {
             const match = hexArtList.find(a =>
                 normalizeCreatureArtKey(a.name) === norm ||
@@ -288,9 +314,8 @@
             for (let y = 0; y < topRows; y++) {
                 for (let x = 0; x < s; x++) {
                     const a = data[(y * s + x) * 4 + 3];
-                    if (a < 25) {
-                        transparentCount++;
-                    } else {
+                    if (a < 25) transparentCount++;
+                    else {
                         if (x < minX) minX = x;
                         if (x > maxX) maxX = x;
                     }
@@ -825,14 +850,11 @@
                 ctx.lineWidth = Math.max(1.5, 1.8 / cam.zoom);
             }
             ctx.stroke();
-
-            ctx.fillStyle = isSelected ? "#f59e0b" : (obj.borderColor || "#fff");
-            ctx.beginPath();
             ctx.restore();
         });
 
         // 5. Rotation handle for active editable object (outside hex edge only)
-        if (activeObj && canEditHexObject(activeObj) && !activeObj.locked && !(scene.grid.lockMap && activeObj.isTerrain)) {
+        if (activeObj && canEditHexObject(activeObj) && !activeObj.locked) {
             const r = BASE_R * (SIZE_MULT[activeObj.size] || 1);
             const rad = (((activeObj.rotDeg || 0) - 90) * Math.PI) / 180;
             const edgeDist = (SQRT3 / 2) * r;
@@ -927,18 +949,17 @@
                     syncPerHexNotesOverlay();
                     requestRender();
                     renderSidebar();
-                    notifyChanged();
+                    emitObjectsChanged([obj]);
                 };
                 nameIn.oninput = () => {
                     if (!canEditHexObject(obj)) return;
                     obj.name = nameIn.value;
-                    requestRender();
-                    scheduleNotifyChanged();
+                    scheduleObjectsChanged([obj]);
                 };
                 notesIn.oninput = () => {
                     if (!canEditHexObject(obj)) return;
                     obj.notes = notesIn.value;
-                    scheduleNotifyChanged();
+                    scheduleObjectsChanged([obj]);
                 };
                 hdr.onpointerdown = (e) => {
                     if (e.target.tagName === "BUTTON") return;
@@ -955,7 +976,7 @@
                     const onUp = () => {
                         window.removeEventListener("pointermove", onMove);
                         window.removeEventListener("pointerup", onUp);
-                        if (canEditHexObject(obj)) notifyChanged();
+                        if (canEditHexObject(obj)) emitObjectsChanged([obj]);
                     };
                     window.addEventListener("pointermove", onMove);
                     window.addEventListener("pointerup", onUp);
@@ -1016,6 +1037,7 @@
 
             const box = document.createElement("div");
             box.className = `cm-free-note ${note.minimized ? "minimized" : ""}`;
+            box.dataset.noteId = note.id;
             box.style.left = `${note.x ?? 20}px`;
             box.style.top = `${note.y ?? 50}px`;
             box.style.width = `${note.width ?? 230}px`;
@@ -1064,20 +1086,20 @@
 
             const hdr = box.querySelector(".cm-free-note-header");
             const titleIn = box.querySelector(".cm-free-note-title");
-            titleIn.oninput = () => { note.title = titleIn.value; scheduleNotifyChanged(); };
+            titleIn.oninput = () => { note.title = titleIn.value; scheduleNoteChanged(note); };
 
             box.querySelector(".cm-fn-min").onclick = (e) => {
                 e.stopPropagation();
                 note.minimized = !note.minimized;
                 renderFreeNotesOverlay();
-                notifyChanged();
+                emitNoteChanged(note);
             };
             box.querySelector(".cm-fn-del").onclick = (e) => {
                 e.stopPropagation();
                 if (!confirm(`Delete note "${note.title || "Note"}"?`)) return;
                 scene.freeNotes = scene.freeNotes.filter(n => n.id !== note.id);
                 renderFreeNotesOverlay();
-                notifyChanged();
+                emitDeleteNote(note.id);
             };
 
             hdr.onpointerdown = (e) => {
@@ -1096,7 +1118,7 @@
                 const onUp = () => {
                     window.removeEventListener("pointermove", onMove);
                     window.removeEventListener("pointerup", onUp);
-                    notifyChanged();
+                    emitNoteChanged(note);
                 };
                 window.addEventListener("pointermove", onMove);
                 window.addEventListener("pointerup", onUp);
@@ -1104,17 +1126,17 @@
 
             if (!note.minimized) {
                 const ta = box.querySelector(".cm-free-note-textarea");
-                ta.oninput = () => { note.text = ta.value; scheduleNotifyChanged(); };
+                ta.oninput = () => { note.text = ta.value; scheduleNoteChanged(note); };
 
                 box.querySelector(".cm-fn-rotl").onclick = () => {
                     note.rotDeg = ((note.rotDeg || 0) - 15) % 360;
                     renderFreeNotesOverlay();
-                    notifyChanged();
+                    emitNoteChanged(note);
                 };
                 box.querySelector(".cm-fn-rotr").onclick = () => {
                     note.rotDeg = ((note.rotDeg || 0) + 15) % 360;
                     renderFreeNotesOverlay();
-                    notifyChanged();
+                    emitNoteChanged(note);
                 };
 
                 const visSel = box.querySelector(".cm-fn-vis-mode");
@@ -1124,7 +1146,7 @@
                     if (!note.ownerUid) note.ownerUid = currentUid;
                     uiState.editingFreeNoteVisId = visSel.value === "custom" ? note.id : null;
                     renderFreeNotesOverlay();
-                    notifyChanged();
+                    emitNoteChanged(note);
                 };
 
                 box.querySelectorAll(".cm-fn-member-cb").forEach(cb => {
@@ -1134,7 +1156,7 @@
                         if (cb.checked) set.add(cb.value);
                         else set.delete(cb.value);
                         note.visibility.allowedUids = Array.from(set);
-                        notifyChanged();
+                        emitNoteChanged(note);
                     };
                 });
 
@@ -1154,7 +1176,7 @@
                     const onUp = () => {
                         window.removeEventListener("pointermove", onMove);
                         window.removeEventListener("pointerup", onUp);
-                        notifyChanged();
+                        emitNoteChanged(note);
                     };
                     window.addEventListener("pointermove", onMove);
                     window.addEventListener("pointerup", onUp);
@@ -1199,9 +1221,8 @@
             return;
         }
 
-        // Check active object rotation handle
         const activeObj = scene.objects.find(o => o.id === uiState.activeId);
-        if (activeObj && canEditHexObject(activeObj) && !activeObj.locked && !(scene.grid.lockMap && activeObj.isTerrain)) {
+        if (activeObj && canEditHexObject(activeObj) && !activeObj.locked) {
             const r = BASE_R * (SIZE_MULT[activeObj.size] || 1);
             const rad = (((activeObj.rotDeg || 0) - 90) * Math.PI) / 180;
             const hx = activeObj.x + (r + 18) * Math.cos(rad);
@@ -1222,7 +1243,6 @@
             }
         }
 
-        // Hit-test hex objects from top zIndex down
         const sortedDesc = [...scene.objects].sort((a, b) => (b.zIndex || 0) - (a.zIndex || 0));
         const hit = sortedDesc.find(o => pointInHexObject(wpt.x, wpt.y, o));
 
@@ -1239,13 +1259,9 @@
                 uiState.activeId = hit.id;
             }
 
-            // Players can move their own hex AND any linked hexes attached to it temporarily
-            const canMoveHit = canEditHexObject(hit) && !hit.locked && !(scene.grid.lockMap && hit.isTerrain);
-            if (canMoveHit) {
+            if (canEditHexObject(hit) && !hit.locked) {
                 const moveObjs = getActiveMoveSet().filter(o =>
-                    (canEditHexObject(o) || (hit.groupId && o.groupId === hit.groupId)) &&
-                    !o.locked &&
-                    !(scene.grid.lockMap && o.isTerrain)
+                    (canEditHexObject(o) || (hit.groupId && o.groupId === hit.groupId)) && !o.locked
                 );
                 if (moveObjs.length > 0) {
                     uiState.dragState = {
@@ -1347,8 +1363,11 @@
         if (!ds) return;
         try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
         if ((ds.type === "move" || ds.type === "rotate") && ds.hasMoved) {
+            const movedObjs = ds.type === "move"
+                ? ds.origPositions.map(p => p.obj)
+                : ds.origStates.map(s => s.obj);
             renderSidebar();
-            notifyChanged();
+            emitObjectsChanged(movedObjs);
         }
     }
 
@@ -1398,7 +1417,6 @@
             textOffsetX: 24,
             textOffsetY: -24,
             locked: !!opts.locked,
-            isTerrain: !!opts.isTerrain,
             ownerUid: opts.ownerUid || currentUid,
             ownerName: opts.ownerName || currentName,
             spawnMeta: opts.spawnMeta || null
@@ -1407,10 +1425,10 @@
         if (!opts.skipSelect) {
             uiState.selectedIds = [obj.id];
             uiState.activeId = obj.id;
+            renderSidebar();
+            requestRender();
+            emitObjectsChanged([obj]);
         }
-        renderSidebar();
-        requestRender();
-        notifyChanged();
         return obj;
     }
 
@@ -1443,10 +1461,6 @@
         const savedParts = Array.isArray(savedPref?.parts) ? savedPref.parts : [];
         const savedGroupArt = savedPref?.groupArt || (savedPref?.groupArtSrc ? { src: savedPref.groupArtSrc, scale: 1, x: 0, y: 0, rotDeg: 0 } : null);
 
-        const offsetX = opts.offsetX || 0;
-        const offsetY = opts.offsetY || 0;
-        const createdObjs = [];
-
         const hasPersonalArt = Boolean(
             savedGroupArt?.src || savedParts.some(p => (typeof p === "string" ? p : p?.src))
         );
@@ -1459,6 +1473,10 @@
         const singleHexFallback = (count === 1 && !effectiveParts[0] && effectiveGroupArt)
             ? effectiveGroupArt
             : null;
+
+        const offsetX = opts.offsetX || 0;
+        const offsetY = opts.offsetY || 0;
+        const createdObjs = [];
 
         for (let i = 0; i < count; i++) {
             const pEntry = effectiveParts[i] || (i === 0 ? singleHexFallback : null);
@@ -1493,33 +1511,37 @@
                 artRotDeg: effectiveGroupArt?.rotDeg || 0,
                 anchorId: createdObjs[0]?.id || null
             };
+            emitGroupChanged(groupId);
         }
 
         uiState.selectedIds = createdObjs.map(o => o.id);
         uiState.activeId = createdObjs[0]?.id || null;
         renderSidebar();
         requestRender();
-        notifyChanged();
+        emitObjectsChanged(createdObjs);
     }
 
     function spawnActiveCharacter() {
-        const name = document.getElementById("char-name")?.value.trim() || "Character";
-        const race = document.getElementById("char-race")?.value || "Human";
+        const sDoc = getSheetDocument();
+        const sBridge = getSheetBridge();
+        const name = sDoc.getElementById("char-name")?.value.trim() || "Character";
+        const race = sDoc.getElementById("char-race")?.value || "Human";
         const rSize = (typeof racialData !== "undefined" && racialData[race]?.size) ? racialData[race].size : "B";
-        const vitMax = document.getElementById("stat-vitality")?.innerText || "—";
-        const vitLost = document.getElementById("tracker-vitality-current")?.value || "0";
-        const pace = document.getElementById("pnp-oct-pace")?.innerText || "8";
-        const avoid = document.getElementById("stat-avoidance-calc")?.innerText || "—";
-        const dr = document.getElementById("stat-armor-calc")?.innerText || "0";
+        const vitMax = sDoc.getElementById("stat-vitality")?.innerText || "—";
+        const vitLost = sDoc.getElementById("tracker-vitality-current")?.value || "0";
+        const pace = sDoc.getElementById("pnp-oct-pace")?.innerText || "8";
+        const avoid = sDoc.getElementById("stat-avoidance-calc")?.innerText || "—";
+        const dr = sDoc.getElementById("stat-armor-calc")?.innerText || "0";
         const notes = `VIT: ${vitMax} (Lost: ${vitLost}) | Pace: ${pace} | Avoid: ${avoid} | DR: ${dr}`;
+        const charKey = sBridge ? name.toLowerCase() : name.toLowerCase();
         spawnCreatureGroup(name, rSize, notes, "transparent", {
             role: "character",
-            prefKey: name.toLowerCase()
+            prefKey: charKey
         });
     }
 
     function spawnMountFromSheet() {
-        const m = window.CSCSBridge?.getState?.()?.mount;
+        const m = getSheetBridge()?.getState?.()?.mount;
         if (!m || !m.isConfigured) {
             alert("No mount is configured on the Combat tab.");
             return;
@@ -1534,7 +1556,7 @@
     }
 
     function spawnPetFromSheet(idx, offsetX = 0) {
-        const pets = window.CSCSBridge?.getState?.()?.pets || [];
+        const pets = getSheetBridge()?.getState?.()?.pets || [];
         const p = pets[idx];
         if (!p) return;
         const pName = p.name || `Pet ${idx + 1}`;
@@ -1547,7 +1569,7 @@
     }
 
     function spawnAllPetsFromSheet() {
-        const pets = window.CSCSBridge?.getState?.()?.pets || [];
+        const pets = getSheetBridge()?.getState?.()?.pets || [];
         if (pets.length === 0) {
             alert("No pets or thralls configured on the Combat tab.");
             return;
@@ -1563,7 +1585,7 @@
 
     function spawnCompendiumCreature(creatureName) {
         if (!creatureName || creatureName === "None") return;
-        const comp = window.CSCSBridge?.compendium || {};
+        const comp = getSheetBridge()?.compendium || {};
         let found = null;
         Object.values(comp).forEach(arr => {
             if (!found && Array.isArray(arr)) found = arr.find(c => c.name === creatureName);
@@ -1574,18 +1596,27 @@
             artCandidates: [found.name]
         });
     }
+
     function getInspectorEffectiveSlots() {
-        const cards = window.CSCSBridge?.getState?.()?.compendiumInspectorCards || [];
+        const sState = getSheetBridge()?.getState?.();
+        const cards = sState?.compendiumInspectorCards || [];
+        const fn = (() => {
+            try {
+                if (isPopoutWindow && window.opener && !window.opener.closed && window.opener.getInspectorEffectiveCreature) {
+                    return window.opener.getInspectorEffectiveCreature;
+                }
+            } catch (_) {}
+            return window.getInspectorEffectiveCreature;
+        })();
+
         const slots = [];
         cards.forEach((card, cardIdx) => {
-            const creature = typeof window.getInspectorEffectiveCreature === "function"
-                ? window.getInspectorEffectiveCreature(cardIdx)
-                : null;
+            const creature = typeof fn === "function" ? fn(cardIdx) : null;
             if (!creature) return;
             const instances = Array.isArray(card.instances) && card.instances.length > 0
                 ? card.instances
                 : [{ num: 1, lostVit: 0, lostMana: 0, notes: "" }];
-            slots.push({ cardIdx, creature, instances });
+            slots.push({ cardIdx, creature, instances, rawName: card.selectedCreatureName });
         });
         return slots;
     }
@@ -1606,12 +1637,12 @@
             `Avoid: ${c.avoid || "—"}`
         ];
         if (inst.notes && inst.notes.trim()) parts.push(`Notes: ${inst.notes.trim()}`);
-        const rawCardName = window.CSCSBridge?.getState?.()?.compendiumInspectorCards?.[cardIdx]?.selectedCreatureName;
         spawnCreatureGroup(label, c.size || "B", parts.join(" | "), "transparent", {
             offsetX,
-            artCandidates: [c.name, rawCardName]
+            artCandidates: [c.name, slot.rawName]
         });
     }
+
     function spawnAllInspectorCreatures() {
         const slots = getInspectorEffectiveSlots();
         if (slots.length === 0) {
@@ -1675,7 +1706,6 @@
         const fit = (bh / artImg.height) * grpScale;
         const gx = (minX + maxX) / 2 + (grp.artX || 0);
         const gy = (minY + maxY) / 2 + (grp.artY || 0);
-
         const artEntry = getImageEntry(grp.artSrc);
         const headRatio = artEntry ? (artEntry.headOffsetRatio || 0) : 0;
 
@@ -1730,7 +1760,8 @@
         objs.forEach(o => { o.groupId = groupId; });
         renderSidebar();
         requestRender();
-        notifyChanged();
+        emitGroupChanged(groupId);
+        emitObjectsChanged(objs);
     }
 
     function unlinkSelectedHexes() {
@@ -1749,6 +1780,7 @@
             bakeGroupArtToMembers(gid, members);
             members.forEach(o => { o.groupId = null; });
             delete scene.groups[gid];
+            emitDeleteGroup(gid);
         } else {
             const toDetach = members.filter(canEditHexObject);
             const remaining = members.filter(o => !canEditHexObject(o));
@@ -1757,15 +1789,17 @@
             if (remaining.length <= 1) {
                 remaining.forEach(o => { o.groupId = null; });
                 delete scene.groups[gid];
+                emitDeleteGroup(gid);
             } else if (scene.groups[gid] && !remaining.some(o => o.id === scene.groups[gid].anchorId)) {
                 scene.groups[gid].anchorId = remaining[0].id;
+                emitGroupChanged(gid);
             }
         }
 
         uiState.selectedIds = [active.id];
         renderSidebar();
         requestRender();
-        notifyChanged();
+        emitObjectsChanged(members);
     }
 
     function rotateActiveObjects(deltaDeg) {
@@ -1789,7 +1823,7 @@
         });
         renderSidebar();
         requestRender();
-        notifyChanged();
+        emitObjectsChanged(members);
     }
 
     function reorderActiveObjects(direction) {
@@ -1806,46 +1840,36 @@
             else if (direction === "down") o.zIndex = (o.zIndex || 0) - 1;
         });
         requestRender();
-        notifyChanged();
+        emitObjectsChanged(targets);
     }
 
     function deleteSelectedObjects() {
         const targets = getActiveMoveSet().filter(canEditHexObject);
         if (targets.length === 0) return;
-        const targetIds = new Set(targets.map(t => t.id));
-        scene.objects = scene.objects.filter(o => !targetIds.has(o.id));
-        uiState.selectedIds = uiState.selectedIds.filter(id => !targetIds.has(id));
-        if (targetIds.has(uiState.activeId)) {
+        const targetIds = targets.map(t => t.id);
+        const idSet = new Set(targetIds);
+        scene.objects = scene.objects.filter(o => !idSet.has(o.id));
+        uiState.selectedIds = uiState.selectedIds.filter(id => !idSet.has(id));
+        if (idSet.has(uiState.activeId)) {
             uiState.activeId = uiState.selectedIds[0] || null;
         }
         renderSidebar();
         requestRender();
-        notifyChanged();
+        emitDeleteObjects(targetIds);
     }
 
-    function moveSelectedByArrowKey(key) {
+    function moveSelectedByVector(sDirX, sDirY, strictCone = false) {
         const anchor = scene.objects.find(o => o.id === uiState.activeId);
-        if (!anchor || !canEditHexObject(anchor) || anchor.locked || (scene.grid.lockMap && anchor.isTerrain)) return;
+        if (!anchor || !canEditHexObject(anchor) || anchor.locked) return;
 
         const moveObjs = getActiveMoveSet().filter(o =>
-            (canEditHexObject(o) || (anchor.groupId && o.groupId === anchor.groupId)) &&
-            !o.locked &&
-            !(scene.grid.lockMap && o.isTerrain)
+            (canEditHexObject(o) || (anchor.groupId && o.groupId === anchor.groupId)) && !o.locked
         );
         if (moveObjs.length === 0) return;
 
-        const screenDirs = {
-            ArrowLeft: { x: -1, y: 0 },
-            ArrowRight: { x: 1, y: 0 },
-            ArrowUp: { x: 0, y: -1 },
-            ArrowDown: { x: 0, y: 1 }
-        };
-        const sDir = screenDirs[key];
-        if (!sDir) return;
-
         const rad = (-scene.camera.viewRotDeg * Math.PI) / 180;
-        const dirX = sDir.x * Math.cos(rad) - sDir.y * Math.sin(rad);
-        const dirY = sDir.x * Math.sin(rad) + sDir.y * Math.cos(rad);
+        const dirX = sDirX * Math.cos(rad) - sDirY * Math.sin(rad);
+        const dirY = sDirX * Math.sin(rad) + sDirY * Math.cos(rad);
 
         let dx = 0;
         let dy = 0;
@@ -1875,15 +1899,16 @@
 
             let best = null;
             let bestScore = Infinity;
+            const minCos = strictCone ? 0.85 : 0.45;
             for (const cand of candidates) {
                 const vx = cand.x - anchor.x;
                 const vy = cand.y - anchor.y;
                 const dist = Math.hypot(vx, vy);
                 if (dist < 1) continue;
                 const forward = vx * dirX + vy * dirY;
-                if (forward <= dist * 0.45) continue;
+                if (forward <= dist * minCos) continue;
                 const perp = Math.abs(vx * -dirY + vy * dirX);
-                const score = dist + perp * 0.8;
+                const score = dist + perp * 1.2;
                 if (score < bestScore) {
                     bestScore = score;
                     best = cand;
@@ -1900,12 +1925,13 @@
             o.y += dy;
         });
         requestRender();
-        notifyChanged();
+        emitObjectsChanged(moveObjs);
     }
 
     function onMapKeyDown(e) {
         const tab = document.getElementById("tab-combat-map");
         if (!tab || !tab.classList.contains("active")) return;
+        if (e.ctrlKey || e.metaKey) return;
 
         const ae = document.activeElement;
         if (ae && (["INPUT", "TEXTAREA", "SELECT"].includes(ae.tagName) || ae.isContentEditable)) return;
@@ -1919,15 +1945,61 @@
         if (e.key === "Delete" || e.key === "Backspace") {
             e.preventDefault();
             deleteSelectedObjects();
-        } else if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.key)) {
+            return;
+        }
+
+        // Exact 6-way flat-top hex unit vectors
+        const HEX_N = { x: 0, y: -1 };
+        const HEX_S = { x: 0, y: 1 };
+        const HEX_NE = { x: SQRT3 / 2, y: -0.5 };
+        const HEX_SE = { x: SQRT3 / 2, y: 0.5 };
+        const HEX_NW = { x: -SQRT3 / 2, y: -0.5 };
+        const HEX_SW = { x: -SQRT3 / 2, y: 0.5 };
+
+        if (e.code === "Numpad8" || e.key === "w" || e.key === "W" || e.key === "ArrowUp") {
             e.preventDefault();
-            moveSelectedByArrowKey(e.key);
+            moveSelectedByVector(HEX_N.x, HEX_N.y, true);
+        } else if (e.code === "Numpad2" || e.key === "s" || e.key === "S" || e.key === "ArrowDown") {
+            e.preventDefault();
+            moveSelectedByVector(HEX_S.x, HEX_S.y, true);
+        } else if (e.code === "Numpad9" || e.key === "e" || e.key === "E") {
+            e.preventDefault();
+            moveSelectedByVector(HEX_NE.x, HEX_NE.y, true);
+        } else if (e.code === "Numpad3" || e.key === "d" || e.key === "D") {
+            e.preventDefault();
+            moveSelectedByVector(HEX_SE.x, HEX_SE.y, true);
+        } else if (e.code === "Numpad7" || e.key === "q" || e.key === "Q") {
+            e.preventDefault();
+            moveSelectedByVector(HEX_NW.x, HEX_NW.y, true);
+        } else if (e.code === "Numpad1" || e.key === "a" || e.key === "A") {
+            e.preventDefault();
+            moveSelectedByVector(HEX_SW.x, HEX_SW.y, true);
+        } else if (e.code === "Numpad4") {
+            e.preventDefault();
+            moveSelectedByVector(-1, 0, false);
+        } else if (e.code === "Numpad6") {
+            e.preventDefault();
+            moveSelectedByVector(1, 0, false);
+        } else if (e.key === "ArrowRight") {
+            e.preventDefault();
+            const dir = e.shiftKey ? HEX_SE : HEX_NE;
+            moveSelectedByVector(dir.x, dir.y, true);
+        } else if (e.key === "ArrowLeft") {
+            e.preventDefault();
+            const dir = e.shiftKey ? HEX_SW : HEX_NW;
+            moveSelectedByVector(dir.x, dir.y, true);
+        } else if (e.key === "z" || e.key === "Z") {
+            e.preventDefault();
+            rotateActiveObjects(-15);
+        } else if (e.key === "c" || e.key === "C") {
+            e.preventDefault();
+            rotateActiveObjects(15);
         }
     }
 
     function addFreeTextNote() {
         const { currentUid } = getPartyContext();
-        scene.freeNotes.push({
+        const note = {
             id: `fn_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
             title: "Initiative",
             text: "",
@@ -1939,14 +2011,176 @@
             minimized: false,
             ownerUid: currentUid,
             visibility: { mode: "all", allowedUids: [] }
-        });
+        };
+        scene.freeNotes.push(note);
         renderFreeNotesOverlay();
-        notifyChanged();
+        emitNoteChanged(note);
     }
 
     // ---------------------------------------------------------------------
-    // Scene Persistence & Manage Art / Scenes Modal
+    // Pop-Out & Semi-Full Screen Modes
     // ---------------------------------------------------------------------
+    function toggleMaximizeMap(forceState) {
+        uiState.maximized = typeof forceState === "boolean" ? forceState : !uiState.maximized;
+        document.body.classList.toggle("cm-maximized", uiState.maximized);
+        const btn = document.getElementById("cm-btn-maximize");
+        if (btn) btn.textContent = uiState.maximized ? "Restore Size" : "Expand Map";
+        setTimeout(() => {
+            if (stageWrapper) {
+                const r = stageWrapper.getBoundingClientRect();
+                if (r.width > 0 && r.height > 0) {
+                    uiState.viewW = r.width;
+                    uiState.viewH = r.height;
+                    requestRender();
+                }
+            }
+        }, 0);
+    }
+
+    function openPopoutMapWindow() {
+        persistLocalSceneOnly();
+        const url = new URL(window.location.href);
+        url.searchParams.set("combatMapPopout", "1");
+        const pop = window.open(url.toString(), "CSCSCombatMapPopout", "width=1280,height=840,resizable=yes");
+        if (!pop) {
+            alert("Pop-out was blocked by your browser. Please allow pop-ups for this site.");
+        }
+    }
+
+    // ---------------------------------------------------------------------
+    // Scene Persistence, Local BroadcastChannel & Granular Sync Dispatchers
+    // ---------------------------------------------------------------------
+    function persistLocalSceneOnly() {
+        try {
+            localStorage.setItem(STORAGE_ACTIVE_KEY, JSON.stringify(scene));
+        } catch (_) {}
+    }
+
+    function broadcastLocalDelta(type, payload) {
+        persistLocalSceneOnly();
+        if (localChannel) {
+            try {
+                localChannel.postMessage({ sender: tabInstanceId, type, payload });
+            } catch (_) {}
+        }
+    }
+
+    const pendingObjectEmitMap = new Map();
+    let pendingMetaTimer = null;
+    const pendingNoteEmitMap = new Map();
+
+    function emitMetaChanged() {
+        clearTimeout(pendingMetaTimer);
+        pendingMetaTimer = null;
+        const metaPayload = {
+            id: scene.id,
+            name: scene.name,
+            grid: JSON.parse(JSON.stringify(scene.grid)),
+            background: JSON.parse(JSON.stringify(scene.background))
+        };
+        broadcastLocalDelta("meta", metaPayload);
+        window.CombatMapSync?.pushMeta?.(metaPayload);
+    }
+
+    function scheduleMetaChanged() {
+        clearTimeout(pendingMetaTimer);
+        pendingMetaTimer = setTimeout(emitMetaChanged, 250);
+    }
+
+    function emitObjectsChanged(objs) {
+        const list = (objs || []).filter(Boolean).map(o => JSON.parse(JSON.stringify(o)));
+        if (list.length === 0) return;
+        list.forEach(o => {
+            if (pendingObjectEmitMap.has(o.id)) {
+                clearTimeout(pendingObjectEmitMap.get(o.id).timer);
+                pendingObjectEmitMap.delete(o.id);
+            }
+        });
+        broadcastLocalDelta("upsert_objects", list);
+        window.CombatMapSync?.upsertObjects?.(list);
+    }
+
+    function scheduleObjectsChanged(objs) {
+        (objs || []).filter(Boolean).forEach(o => {
+            const existing = pendingObjectEmitMap.get(o.id);
+            if (existing) clearTimeout(existing.timer);
+            const timer = setTimeout(() => {
+                pendingObjectEmitMap.delete(o.id);
+                const latest = scene.objects.find(x => x.id === o.id);
+                if (latest) emitObjectsChanged([latest]);
+            }, 220);
+            pendingObjectEmitMap.set(o.id, { timer });
+        });
+    }
+
+    function emitDeleteObjects(ids) {
+        if (!ids || ids.length === 0) return;
+        broadcastLocalDelta("delete_objects", ids);
+        window.CombatMapSync?.deleteObjects?.(ids);
+    }
+
+    function emitGroupChanged(groupId) {
+        const grp = scene.groups?.[groupId];
+        if (!grp) return;
+        const payload = { id: groupId, ...JSON.parse(JSON.stringify(grp)) };
+        broadcastLocalDelta("upsert_group", payload);
+        window.CombatMapSync?.upsertGroup?.(groupId, payload);
+    }
+
+    function emitDeleteGroup(groupId) {
+        broadcastLocalDelta("delete_group", groupId);
+        window.CombatMapSync?.deleteGroup?.(groupId);
+    }
+
+    function emitNoteChanged(note) {
+        if (!note) return;
+        if (pendingNoteEmitMap.has(note.id)) {
+            clearTimeout(pendingNoteEmitMap.get(note.id));
+            pendingNoteEmitMap.delete(note.id);
+        }
+        const payload = JSON.parse(JSON.stringify(note));
+        broadcastLocalDelta("upsert_note", payload);
+        window.CombatMapSync?.upsertNote?.(payload);
+    }
+
+    function scheduleNoteChanged(note) {
+        if (!note) return;
+        if (pendingNoteEmitMap.has(note.id)) clearTimeout(pendingNoteEmitMap.get(note.id));
+        const timer = setTimeout(() => {
+            pendingNoteEmitMap.delete(note.id);
+            const latest = scene.freeNotes.find(n => n.id === note.id);
+            if (latest) emitNoteChanged(latest);
+        }, 220);
+        pendingNoteEmitMap.set(note.id, timer);
+    }
+
+    function emitDeleteNote(noteId) {
+        broadcastLocalDelta("delete_note", noteId);
+        window.CombatMapSync?.deleteNote?.(noteId);
+    }
+
+    function emitFullSceneReplace() {
+        const clean = JSON.parse(JSON.stringify(scene));
+        broadcastLocalDelta("replace_scene", clean);
+        window.CombatMapSync?.replaceScene?.(clean);
+    }
+
+    // Listen to local popout <-> main window sync via BroadcastChannel
+    if (localChannel) {
+        localChannel.onmessage = (ev) => {
+            const msg = ev.data;
+            if (!msg || msg.sender === tabInstanceId) return;
+            if (msg.type === "meta") window.CombatMapAPI?.applyRemoteMeta(msg.payload);
+            else if (msg.type === "upsert_objects") (msg.payload || []).forEach(o => window.CombatMapAPI?.upsertRemoteObject(o));
+            else if (msg.type === "delete_objects") (msg.payload || []).forEach(id => window.CombatMapAPI?.removeRemoteObject(id));
+            else if (msg.type === "upsert_group") window.CombatMapAPI?.upsertRemoteGroup(msg.payload.id, msg.payload);
+            else if (msg.type === "delete_group") window.CombatMapAPI?.removeRemoteGroup(msg.payload);
+            else if (msg.type === "upsert_note") window.CombatMapAPI?.upsertRemoteNote(msg.payload);
+            else if (msg.type === "delete_note") window.CombatMapAPI?.removeRemoteNote(msg.payload);
+            else if (msg.type === "replace_scene") applySceneState(msg.payload);
+        };
+    }
+
     function getSavedScenes() {
         try {
             const raw = localStorage.getItem(STORAGE_SCENES_KEY);
@@ -1979,9 +2213,9 @@
         else list.push(clone);
 
         saveScenesList(list);
-        localStorage.setItem(STORAGE_ACTIVE_KEY, JSON.stringify(clone));
+        persistLocalSceneOnly();
         renderSidebar();
-        notifyChanged();
+        emitMetaChanged();
     }
 
     function loadSavedScene(sceneId) {
@@ -1990,7 +2224,7 @@
         const found = list.find(s => s.id === sceneId);
         if (!found) return;
         applySceneState(found);
-        notifyChanged();
+        emitFullSceneReplace();
     }
 
     function deleteSavedScene(sceneId) {
@@ -2016,7 +2250,7 @@
             try {
                 const parsed = JSON.parse(e.target.result);
                 applySceneState(parsed);
-                notifyChanged();
+                emitFullSceneReplace();
             } catch {
                 alert("Invalid scene JSON file.");
             }
@@ -2147,7 +2381,7 @@
                     scene.background.src = bgItem.src;
                     renderSidebar();
                     requestRender();
-                    notifyChanged();
+                    emitMetaChanged();
                     modal.style.display = "none";
                 };
             });
@@ -2192,28 +2426,11 @@
             uiState.selectedIds = [];
             uiState.activeId = null;
         }
+        persistLocalSceneOnly();
         renderToolbarControls();
         renderSidebar();
         renderFreeNotesOverlay();
         requestRender();
-    }
-
-    let notifySaveTimer = null;
-
-    function notifyChanged() {
-        clearTimeout(notifySaveTimer);
-        notifySaveTimer = null;
-        try {
-            localStorage.setItem(STORAGE_ACTIVE_KEY, JSON.stringify(scene));
-        } catch (_) {}
-        if (typeof window.onCombatMapChanged === "function") {
-            window.onCombatMapChanged(JSON.parse(JSON.stringify(scene)));
-        }
-    }
-
-    function scheduleNotifyChanged() {
-        clearTimeout(notifySaveTimer);
-        notifySaveTimer = setTimeout(notifyChanged, 250);
     }
 
     // ---------------------------------------------------------------------
@@ -2230,6 +2447,13 @@
     function mountUI() {
         const tab = document.getElementById("tab-combat-map");
         if (!tab) return;
+
+        if (isPopoutWindow) {
+            document.body.classList.add("cm-popout", "cm-maximized");
+            document.querySelectorAll(".tab-content").forEach(el => el.classList.remove("active"));
+            tab.classList.add("active");
+            document.title = "The Crystal Sphere — Combat Map";
+        }
 
         tab.innerHTML = `
             <div class="cm-root">
@@ -2258,17 +2482,20 @@
                         <span id="cm-zoom-readout" style="font-size:0.78rem;min-width:40px;text-align:center;font-weight:bold;">100%</span>
                         <button type="button" id="cm-zoom-in" class="cm-btn">+</button>
                         <button type="button" id="cm-view-reset" class="cm-btn">Reset View</button>
+                        <span style="opacity:0.35;">|</span>
+                        <button type="button" id="cm-btn-maximize" class="cm-btn">${uiState.maximized ? "Restore Size" : "Expand Map"}</button>
+                        ${!isPopoutWindow ? `<button type="button" id="cm-btn-popout" class="cm-btn" title="Open Combat Map in a second window">Pop Out</button>` : ""}
                     </div>
                 </div>
 
                 <div class="cm-topbar">
                     <div class="cm-toolbar-group">
                         <span style="font-size:0.75rem;font-weight:bold;">Add Hex:</span>
-                        <button type="button" class="cm-btn cm-add-size" data-size="A">+ A</button>
-                        <button type="button" class="cm-btn cm-add-size" data-size="B">+ B</button>
-                        <button type="button" class="cm-btn cm-add-size" data-size="C">+ C</button>
-                        <button type="button" class="cm-btn cm-add-size" data-size="D">+ D</button>
-                        <button type="button" id="cm-add-freenote" class="cm-btn">+ Text</button>
+                        <button type="button" class="cm-btn cm-add-size" data-size="A">+ Size A (½")</button>
+                        <button type="button" class="cm-btn cm-add-size" data-size="B">+ Size B (1")</button>
+                        <button type="button" class="cm-btn cm-add-size" data-size="C">+ Size C (2")</button>
+                        <button type="button" class="cm-btn cm-add-size" data-size="D">+ Size D (3")</button>
+                        <button type="button" id="cm-add-freenote" class="cm-btn">+ Free Text / Initiative</button>
                     </div>
                     <div class="cm-toolbar-group">
                         <button type="button" id="cm-manage-art-btn" class="cm-btn">Manage Art &amp; Scenes</button>
@@ -2285,6 +2512,13 @@
                     </div>
 
                     <div class="cm-sidebar" id="cm-sidebar"></div>
+                </div>
+
+                <div class="cm-shortcut-hint">
+                    <strong>Keys (when hex selected):</strong>
+                    Numpad <code>7 8 9 / 1 2 3</code> or <code>Q W E / A S D</code> = 6 hex directions •
+                    <code>↑ ↓ ← →</code> (hold <code>Shift</code> + <code>←/→</code> for SE/SW) •
+                    <code>Z</code>/<code>C</code> = Rotate • <code>Del</code> = Remove
                 </div>
             </div>
         `;
@@ -2349,19 +2583,19 @@
 
         document.getElementById("cm-chk-snap").onchange = (e) => {
             scene.grid.snapToGrid = e.target.checked;
-            notifyChanged();
+            emitMetaChanged();
         };
         document.getElementById("cm-chk-grid").onchange = (e) => {
             if (!getPartyContext().isLoreMaster) { e.target.checked = !!scene.grid.visible; return; }
             scene.grid.visible = e.target.checked;
             requestRender();
-            notifyChanged();
+            emitMetaChanged();
         };
         document.getElementById("cm-chk-lock").onchange = (e) => {
             if (!getPartyContext().isLoreMaster) { e.target.checked = !!scene.grid.lockMap; return; }
             scene.grid.lockMap = e.target.checked;
             requestRender();
-            notifyChanged();
+            emitMetaChanged();
         };
 
         const setViewRot = (deg) => {
@@ -2389,6 +2623,10 @@
             renderToolbarControls();
             requestRender();
         };
+
+        document.getElementById("cm-btn-maximize").onclick = () => toggleMaximizeMap();
+        const popBtn = document.getElementById("cm-btn-popout");
+        if (popBtn) popBtn.onclick = openPopoutMapWindow;
 
         document.querySelectorAll(".cm-add-size").forEach(btn => {
             btn.onclick = () => addHexObject({ size: btn.dataset.size });
@@ -2447,14 +2685,14 @@
         const artOpts = `<option value="">None</option>${folderArtOpts}` +
             userPrefs.importedArt.map(a => `<option value="${escapeHtml(a.src)}">${escapeHtml(a.name)} (My Art)</option>`).join("");
 
-        const comp = window.CSCSBridge?.compendium || {};
+        const comp = getSheetBridge()?.compendium || {};
         const compNames = [];
         Object.values(comp).forEach(arr => {
             if (Array.isArray(arr)) arr.forEach(c => compNames.push(c.name));
         });
         compNames.sort((a, b) => a.localeCompare(b));
 
-        const pets = window.CSCSBridge?.getState?.()?.pets || [];
+        const pets = getSheetBridge()?.getState?.()?.pets || [];
         const savedScenes = getSavedScenes();
 
         const inspectorSlots = isLoreMaster ? getInspectorEffectiveSlots() : [];
@@ -2489,7 +2727,7 @@
         let selectedPanelHtml = wrapPanel(
             "selected",
             "Selected Hex",
-            `<div class="hint">Click a hex to inspect or edit, or Shift+Click multiple hexes to link.</div>`
+            `<div class="hint">Click a hex to inspect or edit, or Shift+Click multiple hexes you own to link.</div>`
         );
 
         if (activeObj) {
@@ -2519,7 +2757,7 @@
                     </div>
 
                     <div class="cm-grid-2">
-                        <button type="button" class="cm-btn" id="cm-toggle-hex-text" ${dis}>${activeObj.showText ? "Hide" : "Show"} Text</button>
+                        <button type="button" class="cm-btn" id="cm-toggle-hex-text" ${dis}>${activeObj.showText ? "Hide" : "Show"} Hex Text Box</button>
                         <select id="cm-obj-size" class="cm-select" ${dis}>
                             ${["A", "B", "C", "D"].map(s => `<option value="${s}" ${activeObj.size === s ? "selected" : ""}>Size ${s}</option>`).join("")}
                         </select>
@@ -2534,7 +2772,7 @@
                             </div>
                         </div>
                         <div class="cm-field-row">
-                            <label>Opacity (${Math.round((activeObj.opacity ?? 1) * 100)}%)</label>
+                            <label>Transparency (${Math.round((activeObj.opacity ?? 1) * 100)}%)</label>
                             <input type="range" id="cm-obj-opacity" min="0.05" max="1" step="0.01" value="${activeObj.opacity ?? 1}" ${dis}>
                         </div>
                     </div>
@@ -2563,7 +2801,7 @@
                     </label>
 
                     <div class="cm-field-row">
-                        <label>Hex Art</label>
+                        <label>Hex Art (Remembers Defaults)</label>
                         <select id="cm-obj-art-select" class="cm-select" ${dis}>${artOpts}</select>
                         <div class="cm-grid-3" style="margin-top:4px;">
                             <button type="button" class="cm-btn" id="cm-obj-art-upload" ${dis}>Import</button>
@@ -2631,7 +2869,7 @@
                         <button type="button" class="cm-btn" id="cm-spawn-comp-btn" style="flex-shrink:0;">Add</button>
                     </div>
                 </div>
-            ${isLoreMaster ? `
+                ${isLoreMaster ? `
                     <div class="cm-field-row">
                         <label>Creature Inspector (LM)</label>
                         ${inspectorSlots.length > 0 ? `
@@ -2653,6 +2891,7 @@
             "Background &amp; Grid",
             isLoreMaster ? `
                 <div class="cm-field-row">
+                    <label>Map Background (Folder / Uploaded)</label>
                     <select id="cm-bg-select" class="cm-select">${bgOpts}</select>
                     <div class="cm-grid-3" style="margin-top:4px;">
                         <button type="button" class="cm-btn" id="cm-bg-upload-btn">Import</button>
@@ -2661,10 +2900,13 @@
                     </div>
                     <input type="file" id="cm-bg-file" accept="image/*" style="display:none;">
                 </div>
-                
+                <div class="hint" style="font-size:0.7rem;line-height:1.3;">
+                    <strong>Scale:</strong> 1 Hex = 1&quot; (flat-to-flat) = 1 Yard.<br>
+                    <strong>Target Image:</strong> 72 px/hex (e.g. 1440&times;1080 = ~20&times;15 yds). Uploads auto-fit under ~520 KB for party sync; use <code>backgrounds/</code> for unlimited 4K+ maps.
+                </div>
                 <div class="cm-grid-2">
                     <div class="cm-field-row">
-                        <label>PX / Hex</label>
+                        <label>Image PX / Hex (1 yd)</label>
                         <input type="number" id="cm-bg-px-yd" class="cm-input" min="10" max="500" value="${scene.background.pxPerYard || 72}">
                     </div>
                     <div class="cm-field-row">
@@ -2767,18 +3009,18 @@
             document.getElementById("cm-obj-name").oninput = (e) => {
                 activeObj.name = e.target.value;
                 requestRender();
-                scheduleNotifyChanged();
+                scheduleObjectsChanged([activeObj]);
             };
             document.getElementById("cm-obj-notes").oninput = (e) => {
                 activeObj.notes = e.target.value;
                 syncPerHexNotesOverlay();
-                scheduleNotifyChanged();
+                scheduleObjectsChanged([activeObj]);
             };
             document.getElementById("cm-toggle-hex-text").onclick = () => {
                 activeObj.showText = !activeObj.showText;
                 renderSidebar();
                 requestRender();
-                notifyChanged();
+                emitObjectsChanged([activeObj]);
             };
             document.getElementById("cm-obj-size").onchange = (e) => {
                 activeObj.size = e.target.value;
@@ -2787,25 +3029,25 @@
                 activeObj.y = snapped.y;
                 renderSidebar();
                 requestRender();
-                notifyChanged();
+                emitObjectsChanged([activeObj]);
             };
             document.getElementById("cm-obj-color").oninput = (e) => {
                 members.forEach(m => { m.color = e.target.value; });
                 requestRender();
-                scheduleNotifyChanged();
+                scheduleObjectsChanged(members);
             };
             document.getElementById("cm-obj-color-clear").onclick = () => {
                 members.forEach(m => { m.color = "transparent"; });
                 requestRender();
-                notifyChanged();
+                emitObjectsChanged(members);
             };
             document.getElementById("cm-obj-opacity").oninput = (e) => {
                 const op = parseFloat(e.target.value);
                 members.forEach(m => { m.opacity = op; });
                 const lbl = e.target.previousElementSibling;
-                if (lbl) lbl.textContent = `Opacity (${Math.round(op * 100)}%)`;
+                if (lbl) lbl.textContent = `Transparency (${Math.round(op * 100)}%)`;
                 requestRender();
-                scheduleNotifyChanged();
+                scheduleObjectsChanged(members);
             };
             document.getElementById("cm-obj-rotl").onclick = () => rotateActiveObjects(-15);
             document.getElementById("cm-obj-rotr").onclick = () => rotateActiveObjects(15);
@@ -2821,7 +3063,7 @@
             document.getElementById("cm-obj-locked").onchange = (e) => {
                 members.forEach(m => { m.locked = e.target.checked; });
                 requestRender();
-                notifyChanged();
+                emitObjectsChanged(members);
             };
 
             const grpObj = activeObj.groupId ? scene.groups[activeObj.groupId] : null;
@@ -2829,28 +3071,30 @@
             const tTarget = useGrpTransform ? grpObj : activeObj;
 
             const artSel = document.getElementById("cm-obj-art-select");
-            if (activeObj.artSrc && Array.from(artSel.options).some(o => o.value === activeObj.artSrc)) {
-                artSel.value = activeObj.artSrc;
-            }
             if (useGrpTransform && grpObj.artSrc && Array.from(artSel.options).some(o => o.value === grpObj.artSrc)) {
                 artSel.value = grpObj.artSrc;
+            } else if (activeObj.artSrc && Array.from(artSel.options).some(o => o.value === activeObj.artSrc)) {
+                artSel.value = activeObj.artSrc;
             }
+
             const applyChosenArt = (src) => {
                 if (activeObj.groupId && canEditGroupMetadata(activeObj.groupId)) {
                     if (!scene.groups[activeObj.groupId]) scene.groups[activeObj.groupId] = {};
                     scene.groups[activeObj.groupId].artSrc = src;
                     scene.groups[activeObj.groupId].anchorId = scene.groups[activeObj.groupId].anchorId || activeObj.id;
                     rememberObjectArtChoice(activeObj, true);
+                    emitGroupChanged(activeObj.groupId);
                 } else {
                     activeObj.artSrc = src;
                     rememberObjectArtChoice(activeObj, false);
+                    emitObjectsChanged([activeObj]);
                 }
             };
+
             artSel.onchange = () => {
                 applyChosenArt(artSel.value);
                 renderSidebar();
                 requestRender();
-                notifyChanged();
             };
             document.getElementById("cm-obj-art-clear").onclick = () => {
                 if (activeObj.groupId && scene.groups[activeObj.groupId] && canEditGroupMetadata(activeObj.groupId)) {
@@ -2860,6 +3104,7 @@
                     scene.groups[activeObj.groupId].artY = 0;
                     scene.groups[activeObj.groupId].artRotDeg = 0;
                     rememberObjectArtChoice(activeObj, true);
+                    emitGroupChanged(activeObj.groupId);
                 }
                 activeObj.artSrc = "";
                 activeObj.artScale = 1;
@@ -2867,9 +3112,9 @@
                 activeObj.artY = 0;
                 activeObj.artRotDeg = 0;
                 rememberObjectArtChoice(activeObj, false);
+                emitObjectsChanged([activeObj]);
                 renderSidebar();
                 requestRender();
-                notifyChanged();
             };
             document.getElementById("cm-obj-art-reset").onclick = () => {
                 tTarget.artScale = 1;
@@ -2877,9 +3122,10 @@
                 tTarget.artY = 0;
                 tTarget.artRotDeg = 0;
                 rememberObjectArtChoice(activeObj, useGrpTransform);
+                if (useGrpTransform) emitGroupChanged(activeObj.groupId);
+                else emitObjectsChanged([activeObj]);
                 renderSidebar();
                 requestRender();
-                notifyChanged();
             };
             document.getElementById("cm-obj-art-upload").onclick = () => document.getElementById("cm-obj-art-file").click();
             document.getElementById("cm-obj-art-file").onchange = async (e) => {
@@ -2891,7 +3137,6 @@
                 applyChosenArt(dataUrl);
                 renderSidebar();
                 requestRender();
-                notifyChanged();
             };
             document.getElementById("cm-obj-art-scale").oninput = (e) => {
                 const val = parseFloat(e.target.value) || 1;
@@ -2900,25 +3145,29 @@
                 if (lbl) lbl.textContent = `${useGrpTransform ? "Group " : ""}Art Scale (${Math.round(val * 100)}%)`;
                 rememberObjectArtChoice(activeObj, useGrpTransform);
                 requestRender();
-                scheduleNotifyChanged();
+                if (useGrpTransform) emitGroupChanged(activeObj.groupId);
+                else scheduleObjectsChanged([activeObj]);
             };
             document.getElementById("cm-obj-art-x").oninput = (e) => {
                 tTarget.artX = parseFloat(e.target.value) || 0;
                 rememberObjectArtChoice(activeObj, useGrpTransform);
                 requestRender();
-                scheduleNotifyChanged();
+                if (useGrpTransform) emitGroupChanged(activeObj.groupId);
+                else scheduleObjectsChanged([activeObj]);
             };
             document.getElementById("cm-obj-art-y").oninput = (e) => {
                 tTarget.artY = parseFloat(e.target.value) || 0;
                 rememberObjectArtChoice(activeObj, useGrpTransform);
                 requestRender();
-                scheduleNotifyChanged();
+                if (useGrpTransform) emitGroupChanged(activeObj.groupId);
+                else scheduleObjectsChanged([activeObj]);
             };
             document.getElementById("cm-obj-art-rot").oninput = (e) => {
                 tTarget.artRotDeg = parseFloat(e.target.value) || 0;
                 rememberObjectArtChoice(activeObj, useGrpTransform);
                 requestRender();
-                scheduleNotifyChanged();
+                if (useGrpTransform) emitGroupChanged(activeObj.groupId);
+                else scheduleObjectsChanged([activeObj]);
             };
 
             const grpSpanBtn = document.getElementById("cm-grp-art-span");
@@ -2926,16 +3175,16 @@
                 grpSpanBtn.onclick = () => {
                     const chosenSrc = artSel.value || activeObj.artSrc || "";
                     if (!chosenSrc) {
-                        alert("Select or import an image in Hex Art first, then click 'Span'.");
+                        alert("Select or import an image in Hex Art first, then click 'Span Across Linked Group'.");
                         return;
                     }
                     if (!scene.groups[activeObj.groupId]) scene.groups[activeObj.groupId] = {};
                     scene.groups[activeObj.groupId].artSrc = chosenSrc;
                     scene.groups[activeObj.groupId].anchorId = scene.groups[activeObj.groupId].anchorId || activeObj.id;
                     rememberObjectArtChoice(activeObj, true);
+                    emitGroupChanged(activeObj.groupId);
                     renderSidebar();
                     requestRender();
-                    notifyChanged();
                 };
             }
         }
@@ -2992,7 +3241,7 @@
                 scene.background.src = e.target.value;
                 scene.background.compressionRatio = 1;
                 requestRender();
-                notifyChanged();
+                emitMetaChanged();
             };
             document.getElementById("cm-bg-upload-btn").onclick = () => document.getElementById("cm-bg-file").click();
             document.getElementById("cm-bg-file").onchange = async (e) => {
@@ -3006,14 +3255,14 @@
                 scene.background.scale = +((TARGET_PX_PER_YARD / pxPerYd) * scene.background.compressionRatio).toFixed(3);
                 renderSidebar();
                 requestRender();
-                notifyChanged();
+                emitMetaChanged();
             };
             document.getElementById("cm-bg-clear-btn").onclick = () => {
                 scene.background.src = "";
                 scene.background.compressionRatio = 1;
                 renderSidebar();
                 requestRender();
-                notifyChanged();
+                emitMetaChanged();
             };
             document.getElementById("cm-bg-manage-btn").onclick = () => openAssetsManagerModal("backgrounds");
             document.getElementById("cm-bg-px-yd").oninput = (e) => {
@@ -3028,7 +3277,7 @@
                     if (lbl) lbl.textContent = `BG Scale (${Math.round(scene.background.scale * 100)}%)`;
                 }
                 requestRender();
-                scheduleNotifyChanged();
+                scheduleMetaChanged();
             };
             document.getElementById("cm-bg-scale").oninput = (e) => {
                 const val = parseFloat(e.target.value) || 1;
@@ -3036,7 +3285,7 @@
                 const lbl = e.target.previousElementSibling;
                 if (lbl) lbl.textContent = `BG Scale (${Math.round(val * 100)}%)`;
                 requestRender();
-                scheduleNotifyChanged();
+                scheduleMetaChanged();
             };
             document.getElementById("cm-bg-opacity").oninput = (e) => {
                 const val = parseFloat(e.target.value);
@@ -3044,35 +3293,34 @@
                 const lbl = e.target.previousElementSibling;
                 if (lbl) lbl.textContent = `BG Opacity (${Math.round(val * 100)}%)`;
                 requestRender();
-                scheduleNotifyChanged();
+                scheduleMetaChanged();
             };
             document.getElementById("cm-bg-x").oninput = (e) => {
                 scene.background.x = parseFloat(e.target.value) || 0;
                 requestRender();
-                scheduleNotifyChanged();
+                scheduleMetaChanged();
             };
             document.getElementById("cm-bg-y").oninput = (e) => {
                 scene.background.y = parseFloat(e.target.value) || 0;
                 requestRender();
-                scheduleNotifyChanged();
+                scheduleMetaChanged();
             };
             document.getElementById("cm-bg-rot").oninput = (e) => {
                 scene.background.rotDeg = parseFloat(e.target.value) || 0;
                 requestRender();
-                scheduleNotifyChanged();
+                scheduleMetaChanged();
             };
             document.getElementById("cm-grid-color").oninput = (e) => {
                 scene.grid.color = e.target.value;
                 requestRender();
-                scheduleNotifyChanged();
+                scheduleMetaChanged();
             };
             document.getElementById("cm-grid-opacity").oninput = (e) => {
                 scene.grid.opacity = parseFloat(e.target.value);
                 requestRender();
-                scheduleNotifyChanged();
+                scheduleMetaChanged();
             };
 
-            // Scenes (LM controls)
             document.getElementById("cm-scene-save").onclick = () => saveCurrentScene(false);
             document.getElementById("cm-scene-save-new").onclick = () => saveCurrentScene(true);
             document.getElementById("cm-scene-manage-btn").onclick = () => openAssetsManagerModal("scenes");
@@ -3148,6 +3396,67 @@
     window.CombatMapAPI = {
         exportState: () => JSON.parse(JSON.stringify(scene)),
         importState: (remoteScene) => applySceneState(remoteScene),
+        applyRemoteMeta: (meta) => {
+            if (!meta) return;
+            if (meta.id) scene.id = meta.id;
+            if (meta.name) scene.name = meta.name;
+            if (meta.grid) scene.grid = { ...scene.grid, ...meta.grid };
+            if (meta.background) scene.background = { ...scene.background, ...meta.background };
+            persistLocalSceneOnly();
+            renderToolbarControls();
+            if (!document.activeElement?.closest("#cm-sidebar")) renderSidebar();
+            requestRender();
+        },
+        upsertRemoteObject: (remoteObj) => {
+            if (!remoteObj || !remoteObj.id) return;
+            // Don't interrupt local user while actively dragging this object
+            if (uiState.dragState?.origPositions?.some(p => p.obj.id === remoteObj.id)) return;
+            const idx = scene.objects.findIndex(o => o.id === remoteObj.id);
+            if (idx !== -1) scene.objects[idx] = remoteObj;
+            else scene.objects.push(remoteObj);
+            persistLocalSceneOnly();
+            requestRender();
+            if (uiState.activeId === remoteObj.id && !document.activeElement?.closest("#cm-sidebar")) {
+                renderSidebar();
+            }
+        },
+        removeRemoteObject: (objId) => {
+            if (!objId) return;
+            scene.objects = scene.objects.filter(o => o.id !== objId);
+            uiState.selectedIds = uiState.selectedIds.filter(id => id !== objId);
+            if (uiState.activeId === objId) uiState.activeId = uiState.selectedIds[0] || null;
+            persistLocalSceneOnly();
+            requestRender();
+            if (!document.activeElement?.closest("#cm-sidebar")) renderSidebar();
+        },
+        upsertRemoteGroup: (groupId, grp) => {
+            if (!groupId || !grp) return;
+            scene.groups[groupId] = grp;
+            persistLocalSceneOnly();
+            requestRender();
+        },
+        removeRemoteGroup: (groupId) => {
+            if (!groupId) return;
+            delete scene.groups[groupId];
+            persistLocalSceneOnly();
+            requestRender();
+        },
+        upsertRemoteNote: (note) => {
+            if (!note || !note.id) return;
+            const activeNoteEl = document.activeElement?.closest(".cm-free-note");
+            const isEditingThisNote = activeNoteEl?.dataset?.noteId === note.id;
+            const idx = scene.freeNotes.findIndex(n => n.id === note.id);
+            if (idx !== -1) scene.freeNotes[idx] = note;
+            else scene.freeNotes.push(note);
+            persistLocalSceneOnly();
+            if (!isEditingThisNote) renderFreeNotesOverlay();
+        },
+        removeRemoteNote: (noteId) => {
+            if (!noteId) return;
+            scene.freeNotes = scene.freeNotes.filter(n => n.id !== noteId);
+            persistLocalSceneOnly();
+            renderFreeNotesOverlay();
+        },
         refreshPartyNotes: () => renderFreeNotesOverlay(),
         refreshSidebar: () => {
             renderToolbarControls();
