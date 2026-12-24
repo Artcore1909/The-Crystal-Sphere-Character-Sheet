@@ -497,3 +497,64 @@ textarea.cm-input {
     border: 1px solid var(--theme-border, var(--border-dark, #bdae93));
     flex-shrink: 0;
 }
+
+.cm-shortcut-hint {
+    font-size: 0.7rem;
+    color: var(--theme-text-muted, var(--text-muted, #7c6f64));
+    padding: 2px 4px;
+}
+
+/* Semi-Full Screen Mode */
+body.cm-maximized {
+    overflow: hidden !important;
+}
+
+body.cm-maximized #tab-combat-map {
+    position: fixed !important;
+    inset: 10px !important;
+    z-index: 90000 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    padding: 10px !important;
+    border-radius: 8px !important;
+    border: 1.5px solid var(--theme-border, var(--border-warm, #d3c4a8)) !important;
+    background: var(--theme-bg-base, var(--bg-card, #fdfbf7)) !important;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.55) !important;
+    box-sizing: border-box !important;
+}
+
+body.cm-maximized .cm-root {
+    flex: 1;
+    min-height: 0;
+    height: 100%;
+}
+
+body.cm-maximized .cm-workspace {
+    flex: 1;
+    min-height: 0;
+}
+
+body.cm-maximized .cm-stage-wrapper {
+    height: 100% !important;
+    min-height: 0 !important;
+}
+
+body.cm-maximized .cm-sidebar {
+    max-height: 100% !important;
+}
+
+/* Pop-out Window Mode (Full viewport + hidden sheet chrome) */
+body.cm-popout .container > div:first-child,
+body.cm-popout #cloud-account-bar,
+body.cm-popout #lm-inspect-banner,
+body.cm-popout .tab-navigation,
+body.cm-popout .tab-content:not(#tab-combat-map),
+body.cm-popout #party-chat-dock {
+    display: none !important;
+}
+
+body.cm-popout.cm-maximized #tab-combat-map {
+    inset: 0 !important;
+    border-radius: 0 !important;
+    border: none !important;
+}
