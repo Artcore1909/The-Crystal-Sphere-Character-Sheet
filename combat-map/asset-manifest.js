@@ -53,7 +53,7 @@ window.COMBAT_MAP_ASSETS = {
        { name: "Oni-hiryū", file: "WyvernMount.png" },
        { name: "Giant Spider", file: "GiantSpider.png" },
        { name: "Quadricorn", file: "Quadricorn.png" },
-       { name: "Wolf", file: "Wolf.png" },
+       { name: "Wolf", file: "Wolf.png" }
     ],
 creatureArt: {
         // Examples for future creatures:
