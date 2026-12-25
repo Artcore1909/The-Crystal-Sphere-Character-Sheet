@@ -2362,9 +2362,51 @@
         }
     }
 
+    let wheelGestureMode = null;
+    let lastWheelTime = 0;
+
+    function classifyWheelEvent(e) {
+        if (e.ctrlKey) return "zoom";
+        if (e.deltaMode !== 0) return "zoom";
+        if (Math.abs(e.deltaX) > 0) return "pan";
+
+        const now = performance.now();
+        if (wheelGestureMode && (now - lastWheelTime) < 180) {
+            return wheelGestureMode;
+        }
+
+        const absY = Math.abs(e.deltaY);
+        const hasWheelDelta = typeof e.wheelDeltaY === "number" && e.wheelDeltaY !== 0;
+        const isWheelStep120 = !hasWheelDelta || (Math.abs(e.wheelDeltaY) % 120 === 0);
+
+        return (absY >= 50 && isWheelStep120) ? "zoom" : "pan";
+    }
+
     function onCanvasWheel(e) {
         e.preventDefault();
-        const factor = e.deltaY < 0 ? 1.1 : 0.9;
+        const mode = classifyWheelEvent(e);
+        if (!e.ctrlKey) {
+            wheelGestureMode = mode;
+            lastWheelTime = performance.now();
+        }
+
+        if (mode === "pan") {
+            const rad = (-scene.camera.viewRotDeg * Math.PI) / 180;
+            const dx = e.deltaX / scene.camera.zoom;
+            const dy = e.deltaY / scene.camera.zoom;
+            scene.camera.x += dx * Math.cos(rad) - dy * Math.sin(rad);
+            scene.camera.y += dx * Math.sin(rad) + dy * Math.cos(rad);
+            requestRender();
+            return;
+        }
+
+        let factor;
+        if (e.ctrlKey && e.deltaMode === 0 && Math.abs(e.deltaY) < 48) {
+            factor = Math.exp(-Math.max(-40, Math.min(40, e.deltaY)) * 0.008);
+        } else {
+            factor = e.deltaY < 0 ? 1.1 : 0.9;
+        }
+
         scene.camera.zoom = Math.max(0.05, Math.min(4, +(scene.camera.zoom * factor).toFixed(3)));
         const zoomLbl = document.getElementById("cm-zoom-readout");
         if (zoomLbl) zoomLbl.textContent = `${Math.round(scene.camera.zoom * 100)}%`;
