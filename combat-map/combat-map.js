@@ -3905,13 +3905,13 @@ function findMyCharacterHexes() {
                     </div>
                 </div>
 
-                <div class="cm-workspace">
+<div class="cm-workspace">
                     <div class="cm-stage-wrapper" id="cm-stage-wrapper">
                         <canvas id="cm-canvas" tabindex="0"></canvas>
                         <div class="cm-ruler-pill" id="cm-ruler-pill">Distance: 0 hexes</div>
                         <div class="cm-overlay-layer" id="cm-overlay-layer"></div>
                     </div>
-<code>Z</code>/<code>C</code> = Rotate • <code>Del</code> = Remove • <code>Shift</code>+Drag = Box Select • <code>Ctrl+Z</code>/<code>Y</code> = Undo/Redo • <code>Space</code> = Center on Character • <code>Esc</code> = Select Mode
+
                     <div class="cm-sidebar" id="cm-sidebar"></div>
                 </div>
 
@@ -3920,6 +3920,7 @@ function findMyCharacterHexes() {
                     Numpad <code>7 8 9 / 1 2 3</code> or <code>Q W E / A S D</code> = 6 hex directions •
                     <code>↑ ↓ ← →</code> (<code>Shift</code>+<code>←/→</code> = SE/SW) •
                     <code>Z</code>/<code>C</code> = Rotate • <code>Del</code> = Remove • <code>Shift</code>+Drag = Box Select • <code>Ctrl+Z</code>/<code>Y</code> = Undo/Redo • <code>Space</code> = Center on Character • <code>Esc</code> = Select Mode
+                </div>
             </div>
         `;
 
