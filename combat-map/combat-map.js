@@ -1661,10 +1661,9 @@
             const count = computeHexLinePoints(uiState.dragState.startWorld, uiState.dragState.endWorld, uiState.dragState.size).length;
             rulerPill.textContent = `Draw Size ${uiState.dragState.size}: ${count} hex${count === 1 ? "" : "es"}`;
             rulerPill.style.display = "block";
-        } else if (rulerPill) {
+        } else if (rulerPill && !rulerPill.dataset.tempToast) {
             rulerPill.style.display = "none";
         }
-
         ctx.restore();
 
         // 7. Screen-space Box Select Marquee
@@ -2658,6 +2657,67 @@
         });
     }
 
+function findMyCharacterHexes() {
+        const { currentUid } = getPartyContext();
+        const sDoc = getSheetDocument();
+        const charName = (sDoc.getElementById("char-name")?.value || "").trim().toLowerCase();
+        const visible = scene.objects.filter(isObjectVisibleToCurrentUser);
+        const isMine = (o) => !o.ownerUid || o.ownerUid === currentUid;
+
+        // 1. Owned character token matching active sheet name
+        let matches = visible.filter(o =>
+            isMine(o) &&
+            o.spawnMeta?.role === "character" &&
+            (!charName || o.spawnMeta.key === charName || (o.name || "").toLowerCase().startsWith(charName))
+        );
+
+        // 2. Fallback: any owned token spawned as a character
+        if (matches.length === 0) {
+            matches = visible.filter(o => isMine(o) && o.spawnMeta?.role === "character");
+        }
+
+        // 3. Fallback: owned hex manually named after the character
+        if (matches.length === 0 && charName) {
+            matches = visible.filter(o => isMine(o) && (o.name || "").trim().toLowerCase() === charName);
+        }
+
+        if (matches.length === 0) return [];
+
+        const selectedMatch = matches.find(m => uiState.selectedIds.includes(m.id));
+        const primary = selectedMatch || matches[matches.length - 1];
+        if (primary.groupId) {
+            return matches.filter(m => m.groupId === primary.groupId);
+        }
+        return [primary];
+    }
+
+    function centerOnCharacter() {
+        const targets = findMyCharacterHexes();
+        if (targets.length === 0) {
+            if (rulerPill) {
+                rulerPill.dataset.tempToast = "1";
+                rulerPill.textContent = "No character token on map";
+                rulerPill.style.display = "block";
+                clearTimeout(rulerPill._msgTimer);
+                rulerPill._msgTimer = setTimeout(() => {
+                    if (rulerPill) {
+                        delete rulerPill.dataset.tempToast;
+                        if (uiState.tool !== "ruler" && uiState.dragState?.type !== "draw_line") {
+                            rulerPill.style.display = "none";
+                        }
+                    }
+                }, 2000);
+            }
+            return;
+        }
+
+        const cx = targets.reduce((sum, o) => sum + o.x, 0) / targets.length;
+        const cy = targets.reduce((sum, o) => sum + o.y, 0) / targets.length;
+        scene.camera.x = cx;
+        scene.camera.y = cy;
+        requestRender();
+    }
+   
     function spawnMountFromSheet() {
         const m = getSheetBridge()?.getState?.()?.mount;
         if (!m || !m.isConfigured) {
@@ -3238,6 +3298,15 @@
             return;
         }
 
+        if ((e.code === "Space" || e.key === " ") && !e.altKey) {
+            if (ae && ae !== document.body && !tab.contains(ae)) return;
+            e.preventDefault();
+            if (e.repeat) return;
+            if (ae && ae.tagName === "BUTTON") ae.blur();
+            centerOnCharacter();
+            return;
+        }
+       
         if (e.key === "Escape") {
             if (uiState.dragState) {
                 uiState.dragState = null;
@@ -3842,7 +3911,7 @@
                         <div class="cm-ruler-pill" id="cm-ruler-pill">Distance: 0 hexes</div>
                         <div class="cm-overlay-layer" id="cm-overlay-layer"></div>
                     </div>
-
+<code>Z</code>/<code>C</code> = Rotate • <code>Del</code> = Remove • <code>Shift</code>+Drag = Box Select • <code>Ctrl+Z</code>/<code>Y</code> = Undo/Redo • <code>Space</code> = Center on Character • <code>Esc</code> = Select Mode
                     <div class="cm-sidebar" id="cm-sidebar"></div>
                 </div>
 
@@ -3850,7 +3919,7 @@
                     <strong>Keys &amp; Tips:</strong>
                     Numpad <code>7 8 9 / 1 2 3</code> or <code>Q W E / A S D</code> = 6 hex directions •
                     <code>↑ ↓ ← →</code> (<code>Shift</code>+<code>←/→</code> = SE/SW) •
-                    <code>Z</code>/<code>C</code> = Rotate • <code>Del</code> = Remove • <code>Shift</code>+Drag = Box Select • <code>Ctrl+Z</code>/<code>Y</code> = Undo/Redo • <code>Esc</code> = Select Mode
+                    <code>Z</code>/<code>C</code> = Rotate • <code>Del</code> = Remove • <code>Shift</code>+Drag = Box Select • <code>Ctrl+Z</code>/<code>Y</code> = Undo/Redo • <code>Space</code> = Center on Character • <code>Esc</code> = Select Mode
             </div>
         `;
 
