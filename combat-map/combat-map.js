@@ -589,8 +589,11 @@
     function getSelectionMembers(primaryId) {
         const primary = scene.objects.find(o => o.id === primaryId);
         if (!primary) return [];
-        if (primary.groupId) {
-            return scene.objects.filter(o => o.groupId === primary.groupId);
+        if (primary.mountGroupId || primary.groupId) {
+            return scene.objects.filter(o =>
+                (primary.mountGroupId && o.mountGroupId === primary.mountGroupId) ||
+                (primary.groupId && o.groupId === primary.groupId)
+            );
         }
         return [primary];
     }
@@ -1400,6 +1403,7 @@
         const sorted = scene.objects.filter(isObjectVisibleToCurrentUser).sort((a, b) => (a.zIndex || 0) - (b.zIndex || 0));
         const activeObj = scene.objects.find(o => o.id === uiState.activeId && isObjectVisibleToCurrentUser(o));
         const activeGroupId = activeObj?.groupId || null;
+        const activeMountGroupId = activeObj?.mountGroupId || null;
         const groupSpannedRendered = new Set();
 
         const groupBuckets = new Map();
@@ -1432,6 +1436,10 @@
             const clusterInfo = objClusterMap.get(obj.id) || null;
             const r = BASE_R * (SIZE_MULT[obj.size] || 1);
             const isSelected = uiState.selectedIds.includes(obj.id);
+            const isGroupPeer = Boolean(
+                (activeGroupId && obj.groupId === activeGroupId) ||
+                (activeMountGroupId && obj.mountGroupId === activeMountGroupId)
+            );
             const isGroupPeer = Boolean(activeGroupId && obj.groupId === activeGroupId);
             const grp = obj.groupId ? scene.groups?.[obj.groupId] : null;
             const hasGroupArt = Boolean(grp && grp.artSrc);
@@ -1498,7 +1506,10 @@
                 const lastMemberInSorted = sorted.filter(m => objClusterMap.get(m.id) === clusterInfo).pop();
                 if (obj === lastMemberInSorted) {
                     const anySelected = clusterInfo.cluster.some(m => uiState.selectedIds.includes(m.id));
-                    const anyGroupPeer = Boolean(activeGroupId && clusterInfo.groupId === activeGroupId);
+                    const anyGroupPeer = Boolean(
+                        (activeGroupId && clusterInfo.groupId === activeGroupId) ||
+                        (activeMountGroupId && clusterInfo.cluster.some(m => m.mountGroupId === activeMountGroupId))
+                    );
                     const grpAnchor = clusterInfo.cluster.find(m => m.id === scene.groups?.[clusterInfo.groupId]?.anchorId) || clusterInfo.cluster[0];
                     const maxOpacity = Math.max(...clusterInfo.cluster.map(m => m.opacity ?? 1));
 
@@ -1796,7 +1807,7 @@
             if (document.activeElement !== notesIn) notesIn.value = obj.notes || "";
             card.querySelector(".cm-hex-note-badge").textContent = obj.groupId
                 ? `Size ${obj.size} (Linked)`
-                : `Size ${obj.size}`;
+                : (obj.mountGroupId ? `Size ${obj.size} (Mounted)` : `Size ${obj.size}`);
         });
 
         overlayLayer.querySelectorAll(".cm-hex-note-card").forEach(el => {
@@ -2160,7 +2171,10 @@
 
             if (canEditHexObject(hit) && !hit.locked) {
                 const moveObjs = getActiveMoveSet().filter(o =>
-                    (canEditHexObject(o) || (hit.groupId && o.groupId === hit.groupId)) && !o.locked
+                    (canEditHexObject(o) ||
+                        (hit.groupId && o.groupId === hit.groupId) ||
+                        (hit.mountGroupId && o.mountGroupId === hit.mountGroupId)) &&
+                    !o.locked
                 );
                 if (moveObjs.length > 0) {
                     flushAllCoalescedUndo();
@@ -2501,6 +2515,7 @@
             ...(typeof opts.artOverflow === "boolean" ? { artOverflow: opts.artOverflow } : {}),
             zIndex: opts.zIndex ?? getNextZ(),
             groupId: opts.groupId || null,
+            mountGroupId: opts.mountGroupId || null,
             showText: !!opts.showText,
             textOffsetX: 24,
             textOffsetY: -24,
@@ -2862,10 +2877,28 @@
         });
     }
 
+    function countDistinctArtSources(objs) {
+        let count = 0;
+        let hasGroupArt = false;
+        const countedGroups = new Set();
+        for (const o of objs) {
+            if (o.groupId && scene.groups?.[o.groupId]?.artSrc) {
+                hasGroupArt = true;
+                if (!countedGroups.has(o.groupId)) {
+                    countedGroups.add(o.groupId);
+                    count++;
+                }
+                continue;
+            }
+            if (o.artSrc) count++;
+        }
+        return { count, hasGroupArt };
+    }
+
     function linkSelectedHexes() {
         const objs = getActiveMoveSet();
         if (objs.length < 2) {
-            alert("Shift+Click at least 2 hexes to link them together.");
+            alert("Shift+Click or Box Select at least 2 hexes to link them together.");
             return;
         }
         const { isLoreMaster } = getPartyContext();
@@ -2875,6 +2908,22 @@
         }
         flushAllCoalescedUndo();
         const beforeObjs = objs.map(cloneJson);
+
+        const { count: artCount, hasGroupArt } = countDistinctArtSources(objs);
+        if (artCount > 1 || hasGroupArt) {
+            const mountGroupId = `mnt_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`;
+            objs.forEach(o => { o.mountGroupId = mountGroupId; });
+            pushUndoEntry(buildDeltaEntry(
+                "Link mounted objects",
+                { objects: beforeObjs },
+                { objects: objs.map(cloneJson) }
+            ));
+            renderSidebar();
+            requestRender();
+            emitObjectsChanged(objs);
+            return;
+        }
+
         const groupId = `grp_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`;
         const anchor = objs[0];
         scene.groups[groupId] = {
@@ -2901,10 +2950,45 @@
 
     function unlinkSelectedHexes() {
         const active = scene.objects.find(o => o.id === uiState.activeId);
-        if (!active || !active.groupId) return;
+        if (!active) return;
+        const { isLoreMaster } = getPartyContext();
+
+        if (active.mountGroupId) {
+            const mid = active.mountGroupId;
+            const members = scene.objects.filter(o => o.mountGroupId === mid);
+            if (!isLoreMaster && !members.some(canEditHexObject)) {
+                alert("You can only break links on groups containing your own hexes.");
+                return;
+            }
+            flushAllCoalescedUndo();
+            const beforeObjs = members.map(cloneJson);
+
+            if (isLoreMaster || members.every(canEditHexObject)) {
+                members.forEach(o => { o.mountGroupId = null; });
+            } else {
+                const toDetach = members.filter(canEditHexObject);
+                const remaining = members.filter(o => !canEditHexObject(o));
+                toDetach.forEach(o => { o.mountGroupId = null; });
+                if (remaining.length <= 1) {
+                    remaining.forEach(o => { o.mountGroupId = null; });
+                }
+            }
+
+            pushUndoEntry(buildDeltaEntry(
+                "Unlink mounted objects",
+                { objects: beforeObjs },
+                { objects: members.map(cloneJson) }
+            ));
+            uiState.selectedIds = [active.id];
+            renderSidebar();
+            requestRender();
+            emitObjectsChanged(members);
+            return;
+        }
+
+        if (!active.groupId) return;
         const gid = active.groupId;
         const members = scene.objects.filter(o => o.groupId === gid);
-        const { isLoreMaster } = getPartyContext();
 
         if (!isLoreMaster && !members.some(canEditHexObject)) {
             alert("You can only break links on groups containing your own hexes.");
