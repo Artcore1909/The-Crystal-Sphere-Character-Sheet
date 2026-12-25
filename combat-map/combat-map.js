@@ -1440,7 +1440,6 @@
                 (activeGroupId && obj.groupId === activeGroupId) ||
                 (activeMountGroupId && obj.mountGroupId === activeMountGroupId)
             );
-            const isGroupPeer = Boolean(activeGroupId && obj.groupId === activeGroupId);
             const grp = obj.groupId ? scene.groups?.[obj.groupId] : null;
             const hasGroupArt = Boolean(grp && grp.artSrc);
 
