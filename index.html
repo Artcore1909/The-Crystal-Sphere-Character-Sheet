@@ -30293,7 +30293,19 @@ const compendiumRegistry = {
     "Animal": [
         { 
             name: "Bear", 
-            description: "Bears are relatively intelligent animals that are very protective of their sleuth and incredibly strong. Bears are great hunters due to their keen senses, but tend to ignore people unless provoked. Glow bears are a variety of bear found exclusively in the Sculpted Darkness; they are mostly fleshy but have patches of glowing moss-like fur.",
+            description: "Bears are relatively intelligent animals that are very protective of their sleuth and incredibly strong. Bears are great hunters due to their keen senses, but tend to ignore people unless provoked.",
+            size: "2B", 
+            pace: "26 land; 9 swim", 
+            vit: 40, 
+            mana: 17, 
+            avoid: "6d; cc2", 
+            aspects: { dex: 6, hel: 8, str: 8, act: 5, int: 2, ver: 1 }, 
+            attacks: ["Bite: 6d+1; Crush", "Claw: 6d+2; Bash & Slash", "Trample: 6d+6; Crush"], 
+            abilities: [] 
+        },
+        { 
+            name: "Bear, Glow", 
+            description: "Glow bears are a variety exclusive to the Sculpted Darkness; they are mostly fleshy but have patches of glowing moss-like fur.",
             size: "2B", 
             pace: "26 land; 9 swim", 
             vit: 40, 
@@ -30346,6 +30358,18 @@ const compendiumRegistry = {
         { 
             name: "Boar", 
             description: "Boars are aggressive, tusked swine that roam the forest in small herds. When frightened, boars will frantically attack whomever they can get their tusks in.",
+            size: "B", 
+            pace: "18", 
+            vit: 25, 
+            mana: 11, 
+            avoid: "5d", 
+            aspects: { dex: 5, hel: 5, str: 5, act: 3, int: 2, ver: 1 }, 
+            attacks: ["Gore: 5d; Thrust"], 
+            abilities: [] 
+        },
+        { 
+            name: "Boar, Glow", 
+            description: "Glow boars are a variety exclusive to the Sculpted Darkness; they are mostly fleshy but have patches of glowing moss-like fur.",
             size: "B", 
             pace: "18", 
             vit: 25, 
@@ -30634,6 +30658,18 @@ const compendiumRegistry = {
             abilities: ["Fire Corona", "Rend"] 
         },
         { 
+            name: "Lion, Glow", 
+            description: "Glow lions are a variety exclusive to the Sculpted Darkness; they are mostly fleshy but have patches of glowing moss-like fur.",
+            size: "2B", 
+            pace: "37", 
+            vit: 60, 
+            mana: 22, 
+            avoid: "6d+4", 
+            aspects: { dex: 10, hel: 12, str: 12, act: 6, int: 2, ver: 2 }, 
+            attacks: ["Bite: 6d+5; Crush", "Claw: 6d+5; Crush, Slash, or Bash", "Rend: 6d+6; Slash"], 
+            abilities: ["Rend"] 
+        },
+        { 
             name: "Lion, Mountain", 
             description: "Mountain lions are the large cats of the mountains and Hill Country.",
             size: "2B", 
@@ -30864,6 +30900,18 @@ const compendiumRegistry = {
         { 
             name: "Wolf", 
             description: "Wolves are pack animals that surround a single target if able. While the alpha takes the target on directly, the rest of the pack harry its flanks and rear. Wolves can be encountered in any of the forested areas of the empire and throughout the Frosinland.",
+            size: "2A", 
+            pace: "22", 
+            vit: 50, 
+            mana: 24, 
+            avoid: "6d+4; Elude", 
+            aspects: { dex: 10, hel: 10, str: 10, act: 6, int: 3, ver: 3 }, 
+            attacks: ["Bite: 6d+4; Crush or Slash"], 
+            abilities: ["Elusive"] 
+        },
+        { 
+            name: "Wolf, Glow", 
+            description: "Glow wolves are a variety exclusive to the Sculpted Darkness; they are mostly fleshy but have patches of glowing moss-like fur.",
             size: "2A", 
             pace: "22", 
             vit: 50, 
@@ -31758,6 +31806,18 @@ const compendiumRegistry = {
         {
             name: "Quadricorn",
             description: "The quadricorn is a fearsome 4-horned beast tamed only by the most indomitable of the Gurzim. They are very aggressive and will attack for such little provocation as one walking on their side of the river. They are encountered in the Grasslands and in the Daar Between the Mountains and the River.",
+            size: "2C",
+            pace: "26",
+            vit: 110,
+            mana: 16,
+            avoid: "3d+12; cc4",
+            aspects: { dex: 3, hel: 22, str: 22, act: 4, int: 2, ver: 2 },
+            attacks: ["Gore [Size C]: 6d+5; Thrust, cc4", "Kick [Size C]: 6d+17; Bash, cc3", "Trample: 6d+18; Crush"],
+            abilities: ["Deadly Trample", "Natural Armor [Fur]"]
+        },
+        {
+            name: "Quadricorn, Glow",
+            description: "Glow quadricorn are a variety exclusive the Sculpted Darkness; they are mostly fleshy but have patches of glowing moss-like fur.",
             size: "2C",
             pace: "26",
             vit: 110,
