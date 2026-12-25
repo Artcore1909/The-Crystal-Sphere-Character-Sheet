@@ -39,7 +39,7 @@ window.COMBAT_MAP_ASSETS = {
        { name: "Lion", file: "Lion.png" },
        { name: "Living Air", file: "LivingAir.png" },
        { name: "Living Flame", file: "LivingFlame.png" },
-       { name: "Living Fog", file: "Living Fog.png" },
+       { name: "Living Fog", file: "LivingFog.png" },
        { name: "Living Frost", file: "LivingFrost.png" },
        { name: "Living Light", file: "LivingLight.png" },
        { name: "Living Lightning", file: "LivingLightning.png" },
