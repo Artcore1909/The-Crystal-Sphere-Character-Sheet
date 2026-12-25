@@ -1068,6 +1068,112 @@
         ctx.restore();
     }
 
+    function clipSegmentIntervalAgainstHex(ax, ay, bx, by, peer) {
+        const r = BASE_R * (SIZE_MULT[peer.size] || 1);
+        const apothem = (SQRT3 / 2) * r + 0.1;
+        const rot = -((peer.rotDeg || 0) * Math.PI) / 180;
+        const cos = Math.cos(rot);
+        const sin = Math.sin(rot);
+
+        const dax = ax - peer.x;
+        const day = ay - peer.y;
+        const dbx = bx - peer.x;
+        const dby = by - peer.y;
+
+        const lax = dax * cos - day * sin;
+        const lay = dax * sin + day * cos;
+        const lbx = dbx * cos - dby * sin;
+        const lby = dbx * sin + dby * cos;
+
+        const ldx = lbx - lax;
+        const ldy = lby - lay;
+
+        let t0 = 0;
+        let t1 = 1;
+        for (let k = 0; k < 6; k++) {
+            const ang = ((k * 2 + 1) * Math.PI) / 6;
+            const ux = Math.cos(ang);
+            const uy = Math.sin(ang);
+            const p = ldx * ux + ldy * uy;
+            const q = apothem - (lax * ux + lay * uy);
+
+            if (Math.abs(p) < 1e-9) {
+                if (q < 0) return null;
+            } else {
+                const t = q / p;
+                if (p > 0) {
+                    if (t < t0) return null;
+                    if (t < t1) t1 = t;
+                } else {
+                    if (t > t1) return null;
+                    if (t > t0) t0 = t;
+                }
+            }
+        }
+        return t0 < t1 - 1e-4 ? [t0, t1] : null;
+    }
+
+    function traceUnsharedHexBorderPath(targetCtx, obj, groupPeers) {
+        const r = BASE_R * (SIZE_MULT[obj.size] || 1);
+        const rad = ((obj.rotDeg || 0) * Math.PI) / 180;
+        const verts = [];
+        for (let i = 0; i < 6; i++) {
+            const a = (i * Math.PI) / 3 + rad;
+            verts.push({
+                x: obj.x + r * Math.cos(a),
+                y: obj.y + r * Math.sin(a)
+            });
+        }
+
+        targetCtx.beginPath();
+        for (let i = 0; i < 6; i++) {
+            const A = verts[i];
+            const B = verts[(i + 1) % 6];
+            const dx = B.x - A.x;
+            const dy = B.y - A.y;
+            const len = Math.hypot(dx, dy);
+            if (len < 1e-6) continue;
+
+            const midX = (A.x + B.x) * 0.5;
+            const midY = (A.y + B.y) * 0.5;
+            let nx = dy / len;
+            let ny = -dx / len;
+            if (nx * (midX - obj.x) + ny * (midY - obj.y) < 0) {
+                nx = -nx;
+                ny = -ny;
+            }
+
+            const eps = 0.75;
+            const sx = A.x + nx * eps;
+            const sy = A.y + ny * eps;
+            const ex = B.x + nx * eps;
+            const ey = B.y + ny * eps;
+
+            let visible = [[0, 1]];
+            for (const peer of groupPeers) {
+                const hit = clipSegmentIntervalAgainstHex(sx, sy, ex, ey, peer);
+                if (!hit) continue;
+                const [c0, c1] = hit;
+                const nextVisible = [];
+                for (const [v0, v1] of visible) {
+                    if (c1 <= v0 || c0 >= v1) {
+                        nextVisible.push([v0, v1]);
+                    } else {
+                        if (c0 > v0 + 1e-4) nextVisible.push([v0, c0]);
+                        if (c1 < v1 - 1e-4) nextVisible.push([c1, v1]);
+                    }
+                }
+                visible = nextVisible;
+                if (visible.length === 0) break;
+            }
+
+            for (const [v0, v1] of visible) {
+                targetCtx.moveTo(A.x + dx * v0, A.y + dy * v0);
+                targetCtx.lineTo(A.x + dx * v1, A.y + dy * v1);
+            }
+        }
+    }
+   
     function drawScene() {
         if (!canvas || !ctx) return;
         const dpr = window.devicePixelRatio || 1;
@@ -1255,12 +1361,23 @@
                 drawGroupSpannedArt(obj.groupId);
             }
 
-            ctx.save();
-            ctx.translate(obj.x, obj.y);
-            ctx.rotate(((obj.rotDeg || 0) * Math.PI) / 180);
-            ctx.globalAlpha = (obj.opacity ?? 1) * (obj.hidden ? 0.65 : 1);
+            const groupPeers = obj.groupId
+                ? sorted.filter(p => p.id !== obj.id && p.groupId === obj.groupId && Boolean(p.hidden) === Boolean(obj.hidden))
+                : [];
 
-            drawHexPath(ctx, 0, 0, r);
+            ctx.save();
+            ctx.globalAlpha = (obj.opacity ?? 1) * (obj.hidden ? 0.65 : 1);
+            ctx.lineJoin = "round";
+            ctx.lineCap = "round";
+
+            if (groupPeers.length > 0) {
+                traceUnsharedHexBorderPath(ctx, obj, groupPeers);
+            } else {
+                ctx.translate(obj.x, obj.y);
+                ctx.rotate(((obj.rotDeg || 0) * Math.PI) / 180);
+                drawHexPath(ctx, 0, 0, r);
+            }
+
             if (isSelected) {
                 ctx.strokeStyle = "#f59e0b";
                 ctx.lineWidth = Math.max(2.5, 3 / cam.zoom);
