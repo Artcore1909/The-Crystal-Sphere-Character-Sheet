@@ -2352,7 +2352,8 @@
         spawnCreatureGroup(pName, p.size || "A", notes, "transparent", {
             role: "pet",
             prefKey: `pet_${idx + 1}`,
-            offsetX
+            offsetX,
+            artCandidates: [pName, p.catalogName]
         });
     }
 
