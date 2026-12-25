@@ -216,7 +216,8 @@
                 scale: grp.artScale || 1,
                 x: grp.artX || 0,
                 y: grp.artY || 0,
-                rotDeg: grp.artRotDeg || 0
+                rotDeg: grp.artRotDeg || 0,
+                ...(typeof grp.artOverflow === "boolean" ? { overflow: grp.artOverflow } : {})
             } : null;
         } else {
             targetMap[meta.key].parts[meta.partIndex || 0] = obj.artSrc ? {
@@ -224,7 +225,8 @@
                 scale: obj.artScale || 1,
                 x: obj.artX || 0,
                 y: obj.artY || 0,
-                rotDeg: obj.artRotDeg || 0
+                rotDeg: obj.artRotDeg || 0,
+                ...(typeof obj.artOverflow === "boolean" ? { overflow: obj.artOverflow } : {})
             } : null;
         }
         saveUserArtPrefs(prefs);
@@ -271,7 +273,8 @@
                                 scale: pObj.scale ?? 1,
                                 x: pObj.x ?? 0,
                                 y: pObj.y ?? 0,
-                                rotDeg: pObj.rotDeg ?? 0
+                                rotDeg: pObj.rotDeg ?? 0,
+                                ...(pObj.overflow !== undefined ? { overflow: !!pObj.overflow } : {})
                             };
                         }),
                         groupArt: null
@@ -285,7 +288,8 @@
                             scale: cfg.scale ?? 1,
                             x: cfg.x ?? 0,
                             y: cfg.y ?? 0,
-                            rotDeg: cfg.rotDeg ?? 0
+                            rotDeg: cfg.rotDeg ?? 0,
+                            ...(cfg.overflow !== undefined ? { overflow: !!cfg.overflow } : {})
                         }
                     };
                 }
@@ -305,13 +309,56 @@
                         scale: 1,
                         x: 0,
                         y: 0,
-                        rotDeg: 0
+                        rotDeg: 0,
+                        ...(match.overflow !== undefined ? { overflow: !!match.overflow } : {})
                     }
                 };
             }
         }
 
         return null;
+    }
+
+    function isManifestOverflowArt(src) {
+        if (!src) return false;
+        const assets = window.COMBAT_MAP_ASSETS || {};
+        const targetFile = extractAssetFilename(src).toLowerCase();
+        if (!targetFile) return false;
+
+        if (Array.isArray(assets.hexArt)) {
+            const match = assets.hexArt.find(a =>
+                a && a.file && extractAssetFilename(a.file).toLowerCase() === targetFile
+            );
+            if (match && match.overflow) return true;
+        }
+
+        const creatureMap = assets.creatureArt || {};
+        for (const rawCfg of Object.values(creatureMap)) {
+            if (!rawCfg || typeof rawCfg !== "object") continue;
+            if (rawCfg.file && extractAssetFilename(rawCfg.file).toLowerCase() === targetFile && rawCfg.overflow) {
+                return true;
+            }
+            if (Array.isArray(rawCfg.parts)) {
+                for (const p of rawCfg.parts) {
+                    if (p && typeof p === "object" && p.file && extractAssetFilename(p.file).toLowerCase() === targetFile && p.overflow) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    function isHexArtOverflow(obj) {
+        if (!obj) return false;
+        if (typeof obj.artOverflow === "boolean") return obj.artOverflow;
+        return isManifestOverflowArt(obj.artSrc);
+    }
+
+    function isGroupArtOverflow(grp) {
+        if (!grp) return false;
+        if (typeof grp.artOverflow === "boolean") return grp.artOverflow;
+        return isManifestOverflowArt(grp.artSrc);
     }
 
     // ---------------------------------------------------------------------
@@ -1048,15 +1095,17 @@
         ctx.rotate(aRad);
         ctx.globalAlpha = (anchor.opacity ?? 1) * (anyGroupHidden ? 0.42 : 1);
 
-        ctx.beginPath();
-        localClusters.forEach(({ localPoly }) => {
-            localPoly.forEach((p, idx) => {
-                if (idx === 0) ctx.moveTo(p.x, p.y);
-                else ctx.lineTo(p.x, p.y);
+        if (!isGroupArtOverflow(grp)) {
+            ctx.beginPath();
+            localClusters.forEach(({ localPoly }) => {
+                localPoly.forEach((p, idx) => {
+                    if (idx === 0) ctx.moveTo(p.x, p.y);
+                    else ctx.lineTo(p.x, p.y);
+                });
+                ctx.closePath();
             });
-            ctx.closePath();
-        });
-        ctx.clip();
+            ctx.clip();
+        }
 
         localClusters.forEach(({ localPoly, fillCol }) => {
             if (fillCol) {
@@ -1405,13 +1454,18 @@
                         ctx.restore();
                     }
                 }
-                drawHexPath(ctx, 0, 0, r);
+                const overflowArt = isHexArtOverflow(obj);
                 ctx.save();
-                ctx.clip();
+                if (!overflowArt) {
+                    drawHexPath(ctx, 0, 0, r);
+                    ctx.clip();
+                }
                 if (!clusterInfo && obj.color && obj.color !== "transparent") {
+                    drawHexPath(ctx, 0, 0, r);
                     ctx.fillStyle = obj.color;
                     ctx.fill();
                 } else if (clusterInfo && obj.color && obj.color !== "transparent" && !clusterInfo.cluster.every(m => m.color === obj.color)) {
+                    drawHexPath(ctx, 0, 0, r);
                     ctx.fillStyle = obj.color;
                     ctx.fill();
                 }
@@ -2444,6 +2498,7 @@
             artX: opts.artX || 0,
             artY: opts.artY || 0,
             artRotDeg: opts.artRotDeg || 0,
+            ...(typeof opts.artOverflow === "boolean" ? { artOverflow: opts.artOverflow } : {}),
             zIndex: opts.zIndex ?? getNextZ(),
             groupId: opts.groupId || null,
             showText: !!opts.showText,
@@ -2527,6 +2582,7 @@
                 artX: typeof pEntry === "object" && pEntry ? (pEntry.x || 0) : 0,
                 artY: typeof pEntry === "object" && pEntry ? (pEntry.y || 0) : 0,
                 artRotDeg: typeof pEntry === "object" && pEntry ? (pEntry.rotDeg || 0) : 0,
+                ...(typeof pEntry === "object" && pEntry && typeof pEntry.overflow === "boolean" ? { artOverflow: pEntry.overflow } : {}),
                 groupId,
                 spawnMeta: opts.role ? { role: opts.role, key: opts.prefKey, partIndex: i } : null,
                 skipSelect: true
@@ -2543,6 +2599,7 @@
                 artX: effectiveGroupArt?.x || 0,
                 artY: effectiveGroupArt?.y || 0,
                 artRotDeg: effectiveGroupArt?.rotDeg || 0,
+                ...(typeof effectiveGroupArt?.overflow === "boolean" ? { artOverflow: effectiveGroupArt.overflow } : {}),
                 anchorId: createdObjs[0]?.id || null
             };
             emitGroupChanged(groupId);
@@ -4455,11 +4512,13 @@
                 if (activeObj.groupId && canEditGroupMetadata(activeObj.groupId)) {
                     if (!scene.groups[activeObj.groupId]) scene.groups[activeObj.groupId] = {};
                     scene.groups[activeObj.groupId].artSrc = src;
+                    delete scene.groups[activeObj.groupId].artOverflow;
                     scene.groups[activeObj.groupId].anchorId = scene.groups[activeObj.groupId].anchorId || activeObj.id;
                     rememberObjectArtChoice(activeObj, true);
                     emitGroupChanged(activeObj.groupId);
                 } else {
                     activeObj.artSrc = src;
+                    delete activeObj.artOverflow;
                     rememberObjectArtChoice(activeObj, false);
                     emitObjectsChanged([activeObj]);
                 }
@@ -4482,6 +4541,7 @@
                     scene.groups[activeObj.groupId].artX = 0;
                     scene.groups[activeObj.groupId].artY = 0;
                     scene.groups[activeObj.groupId].artRotDeg = 0;
+                    delete scene.groups[activeObj.groupId].artOverflow;
                     rememberObjectArtChoice(activeObj, true);
                     emitGroupChanged(activeObj.groupId);
                 }
@@ -4490,6 +4550,7 @@
                 activeObj.artX = 0;
                 activeObj.artY = 0;
                 activeObj.artRotDeg = 0;
+                delete activeObj.artOverflow;
                 rememberObjectArtChoice(activeObj, false);
                 pushUndoEntry(buildDeltaEntry("Clear hex art", beforeSnap, captureArtSnap()));
                 emitObjectsChanged([activeObj]);
