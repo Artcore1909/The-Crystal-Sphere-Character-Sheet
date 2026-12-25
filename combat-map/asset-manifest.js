@@ -59,6 +59,7 @@ creatureArt: {
         // Examples for future creatures:
         // "Bear, Sun": { file: "SunBear.png", scale: 1.1, x: 0, y: 0, rotDeg: 0 },
         // "Horse": { parts: ["Horse_Front.png", "Horse_Rear.png"] }
+       "Badgerknight": { file: "Badgerknight.png", overflow: true },
        "Bear": { file: "Bear.png", scale: 0.65 },
        "Bear, Glow": { file: "GlowBear.png", scale: 0.65 },
        "Boar": { file: "Boar.png", scale: 0.53 },
