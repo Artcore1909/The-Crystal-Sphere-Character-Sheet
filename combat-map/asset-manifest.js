@@ -23,17 +23,20 @@ window.COMBAT_MAP_ASSETS = {
     hexArt: [
        { name: "Badgerknight", file: "Badgerknight.png" },
        { name: "Bear", file: "Bear.png" },
+       { name: "Boar", file: "Boar.png" },
        { name: "Knight", file: "Knight.png" },
        { name: "Glow Bear", file: "GlowBear.png" },
        { name: "Glow Boar", file: "GlowBoar.png" },
        { name: "Glow Granas", file: "GlowGranas.png" },
        { name: "Glow Lion", file: "GlowLion.png" },
-       { name: "Glow Rhino", file: "GlowRhino.png" },
+       { name: "Glow Quadricorn", file: "GlowQuadricorn.png" },
        { name: "Glow Wolf", file: "GlowWolf.png" },
        { name: "Gnole", file: "GnoleWarrior.png" },
        { name: "Goblin", file: "GoblinSpear.png" },
+       { name: "Granas", file: "Granas.png" },
        { name: "Horse", file: "Horse.png" },
        { name: "Kappa", file: "Kappa.png" },
+       { name: "Lion", file: "Lion.png" },
        { name: "Living Air", file: "LivingAir.png" },
        { name: "Living Flame", file: "LivingFlame.png" },
        { name: "Living Fog", file: "Living Fog.png" },
@@ -48,7 +51,9 @@ window.COMBAT_MAP_ASSETS = {
        { name: "Ogre", file: "Ogre.png" },
        { name: "Oldra", file: "OldraWarrior.png" },
        { name: "Oni-hiryū", file: "WyvernMount.png" },
-       { name: "Giant Spider", file: "GiantSpider.png" }
+       { name: "Giant Spider", file: "GiantSpider.png" },
+       { name: "Quadricorn", file: "Quadricorn.png" },
+       { name: "Wolf", file: "Wolf.png" },
     ],
 creatureArt: {
         // Examples for future creatures:
