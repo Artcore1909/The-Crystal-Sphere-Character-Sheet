@@ -30,7 +30,8 @@ window.COMBAT_MAP_ASSETS = {
        { name: "Lizardfolk", file: "Lizardfolk.png" },
        { name: "Ogre", file: "Ogre.png" },
        { name: "Oldra", file: "OldraWarrior.png" },
-       { name: "Oni-hiryū", file: "WyvernMount.png" }
+       { name: "Oni-hiryū", file: "WyvernMount.png" },
+       { name: "Giant Spider", file: "GiantSpider.png" }
     ],
 creatureArt: {
         // Examples for future creatures:
