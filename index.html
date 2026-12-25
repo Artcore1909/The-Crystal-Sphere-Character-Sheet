@@ -12737,6 +12737,10 @@ const tooltipRegistry = {
         title: "Share Senses",
         description: "The creature can see, hear, feel, taste, and smell what his thrall is experiencing at will."
     },
+    "slither": {
+        title: "Slither",
+        description: "The creature's affot charge bonus is limited to their size x one hex."
+    },
     "soporific_touch": {
         title: "Soporific Touch",
         description: "The target must pass a Verve confrontation or fall asleep."
@@ -16365,7 +16369,7 @@ function syncTreeAllocationToExtraTraining(sanitizedKey, currentLevel) {
         "Antaeon": { size: "B", pace: 9,  dex: 0,  hel: 0,  str: 0,  act: 2,  int: 2,  ver: 2,  hap: 0 },
         "Brownies": { size: "A", pace: 6,  dex: 2,  hel: -2, str: -2, act: -1, int: -1, ver: -1, hap: 0 },
         "Canivir, Wild": { size: "B", pace: 9,  dex: 1,  hel: 0,  str: 1,  act: 0,  int: -1, ver: 0,  hap: 0 },
-        "Centaur": { size: "2B", pace: 22, dex: 3,  hel: 3,  str: 3,  act: 1,  int: 1,  ver: 1,  hap: 0 },
+        "Centaur": { size: "3B", pace: 22, dex: 3,  hel: 3,  str: 3,  act: 1,  int: 1,  ver: 1,  hap: 0 },
         "Derro": { size: "B", pace: 8,  dex: 0,  hel: 0,  str: 1,  act: 0,  int: 0,  ver: -1, hap: 0 },
         "Dhampir": { size: "B", pace: 12,  dex: 3,  hel: -2,  str: 3,  act: 3,  int: 0,  ver: 3, hap: 0 },
         "Dragon, Argent": { size: "2D", pace: 50, dex: 11, hel: 17, str: 11, act: 11, int: 11, ver: 11, hap: 0 },
@@ -16385,7 +16389,7 @@ function syncTreeAllocationToExtraTraining(sanitizedKey, currentLevel) {
         "Giant, Island": { size: "D", pace: 24,  dex: 0,  hel: 7,  str: 13, act: 3,  int: 0,  ver: 1,  hap: 0 },
         "Gnole": { size: "B", pace: 9,  dex: 1,  hel: 1,  str: 1,  act: 0,  int: -2, ver: -1, hap: 0 },
         "Goblin": { size: "B", pace: 7,  dex: 1,  hel: -1, str: -1, act: 1,  int: 1,  ver: -1, hap: 0 },
-        "Goritaur": { size: "2B", pace: 22, dex: 0,  hel: 8,  str: 8,  act: 0,  int: 0,  ver: 0,  hap: 0 },
+        "Goritaur": { size: "3B", pace: 22, dex: 0,  hel: 8,  str: 8,  act: 0,  int: 0,  ver: 0,  hap: 0 },
         "Hobgoblin": { size: "B", pace: 8,  dex: 0,  hel: 0,  str: 0,  act: 0,  int: 0,  ver: 0,  hap: 0 },
         "Kathonid": { size: "B", pace: 8,  dex: -1, hel: -1, str: -1, act: 3,  int: 3,  ver: 3,  hap: 0 },
         "Kobold": { size: "B", pace: 7,  dex: 0,  hel: -1, str: -2, act: -1, int: -2, ver: -1, hap: 0 },
@@ -16398,10 +16402,10 @@ function syncTreeAllocationToExtraTraining(sanitizedKey, currentLevel) {
         "Orc": { size: "B", pace: 8,  dex: 2,  hel: 2,  str: 2,  act: -1, int: -1, ver: -1, hap: 0 },
         "Pixie": { size: "A", pace: 22, dex: 3,  hel: -2, str: -2, act: 0,  int: 0,  ver: 0,  hap: 0 },
         "Satyr": { size: "B", pace: 9,  dex: 0,  hel: 0,  str: 0,  act: 0,  int: 0,  ver: 0,  hap: 0 },
-        "Scorpionfolk": { size: "2B", pace: 8,  dex: 1,  hel: 1,  str: 1,  act: 0,  int: 0,  ver: 0,  hap: 0 },
+        "Scorpionfolk": { size: "3B", pace: 8,  dex: 1,  hel: 1,  str: 1,  act: 0,  int: 0,  ver: 0,  hap: 0 },
         "Troll": { size: "C", pace: 12, dex: 1,  hel: 11, str: 11, act: -2, int: -2, ver: 0,  hap: 0 },
         "Troll, Frost": { size: "C", pace: 12, dex: 3,  hel: 11, str: 11, act: 1,  int: -2, ver: 0,  hap: 0 },
-        "Weftlings": { size: "2B", pace: 8,  dex: 0,  hel: 1,  str: 1,  act: 0,  int: 0,  ver: 0,  hap: 0 },
+        "Weftlings": { size: "C", pace: 8,  dex: 0,  hel: 1,  str: 1,  act: 0,  int: 0,  ver: 0,  hap: 0 },
         "Kappa": { size: "B", pace: 8, dex: 5, hel: 7, str: 7, act: -1, int: -1, ver: -1, hap: 0 },
         "Pneumon, Earth": { size: "B", pace: 8, dex: 3, hel: 11, str: 11, act: 6, int: 3, ver: 3, hap: 0 },
         "Pneumon, Fire": { size: "B", pace: 8, dex: 3, hel: 11, str: 6, act: 11, int: 3, ver: 3, hap: 0 },
@@ -20060,8 +20064,12 @@ if (isSbM) {
         // Explicitly check for small frame / Size A to retain the charge penalty (+3)
         const isSmallFrame = (sizeVal.includes("A") || race === "Haubid" || race === "Vulpivir" || race === "Brownies" || race === "Faeries" || race === "Pixie");
 
+        // Slither limits afoot charge bonus to 1x hex size (e.g., Naga 3B -> +6)
+        const raceSkills = (window.racialSkillsMap || {})[race] || [];
+        const hasSlither = race === "Naga" || raceSkills.includes("slither");
+
         const multiplierMatch = sizeVal.match(/^\d+/);
-        const multiplier = multiplierMatch ? parseInt(multiplierMatch[0]) : 1;
+        const multiplier = hasSlither ? 1 : (multiplierMatch ? parseInt(multiplierMatch[0]) : 1);
         
         let baseRate = 6; // Default to Size B (+6 per hex)
         if (isSmallFrame) baseRate = 3;
@@ -21843,7 +21851,7 @@ window.racialSkillsMap = {
     "Kobold":                     ["darkvision"],
     "Lizardfolk":                 ["poison_craft"],
     "Minotaur":                   [],
-    "Naga":                       ["constrict", "deadly_bite", "creature_frost_vulnerability"],
+    "Naga":                       ["constrict", "deadly_bite", "creature_frost_vulnerability". "slither"],
     "Naiad":                      ["creature_curse_disease_immunity", "life_bond", "meld"],
     "Ogre":                       ["darkvision", "rend"],
     "Oldra":                      ["darkvision"],
@@ -30300,7 +30308,7 @@ const compendiumRegistry = {
             mana: 17, 
             avoid: "6d; cc2", 
             aspects: { dex: 6, hel: 8, str: 8, act: 5, int: 2, ver: 1 }, 
-            attacks: ["Bite: 6d+1; Crush", "Claw: 6d+2; Bash & Slash", "Trample: 6d+6; Crush"], 
+            attacks: ["Bite: 6d+1; Crush", "Claw: 6d+2; Bash & Slash", "Trample: 6d+12; Crush"], 
             abilities: [] 
         },
         { 
@@ -30312,7 +30320,7 @@ const compendiumRegistry = {
             mana: 17, 
             avoid: "6d; cc2", 
             aspects: { dex: 6, hel: 8, str: 8, act: 5, int: 2, ver: 1 }, 
-            attacks: ["Bite: 6d+1; Crush", "Claw: 6d+2; Bash & Slash", "Trample: 6d+6; Crush"], 
+            attacks: ["Bite: 6d+1; Crush", "Claw: 6d+2; Bash & Slash", "Trample: 6d+12; Crush"], 
             abilities: [] 
         },
         { 
@@ -30324,7 +30332,7 @@ const compendiumRegistry = {
             mana: 25, 
             avoid: "6d; cc2", 
             aspects: { dex: 3, hel: 8, str: 8, act: 5, int: 2, ver: 5 }, 
-            attacks: ["Bite: 6d+1; Crush", "Claw: 6d+2; Bash & Slash", "Fire: 5d; Pain", "Trample: 6d+6; Crush"], 
+            attacks: ["Bite: 6d+1; Crush", "Claw: 6d+2; Bash & Slash", "Fire: 5d; Pain", "Trample: 6d+12; Crush"], 
             immunities: ["Fire"],
             vulnerabilities: ["Frost"],
             abilities: ["Fire Corona"] 
@@ -30515,7 +30523,7 @@ const compendiumRegistry = {
         { 
             name: "Gryphon", 
             description: "Gryphons have the body of a lion and the head and wings of an eagle. Its front legs sport giant talons while its rear legs are those of a lion. It tends to live near mountains or in the hill country. Gryphons can carry off size A or smaller creatures but are still willing to attack larger foes.",
-            size: "2B", 
+            size: "3B", 
             pace: "37 fly & land", 
             vit: 30, 
             mana: 28, 
@@ -30569,7 +30577,7 @@ const compendiumRegistry = {
             mana: 16, 
             avoid: "4d", 
             aspects: { dex: 4, hel: 10, str: 10, act: 4, int: 2, ver: 2 }, 
-            attacks: ["Bite: 6d+4; Crush", "Kick: 6d+4; Bash", "Trample: 6d+6; Bash & Crush"]
+            attacks: ["Bite: 6d+4; Crush", "Kick: 6d+4; Bash", "Trample: 6d+12; Bash & Crush"]
         },
         { 
             name: "Hyena", 
@@ -30702,7 +30710,7 @@ const compendiumRegistry = {
             mana: 16, 
             avoid: "5d", 
             aspects: { dex: 5, hel: 8, str: 7, act: 4, int: 2, ver: 2 }, 
-            attacks: ["Bite: 6d+1; Crush", "Kick: 6d+1; Bash", "Trample: 6d; Bash & Crush"]
+            attacks: ["Bite: 6d+1; Crush", "Kick: 6d+1; Bash", "Trample: 6d+6; Bash & Crush"]
         },
         { 
             name: "Pegasus", 
@@ -30713,7 +30721,7 @@ const compendiumRegistry = {
             mana: 16, 
             avoid: "4d", 
             aspects: { dex: 4, hel: 10, str: 10, act: 4, int: 2, ver: 2 }, 
-            attacks: ["Bite: 6d+4; Crush", "Kick: 6d+4; Bash", "Trample: 6d+6; Bash & Crush"]
+            attacks: ["Bite: 6d+4; Crush", "Kick: 6d+4; Bash", "Trample: 6d+12; Bash & Crush"]
         },
         { 
             name: "Phoenix", 
@@ -30882,7 +30890,7 @@ const compendiumRegistry = {
             mana: 30, 
             avoid: "6d", 
             aspects: { dex: 6, hel: 10, str: 10, act: 6, int: 2, ver: 6 }, 
-            attacks: ["Bite: 6d+4; Crush", "Gore: 6d; Thrust", "Kick: 6d+4; Bash", "Trample: 6d+6; Crush"], 
+            attacks: ["Bite: 6d+4; Crush", "Gore: 6d; Thrust", "Kick: 6d+4; Bash", "Trample: 6d+12; Crush"], 
             immunities: ["Curse", "Disease", "Magic"] 
         },
         { 
@@ -30894,7 +30902,7 @@ const compendiumRegistry = {
             mana: 19, 
             avoid: "6d+4; cc4", 
             aspects: { dex: 6, hel: 13, str: 13, act: 5, int: 2, ver: 2 }, 
-            attacks: ["Gore: 6d+3; Thrust", "Kick: 6d+7; Bash", "Trample: 6d+6; Crush"], 
+            attacks: ["Gore: 6d+3; Thrust", "Kick: 6d+7; Bash", "Trample: 6d+12; Crush"], 
             abilities: ["Light Hide"] 
         },
         { 
@@ -30906,7 +30914,7 @@ const compendiumRegistry = {
             mana: 31, 
             avoid: "6d+12; cc4", 
             aspects: { dex: 6, hel: 13, str: 13, act: 5, int: 2, ver: 8 }, 
-            attacks: ["Gore: 6d+3; Bash", "Kick: 6d+7; Bash", "Trample: 6d+6; Bash", "Fire: 6d+2; Pain"], 
+            attacks: ["Gore: 6d+3; Bash", "Kick: 6d+7; Bash", "Trample: 6d+18; Bash", "Fire: 6d+2; Pain"], 
             abilities: ["Deadly Charge", "Deadly Trample", "Fire Breath", "Plate"] 
         },
         { 
@@ -31013,13 +31021,13 @@ const compendiumRegistry = {
         {
             name: "Centaur",
             description: "Centaur are fey that resemble a man from the waist up attached to the body of a horse at its neck. Of the fey, they control the weakest magic but the strongest physical strength.",
-            size: "2B",
+            size: "3B",
             pace: "22",
             vit: 40,
             mana: 30,
             avoid: "6d",
             aspects: { dex: 8, hel: 8, str: 8, act: 6, int: 6, ver: 6 },
-            attacks: ["Kick: 6d+2; Bash", "Trample: 6d+6; Crush", "Great-bow: 6d+10; Thrust", "Atgeir: 6d+9; Thrust", "Atgeir [Butt]: 6d+3; Bash"],
+            attacks: ["Kick: 6d+2; Bash", "Trample: 6d+12; Crush", "Great-bow: 6d+10; Thrust", "Atgeir: 6d+9; Thrust", "Atgeir [Butt]: 6d+3; Bash"],
             immunities: ["Curse", "Disease"],
             abilities: ["Starlight Vision"]
         },
@@ -31164,13 +31172,13 @@ const compendiumRegistry = {
         {
             name: "Goritaur",
             description: "The Goritaur resemble a gorilla from the torso up attached to the body of a bull. They are deadly, but they are peaceful. Unlike their bestial brethren, the Goritaur hunt for and cook their food. They inhabit many of the jungle islands of the Orkipelago and hate Orcs nearly as much as the mainlanders.",
-            size: "2B",
+            size: "3B",
             pace: "22",
             vit: 65,
             mana: 25,
             avoid: "5d+4; cc4",
             aspects: { dex: 5, hel: 13, str: 13, act: 5, int: 5, ver: 5 },
-            attacks: ["Rend: 6d+7; Maim", "Slam: 6d+7; Bash", "Trample: 6d+6; Crush or Bash", "Atgeir: 6d+4; Thrust", "Atgeir [Butt]: 6d+8; Bash"],
+            attacks: ["Rend: 6d+7; Maim", "Slam: 6d+7; Bash", "Trample: 6d+12; Crush or Bash", "Atgeir: 6d+4; Thrust", "Atgeir [Butt]: 6d+8; Bash"],
             abilities: ["Light Hide", "Rend", "Starlight Vision"]
         },
         {
@@ -31356,7 +31364,7 @@ const compendiumRegistry = {
             aspects: { dex: 5, hel: 5, str: 5, act: 7, int: 7, ver: 7 },
             attacks: ["Bite: 5d; Crush & Envenom", "Constrict: 6d+4", "Machete: 5d+1; Slash", "Venom: 1d"],
             vulnerabilities: ["Frost"],
-            abilities: ["Constrict", "Deadly Bite", "Venom: TN 4 Health save"]
+            abilities: ["Constrict", "Deadly Bite", "Venom: TN 4 Health save", "Slither"]
         },
         {
             name: "Naiad",
