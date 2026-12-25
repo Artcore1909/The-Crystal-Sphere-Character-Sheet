@@ -1007,29 +1007,36 @@
         const members = scene.objects.filter(o => o.groupId === groupId && isObjectVisibleToCurrentUser(o));
         if (members.length === 0) return;
         const anyGroupHidden = members.some(m => m.hidden);
+
         const anchor = members.find(m => m.id === grp.anchorId) || members[0];
         const aRad = ((anchor.rotDeg || 0) * Math.PI) / 180;
         const cosInv = Math.cos(-aRad);
         const sinInv = Math.sin(-aRad);
 
+        const toAnchorLocal = (wx, wy) => {
+            const dx = wx - anchor.x;
+            const dy = wy - anchor.y;
+            return {
+                x: dx * cosInv - dy * sinInv,
+                y: dx * sinInv + dy * cosInv
+            };
+        };
+
         let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
-        const localShapes = members.map(m => {
-            const dx = m.x - anchor.x;
-            const dy = m.y - anchor.y;
-            const lx = dx * cosInv - dy * sinInv;
-            const ly = dx * sinInv + dy * cosInv;
-            const lRot = (((m.rotDeg || 0) - (anchor.rotDeg || 0)) * Math.PI) / 180;
-            const r = BASE_R * (SIZE_MULT[m.size] || 1);
-            for (let k = 0; k < 6; k++) {
-                const va = (k * Math.PI) / 3 + lRot;
-                const vx = lx + r * Math.cos(va);
-                const vy = ly + r * Math.sin(va);
-                if (vx < minX) minX = vx;
-                if (vx > maxX) maxX = vx;
-                if (vy < minY) minY = vy;
-                if (vy > maxY) maxY = vy;
-            }
-            return { lx, ly, r, lRot };
+        const localClusters = clusterLinkedHexes(members).map(cluster => {
+            const worldPoly = cluster.length >= 2
+                ? getClusterConvexHull(cluster)
+                : getHexWorldVertices(cluster[0]);
+            const localPoly = worldPoly.map(p => {
+                const lp = toAnchorLocal(p.x, p.y);
+                if (lp.x < minX) minX = lp.x;
+                if (lp.x > maxX) maxX = lp.x;
+                if (lp.y < minY) minY = lp.y;
+                if (lp.y > maxY) maxY = lp.y;
+                return lp;
+            });
+            const fillCol = cluster.find(m => m.color && m.color !== "transparent")?.color || null;
+            return { localPoly, fillCol };
         });
 
         const bw = maxX - minX;
@@ -1040,17 +1047,22 @@
         ctx.translate(anchor.x, anchor.y);
         ctx.rotate(aRad);
         ctx.globalAlpha = (anchor.opacity ?? 1) * (anyGroupHidden ? 0.42 : 1);
+
         ctx.beginPath();
-        localShapes.forEach(s => appendTransformedHexSubpath(ctx, s.lx, s.ly, s.r, s.lRot));
+        localClusters.forEach(({ localPoly }) => {
+            localPoly.forEach((p, idx) => {
+                if (idx === 0) ctx.moveTo(p.x, p.y);
+                else ctx.lineTo(p.x, p.y);
+            });
+            ctx.closePath();
+        });
         ctx.clip();
 
-        members.forEach((m, idx) => {
-            if (m.color && m.color !== "transparent") {
-                const s = localShapes[idx];
+        localClusters.forEach(({ localPoly, fillCol }) => {
+            if (fillCol) {
                 ctx.save();
-                ctx.beginPath();
-                appendTransformedHexSubpath(ctx, s.lx, s.ly, s.r, s.lRot);
-                ctx.fillStyle = m.color;
+                tracePolygonPath(ctx, localPoly);
+                ctx.fillStyle = fillCol;
                 ctx.fill();
                 ctx.restore();
             }
@@ -1068,110 +1080,135 @@
         ctx.restore();
     }
 
-    function clipSegmentIntervalAgainstHex(ax, ay, bx, by, peer) {
-        const r = BASE_R * (SIZE_MULT[peer.size] || 1);
-        const apothem = (SQRT3 / 2) * r + 0.1;
-        const rot = -((peer.rotDeg || 0) * Math.PI) / 180;
-        const cos = Math.cos(rot);
-        const sin = Math.sin(rot);
-
-        const dax = ax - peer.x;
-        const day = ay - peer.y;
-        const dbx = bx - peer.x;
-        const dby = by - peer.y;
-
-        const lax = dax * cos - day * sin;
-        const lay = dax * sin + day * cos;
-        const lbx = dbx * cos - dby * sin;
-        const lby = dbx * sin + dby * cos;
-
-        const ldx = lbx - lax;
-        const ldy = lby - lay;
-
-        let t0 = 0;
-        let t1 = 1;
-        for (let k = 0; k < 6; k++) {
-            const ang = ((k * 2 + 1) * Math.PI) / 6;
-            const ux = Math.cos(ang);
-            const uy = Math.sin(ang);
-            const p = ldx * ux + ldy * uy;
-            const q = apothem - (lax * ux + lay * uy);
-
-            if (Math.abs(p) < 1e-9) {
-                if (q < 0) return null;
-            } else {
-                const t = q / p;
-                if (p > 0) {
-                    if (t < t0) return null;
-                    if (t < t1) t1 = t;
-                } else {
-                    if (t > t1) return null;
-                    if (t > t0) t0 = t;
-                }
-            }
-        }
-        return t0 < t1 - 1e-4 ? [t0, t1] : null;
-    }
-
-    function traceUnsharedHexBorderPath(targetCtx, obj, groupPeers) {
+    function getHexWorldVertices(obj) {
         const r = BASE_R * (SIZE_MULT[obj.size] || 1);
         const rad = ((obj.rotDeg || 0) * Math.PI) / 180;
-        const verts = [];
+        const pts = [];
         for (let i = 0; i < 6; i++) {
             const a = (i * Math.PI) / 3 + rad;
-            verts.push({
+            pts.push({
                 x: obj.x + r * Math.cos(a),
                 y: obj.y + r * Math.sin(a)
             });
         }
+        return pts;
+    }
 
-        targetCtx.beginPath();
-        for (let i = 0; i < 6; i++) {
-            const A = verts[i];
-            const B = verts[(i + 1) % 6];
-            const dx = B.x - A.x;
-            const dy = B.y - A.y;
-            const len = Math.hypot(dx, dy);
-            if (len < 1e-6) continue;
-
-            const midX = (A.x + B.x) * 0.5;
-            const midY = (A.y + B.y) * 0.5;
-            let nx = dy / len;
-            let ny = -dx / len;
-            if (nx * (midX - obj.x) + ny * (midY - obj.y) < 0) {
-                nx = -nx;
-                ny = -ny;
-            }
-
-            const eps = 0.75;
-            const sx = A.x + nx * eps;
-            const sy = A.y + ny * eps;
-            const ex = B.x + nx * eps;
-            const ey = B.y + ny * eps;
-
-            let visible = [[0, 1]];
-            for (const peer of groupPeers) {
-                const hit = clipSegmentIntervalAgainstHex(sx, sy, ex, ey, peer);
-                if (!hit) continue;
-                const [c0, c1] = hit;
-                const nextVisible = [];
-                for (const [v0, v1] of visible) {
-                    if (c1 <= v0 || c0 >= v1) {
-                        nextVisible.push([v0, v1]);
-                    } else {
-                        if (c0 > v0 + 1e-4) nextVisible.push([v0, c0]);
-                        if (c1 < v1 - 1e-4) nextVisible.push([c1, v1]);
-                    }
-                }
-                visible = nextVisible;
-                if (visible.length === 0) break;
-            }
-
-            for (const [v0, v1] of visible) {
-                targetCtx.moveTo(A.x + dx * v0, A.y + dy * v0);
-                targetCtx.lineTo(A.x + dx * v1, A.y + dy * v1);
+    function computeConvexHull(points) {
+        if (!points || points.length < 3) return points || [];
+        const sorted = [...points].sort((a, b) => (a.x !== b.x ? a.x - b.x : a.y - b.y));
+        const unique = [];
+        for (const p of sorted) {
+            const last = unique[unique.length - 1];
+            if (!last || Math.hypot(p.x - last.x, p.y - last.y) > 0.5) {
+                unique.push(p);
             }
         }
+        if (unique.length < 3) return unique;
+
+        const cross = (o, a, b) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+
+        const lower = [];
+        for (const p of unique) {
+            while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], p) <= 1e-3) {
+                lower.pop();
+            }
+            lower.push(p);
+        }
+
+        const upper = [];
+        for (let i = unique.length - 1; i >= 0; i--) {
+            const p = unique[i];
+            while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], p) <= 1e-3) {
+                upper.pop();
+            }
+            upper.push(p);
+        }
+
+        lower.pop();
+        upper.pop();
+        return lower.concat(upper);
+    }
+
+    function clusterLinkedHexes(members) {
+        const visited = new Set();
+        const clusters = [];
+        for (const start of members) {
+            if (visited.has(start.id)) continue;
+            const queue = [start];
+            const cluster = [];
+            visited.add(start.id);
+            while (queue.length > 0) {
+                const cur = queue.shift();
+                cluster.push(cur);
+                const r1 = BASE_R * (SIZE_MULT[cur.size] || 1);
+                for (const other of members) {
+                    if (visited.has(other.id)) continue;
+                    const r2 = BASE_R * (SIZE_MULT[other.size] || 1);
+                    const dist = Math.hypot(other.x - cur.x, other.y - cur.y);
+                    if (dist <= (r1 + r2) * 1.02 + 2) {
+                        visited.add(other.id);
+                        queue.push(other);
+                    }
+                }
+            }
+            clusters.push(cluster);
+        }
+        return clusters;
+    }
+
+    function getClusterConvexHull(cluster) {
+        const allVerts = [];
+        cluster.forEach(m => {
+            allVerts.push(...getHexWorldVertices(m));
+        });
+        return computeConvexHull(allVerts);
+    }
+
+    function tracePolygonPath(targetCtx, pts) {
+        if (!pts || pts.length < 3) return;
+        targetCtx.beginPath();
+        pts.forEach((p, idx) => {
+            if (idx === 0) targetCtx.moveTo(p.x, p.y);
+            else targetCtx.lineTo(p.x, p.y);
+        });
+        targetCtx.closePath();
+    }
+
+    function pointInPolygon(px, py, poly) {
+        let inside = false;
+        for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+            const xi = poly[i].x, yi = poly[i].y;
+            const xj = poly[j].x, yj = poly[j].y;
+            const intersect = ((yi > py) !== (yj > py)) &&
+                (px < ((xj - xi) * (py - yi)) / ((yj - yi) || 1e-12) + xi);
+            if (intersect) inside = !inside;
+        }
+        return inside;
+    }
+
+    function findHitHexObject(wx, wy) {
+        const sortedDesc = [...scene.objects].filter(isObjectVisibleToCurrentUser).sort((a, b) => (b.zIndex || 0) - (a.zIndex || 0));
+        const directHit = sortedDesc.find(o => pointInHexObject(wx, wy, o));
+        if (directHit) return directHit;
+
+        const groupMap = new Map();
+        sortedDesc.forEach(o => {
+            if (!o.groupId) return;
+            if (!groupMap.has(o.groupId)) groupMap.set(o.groupId, []);
+            groupMap.get(o.groupId).push(o);
+        });
+        for (const members of groupMap.values()) {
+            if (members.length < 2) continue;
+            for (const cluster of clusterLinkedHexes(members)) {
+                if (cluster.length < 2) continue;
+                const hull = getClusterConvexHull(cluster);
+                if (pointInPolygon(wx, wy, hull)) {
+                    return cluster[0];
+                }
+            }
+        }
+        return null;
     }
    
     function drawScene() {
@@ -1316,7 +1353,34 @@
         const activeGroupId = activeObj?.groupId || null;
         const groupSpannedRendered = new Set();
 
+        const groupBuckets = new Map();
         sorted.forEach(obj => {
+            if (!obj.groupId) return;
+            const bucketKey = `${obj.groupId}::${obj.hidden ? 1 : 0}`;
+            if (!groupBuckets.has(bucketKey)) groupBuckets.set(bucketKey, []);
+            groupBuckets.get(bucketKey).push(obj);
+        });
+
+        const objClusterMap = new Map();
+        const drawnClusterFills = new Set();
+        groupBuckets.forEach((members, bucketKey) => {
+            if (members.length < 2) return;
+            clusterLinkedHexes(members).forEach((cluster, cIdx) => {
+                if (cluster.length < 2) return;
+                const hull = getClusterConvexHull(cluster);
+                const info = {
+                    key: `${bucketKey}::${cIdx}`,
+                    groupId: cluster[0].groupId,
+                    cluster,
+                    hull,
+                    hidden: !!cluster[0].hidden
+                };
+                cluster.forEach(m => objClusterMap.set(m.id, info));
+            });
+        });
+
+        sorted.forEach(obj => {
+            const clusterInfo = objClusterMap.get(obj.id) || null;
             const r = BASE_R * (SIZE_MULT[obj.size] || 1);
             const isSelected = uiState.selectedIds.includes(obj.id);
             const isGroupPeer = Boolean(activeGroupId && obj.groupId === activeGroupId);
@@ -1329,10 +1393,25 @@
             ctx.globalAlpha = (obj.opacity ?? 1) * (obj.hidden ? 0.42 : 1);
 
             if (!hasGroupArt) {
+                if (clusterInfo && !drawnClusterFills.has(clusterInfo.key)) {
+                    drawnClusterFills.add(clusterInfo.key);
+                    const uniformColor = clusterInfo.cluster[0].color;
+                    if (uniformColor && uniformColor !== "transparent" && clusterInfo.cluster.every(m => m.color === uniformColor)) {
+                        ctx.save();
+                        ctx.globalAlpha = (clusterInfo.cluster[0].opacity ?? 1) * (clusterInfo.hidden ? 0.42 : 1);
+                        tracePolygonPath(ctx, clusterInfo.hull);
+                        ctx.fillStyle = uniformColor;
+                        ctx.fill();
+                        ctx.restore();
+                    }
+                }
                 drawHexPath(ctx, 0, 0, r);
                 ctx.save();
                 ctx.clip();
-                if (obj.color && obj.color !== "transparent") {
+                if (!clusterInfo && obj.color && obj.color !== "transparent") {
+                    ctx.fillStyle = obj.color;
+                    ctx.fill();
+                } else if (clusterInfo && obj.color && obj.color !== "transparent" && !clusterInfo.cluster.every(m => m.color === obj.color)) {
                     ctx.fillStyle = obj.color;
                     ctx.fill();
                 }
@@ -1361,39 +1440,61 @@
                 drawGroupSpannedArt(obj.groupId);
             }
 
-            const groupPeers = obj.groupId
-                ? sorted.filter(p => p.id !== obj.id && p.groupId === obj.groupId && Boolean(p.hidden) === Boolean(obj.hidden))
-                : [];
+            if (clusterInfo) {
+                const lastMemberInSorted = sorted.filter(m => objClusterMap.get(m.id) === clusterInfo).pop();
+                if (obj === lastMemberInSorted) {
+                    const anySelected = clusterInfo.cluster.some(m => uiState.selectedIds.includes(m.id));
+                    const anyGroupPeer = Boolean(activeGroupId && clusterInfo.groupId === activeGroupId);
+                    const grpAnchor = clusterInfo.cluster.find(m => m.id === scene.groups?.[clusterInfo.groupId]?.anchorId) || clusterInfo.cluster[0];
+                    const maxOpacity = Math.max(...clusterInfo.cluster.map(m => m.opacity ?? 1));
 
-            ctx.save();
-            ctx.globalAlpha = (obj.opacity ?? 1) * (obj.hidden ? 0.65 : 1);
-            ctx.lineJoin = "round";
-            ctx.lineCap = "round";
+                    ctx.save();
+                    ctx.globalAlpha = maxOpacity * (clusterInfo.hidden ? 0.65 : 1);
+                    ctx.lineJoin = "round";
+                    ctx.lineCap = "round";
+                    tracePolygonPath(ctx, clusterInfo.hull);
 
-            if (groupPeers.length > 0) {
-                traceUnsharedHexBorderPath(ctx, obj, groupPeers);
+                    if (anySelected) {
+                        ctx.strokeStyle = "#f59e0b";
+                        ctx.lineWidth = Math.max(2.5, 3 / cam.zoom);
+                    } else if (anyGroupPeer) {
+                        ctx.strokeStyle = "#38bdf8";
+                        ctx.lineWidth = Math.max(2, 2.2 / cam.zoom);
+                    } else if (clusterInfo.hidden) {
+                        ctx.strokeStyle = "#cbd5e1";
+                        ctx.setLineDash([5 / cam.zoom, 4 / cam.zoom]);
+                        ctx.lineWidth = Math.max(1.5, 1.8 / cam.zoom);
+                    } else {
+                        ctx.strokeStyle = grpAnchor.borderColor || "#2c251e";
+                        ctx.lineWidth = Math.max(1.5, 1.8 / cam.zoom);
+                    }
+                    ctx.stroke();
+                    ctx.restore();
+                }
             } else {
+                ctx.save();
                 ctx.translate(obj.x, obj.y);
                 ctx.rotate(((obj.rotDeg || 0) * Math.PI) / 180);
-                drawHexPath(ctx, 0, 0, r);
-            }
+                ctx.globalAlpha = (obj.opacity ?? 1) * (obj.hidden ? 0.65 : 1);
 
-            if (isSelected) {
-                ctx.strokeStyle = "#f59e0b";
-                ctx.lineWidth = Math.max(2.5, 3 / cam.zoom);
-            } else if (isGroupPeer) {
-                ctx.strokeStyle = "#38bdf8";
-                ctx.lineWidth = Math.max(2, 2.2 / cam.zoom);
-            } else if (obj.hidden) {
-                ctx.strokeStyle = "#cbd5e1";
-                ctx.setLineDash([5 / cam.zoom, 4 / cam.zoom]);
-                ctx.lineWidth = Math.max(1.5, 1.8 / cam.zoom);
-            } else {
-                ctx.strokeStyle = obj.borderColor || "#2c251e";
-                ctx.lineWidth = Math.max(1.5, 1.8 / cam.zoom);
+                drawHexPath(ctx, 0, 0, r);
+                if (isSelected) {
+                    ctx.strokeStyle = "#f59e0b";
+                    ctx.lineWidth = Math.max(2.5, 3 / cam.zoom);
+                } else if (isGroupPeer) {
+                    ctx.strokeStyle = "#38bdf8";
+                    ctx.lineWidth = Math.max(2, 2.2 / cam.zoom);
+                } else if (obj.hidden) {
+                    ctx.strokeStyle = "#cbd5e1";
+                    ctx.setLineDash([5 / cam.zoom, 4 / cam.zoom]);
+                    ctx.lineWidth = Math.max(1.5, 1.8 / cam.zoom);
+                } else {
+                    ctx.strokeStyle = obj.borderColor || "#2c251e";
+                    ctx.lineWidth = Math.max(1.5, 1.8 / cam.zoom);
+                }
+                ctx.stroke();
+                ctx.restore();
             }
-            ctx.stroke();
-            ctx.restore();
 
             if (obj.hidden) {
                 const badgeScale = Math.max(0.65, Math.min(1.5, SIZE_MULT[obj.size] || 1));
@@ -1955,8 +2056,7 @@
             return;
         }
 
-        const sortedDesc = [...scene.objects].filter(isObjectVisibleToCurrentUser).sort((a, b) => (b.zIndex || 0) - (a.zIndex || 0));
-        const hit = sortedDesc.find(o => pointInHexObject(wpt.x, wpt.y, o));
+        const hit = findHitHexObject(wpt.x, wpt.y);
 
         if (uiState.tool === "boxselect" || (uiState.tool === "select" && e.shiftKey)) {
             uiState.dragState = {
