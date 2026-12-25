@@ -65,6 +65,8 @@ creatureArt: {
        "Boar": { file: "Boar.png", scale: 0.53 },
        "Boar, Glow": { file: "GlowBoar.png", scale: 0.53 },
        "Granas": { file: "Granas.png", overflow: true },
+       "Lion": { file: "Lion.png", overflow: true },
+       "Lion, Glow": { file: "GlowLion.png", overflow: true },
        "Granas, Glow": { file: "GlowGranas.png", overflow: true },
        "Quadricorn": { file: "Quadricorn.png", overflow: true },
        "Quadricorn, Glow": { file: "GlowQuadricorn.png", overflow: true },
