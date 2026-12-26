@@ -30486,7 +30486,7 @@ const compendiumRegistry = {
             avoid: "6d", 
             aspects: { dex: 6, hel: 4, str: 10, act: 6, int: 4, ver: 4 }, 
             attacks: ["Bite: 6d+4; Crush", "Talon: 6d+2; Slash or Crush"], 
-            abilities: ["Devour"] 
+            abilities: ["Devour", "Keen Vision"] 
         },
         { 
             name: "Eagle, Screeching", 
@@ -30499,7 +30499,7 @@ const compendiumRegistry = {
             aspects: { dex: 4, hel: 2, str: 2, act: 6, int: 2, ver: 5 }, 
             attacks: ["Bite: 2d", "Talon: 2d", "Thunder: 5d; Daze"], 
             immunities: ["Thunder"],
-            abilities: ["Screech"] 
+            abilities: ["Keen Vision", "Screech"] 
         },
         { 
             name: "Goat, War", 
@@ -30553,24 +30553,36 @@ const compendiumRegistry = {
             description: "Gryphons have the body of a lion and the head and wings of an eagle. Its front legs sport giant talons while its rear legs are those of a lion. It tends to live near mountains or in the hill country. Gryphons can carry off size A or smaller creatures but are still willing to attack larger foes.",
             size: "3B", 
             pace: "37 fly & land", 
-            vit: 30, 
+            vit: 60, 
             mana: 28, 
-            avoid: "6d", 
-            aspects: { dex: 6, hel: 6, str: 6, act: 8, int: 2, ver: 2 }, 
-            attacks: ["Bite: 6d; Crush", "Rend: 6d; Slash", "Talon: 6d; Crush or Slash"], 
-            abilities: ["Rend"] 
+            avoid: "6d+4", 
+            aspects: { dex: 10, hel: 12, str: 12, act: 8, int: 2, ver: 2 }, 
+            attacks: ["Bite: 6d+5; Crush", "Rend: 6d+6; Slash", "Talon: 6d+5; Crush or Slash"], 
+            abilities: ["Keen Vision", "Rend"] 
+        },
+        { 
+            name: "Hawk", 
+            description: "A fire hawk is a prized pet capable of bursting into flames that lives within the . Unless enthralled or trained to do so, fire hawks avoid contact with people.",
+            size: "2A", 
+            pace: "37", 
+            vit: 10, 
+            mana: 30, 
+            avoid: "4d", 
+            aspects: { dex: 4, hel: 2, str: 2, act: 6, int: 2, ver: 2 }, 
+            attacks: ["Talon: 4d; Crush"], 
+            abilities: ["Keen Vision"] 
         },
         { 
             name: "Hawk, Fire", 
             description: "A fire hawk is a prized pet capable of bursting into flames that lives within the . Unless enthralled or trained to do so, fire hawks avoid contact with people.",
-            size: "A", 
+            size: "2A", 
             pace: "37", 
             vit: 10, 
             mana: 30, 
             avoid: "4d", 
             aspects: { dex: 4, hel: 2, str: 2, act: 6, int: 2, ver: 6 }, 
             attacks: ["Talon: 4d; Crush", "Fire: 6d; Pain"], 
-            abilities: ["Fire Corona"] 
+            abilities: ["Fire Corona", "Keen Vision"] 
         },
         { 
             name: "Hawk, Giant", 
@@ -30582,7 +30594,7 @@ const compendiumRegistry = {
             avoid: "6d", 
             aspects: { dex: 6, hel: 4, str: 6, act: 6, int: 4, ver: 4 }, 
             attacks: ["Bite: 6d; Crush", "Talon: 6d; Crush or Slash"], 
-            abilities: [] 
+            abilities: ["Devour", "Keen Vision"] 
         },
         { 
             name: "Hellhound", 
