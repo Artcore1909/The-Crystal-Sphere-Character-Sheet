@@ -760,7 +760,7 @@ const compendiumRegistry = {
         { 
             name: "Tarantula, Giant", 
             description: "Giant tarantulas are found on the jungle islands surrounding the empire and throughout the Sculpted Darkness. Tarantulas are nocturnal hunters that chase down and bite their prey, injecting a paralytic venom. They will then drag the victim to their burrow, inject an emulsifier, and drink the victim's remains. Giant tarantula venom glands are highly sought after as they are necessary to make the antivenom.",
-            size: "C", 
+            size: "2B", 
             pace: "22", 
             vit: 30, 
             mana: 28, 
