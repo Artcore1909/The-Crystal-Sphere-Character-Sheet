@@ -95,7 +95,7 @@ creatureArt: {
        "Crocodile": { file: "Crocodile.png", overflow: true },
        "Dog": { file: "Dog.png", overflow: true },
        "Eagle": { file: "Eagle.png", overflow: true },
-       "Eagle, Giant": { file: "GiantEagle.png", scale: 0.55, overflow: true },
+       "Eagle, Giant": { file: "GiantEagle.png", overflow: true },
        "Eagle, Screeching": { file: "ScreechingEagle.png", overflow: true },
        "Goat, War": { file: "WarGoat.png", overflow: true },
        "Gorilla": { file: "Gorilla.png", overflow: true },
@@ -112,7 +112,7 @@ creatureArt: {
        "Lion, Glow": { file: "GlowLion.png", overflow: true },
        "Quadricorn": { file: "Quadricorn.png", overflow: true },
        "Quadricorn, Glow": { file: "GlowQuadricorn.png", overflow: true },
-       "Spider, Giant": { file: "GiantSpider.png", scale: 0.4, overflow: true },
+       "Spider, Giant": { file: "GiantSpider.png", overflow: true },
        "Wolf": { file: "Wolf.png", overflow: true },
        "Wolf, Glow": { file: "GlowWolf.png", overflow: true }
     }
