@@ -712,7 +712,7 @@ const compendiumRegistry = {
         { 
             name: "Snow Leopard", 
             description: "Snow leopards are the large cat of the Frosinlands. They stalk their prey in packs, camouflaged against the snow and target any prey that wanders from its herd.",
-            size: "3A", 
+            size: "5A", 
             pace: "37", 
             vit: 30, 
             mana: 22, 
