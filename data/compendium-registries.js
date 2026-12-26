@@ -482,7 +482,7 @@ const compendiumRegistry = {
         { 
             name: "Jaguar", 
             description: "Jaguars are the third largest of the big cats. Its black fur makes it especially difficult to make out against the dark.",
-            size: "3B", 
+            size: "5A", 
             pace: "37", 
             vit: 40, 
             mana: 28, 
@@ -568,7 +568,7 @@ const compendiumRegistry = {
         { 
             name: "Lion, Mountain", 
             description: "Mountain lions are the large cats of the mountains and Hill Country.",
-            size: "3B", 
+            size: "5A", 
             pace: "37", 
             vit: 35, 
             mana: 25, 
