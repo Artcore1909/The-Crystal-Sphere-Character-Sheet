@@ -482,7 +482,7 @@ const compendiumRegistry = {
         { 
             name: "Jaguar", 
             description: "Jaguars are the third largest of the big cats. Its black fur makes it especially difficult to make out against the dark.",
-            size: "2B", 
+            size: "3B", 
             pace: "37", 
             vit: 40, 
             mana: 28, 
@@ -494,7 +494,7 @@ const compendiumRegistry = {
         { 
             name: "Keck", 
             description: "The keck are the multipurpose livestock of the Ringi. Some breeds supply eggs, others, meat; some are better suited for hunting, others, war; some keck are bred for their soft down, others are bred to be used as dray beasts.",
-            size: "B", 
+            size: "2B", 
             pace: "32", 
             vit: 25, 
             mana: 17, 
@@ -506,7 +506,7 @@ const compendiumRegistry = {
         { 
             name: "Keck, Bloodbeak", 
             description: "Bloodbeaks are a small, viscous, breed of keck which stand about the size of a Haubid. They hunt in flocks, swarming a single target, ripping at it with their razor sharp beaks. A featherless and blind cousin of the bloodbeak are much the same except they live throughout the sculpted darkness. The attacks of the bloodbeak are ineffective against heavily armored foes.",
-            size: "A", 
+            size: "B", 
             pace: "32", 
             vit: 15, 
             mana: 8, 
@@ -602,7 +602,7 @@ const compendiumRegistry = {
         { 
             name: "Phoenix", 
             description: "The phoenix is a rare bird with great healing qualities. They are very intelligent and can cast word spells. If obtained, the plumes are very valuable, for if they are used in the rite of resurrection, they guarantee its success.",
-            size: "A", 
+            size: "2A", 
             pace: "37", 
             vit: 10, 
             mana: 30, 
