@@ -82,7 +82,7 @@ creatureArt: {
        "Boar, Glow": { file: "GlowBoar.png", overflow: true },
        "Camel": { file: "Camel.png", overflow: true },
        "Cat": { file: "Cat.png", overflow: true },
-       "Crab, Lightning": { file: "LightningCrab.png", scale: 0.5, overflow: true },
+       "Crab, Lightning": { file: "LightningCrab.png", scale: 0.75, y: -14, overflow: true },
        "Crocodile": { file: "Crocodile.png", overflow: true },
        "Dog": { file: "Dog.png", overflow: true },
        "Eagle": { file: "Eagle.png", overflow: true },
