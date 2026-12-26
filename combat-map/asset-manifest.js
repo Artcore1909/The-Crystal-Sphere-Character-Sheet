@@ -87,7 +87,7 @@ creatureArt: {
        "Dog": { file: "Dog.png", overflow: true },
        "Eagle": { file: "Eagle.png", overflow: true },
        "Eagle, Giant": { file: "GiantEagle.png", scale: 0.55, overflow: true },
-       "Eagle, Screeching": { file: "Screeching Eagle.png", overflow: true },
+       "Eagle, Screeching": { file: "ScreechingEagle.png", overflow: true },
        "Granas": { file: "Granas.png", overflow: true },
        "Granas, Glow": { file: "GlowGranas.png", overflow: true },
        "Lion": { file: "Lion.png", overflow: true },
