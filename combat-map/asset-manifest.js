@@ -102,17 +102,17 @@ creatureArt: {
         // Examples for future creatures:
         // "Bear, Sun": { file: "SunBear.png", scale: 1.1, x: 0, y: 0, rotDeg: 0 },
         // "Horse": { parts: ["Horse_Front.png", "Horse_Rear.png"] }
-        // "Wyrm, Fire": {
-        //     serpentine: {
-        //         head: "FireWyrm_Head.png",
-        //         bodyStraight: "FireWyrm_BodyStraight.png",
-        //         bodyLeft: "FireWyrm_BodyLeft.png",
-        //         // bodyRight: "FireWyrm_BodyRight.png", // optional; mirrors bodyLeft if omitted
-        //         tail: "FireWyrm_Tail.png",
-        //         overflow: true,
-        //         scale: 1
-        //     }
-        // },
+        "Wyrm, Fire-": {
+        serpentine: {
+        head: "Firewyrm_Head.png",
+        bodyStraight: "Firewyrm_BodyStraight.png",
+        bodyLeft: "Firewyrm_BodyLeft.png",
+        // bodyRight: "Firewyrm_BodyRight.png", // optional; mirrors bodyLeft if omitted
+        tail: "Firewyrm_Tail.png",
+        overflow: true,
+        scale: 1
+        }
+       },
        "Badgerknight": { file: "Badgerknight.png", overflow: true },
        "Bear": { file: "Bear.png", overflow: true },
        "Bear, Glow": { file: "GlowBear.png", overflow: true },
