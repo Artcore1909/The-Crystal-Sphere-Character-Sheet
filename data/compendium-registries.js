@@ -674,7 +674,7 @@ const compendiumRegistry = {
         { 
             name: "Shadowcat", 
             description: "The shadowcat is a fearsome predator that resembles a dark-furred lioness. When engaged, the shadow cat dons a mantle of shadow making it impossible to see where it is within its 2 hexes.",
-            size: "2B", 
+            size: "3B", 
             pace: "26", 
             vit: 50, 
             mana: 22, 
