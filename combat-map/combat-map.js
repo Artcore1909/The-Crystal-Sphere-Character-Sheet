@@ -1406,7 +1406,7 @@
         // 3. Linked group connector lines
         const drawnGroups = new Map();
         scene.objects.forEach(o => {
-            if (!o.groupId || !isObjectVisibleToCurrentUser(o)) return;
+            if (!o.groupId || scene.groups?.[o.groupId]?.serpentine || !isObjectVisibleToCurrentUser(o)) return;
             if (!drawnGroups.has(o.groupId)) drawnGroups.set(o.groupId, []);
             drawnGroups.get(o.groupId).push(o);
         });
@@ -2778,6 +2778,7 @@ function snapDegToHexEdge(rad) {
 
         const offsetX = opts.offsetX || 0;
         const offsetY = opts.offsetY || 0;
+        const baseZ = getNextZ();
         const createdObjs = [];
 
         for (let i = 0; i < count; i++) {
@@ -2795,7 +2796,7 @@ function snapDegToHexEdge(rad) {
                 artX: typeof pEntry === "object" && pEntry ? (pEntry.x || 0) : 0,
                 artY: typeof pEntry === "object" && pEntry ? (pEntry.y || 0) : 0,
                 artRotDeg: typeof pEntry === "object" && pEntry ? (pEntry.rotDeg || 0) : 0,
-                ...(fallbackArt?.serpentine ? { artFitMode: "tile", artScale: fallbackArt.serpentine.scale ?? 1 } : {}),
+                ...(fallbackArt?.serpentine ? { artFitMode: "tile", artScale: fallbackArt.serpentine.scale ?? 1, zIndex: baseZ + (count - 1 - i) } : {}),
                 ...(typeof pEntry === "object" && pEntry && typeof pEntry.overflow === "boolean" ? { artOverflow: pEntry.overflow } : {}),
                 groupId,
                 spawnMeta: opts.role ? { role: opts.role, key: opts.prefKey, partIndex: i } : null,
