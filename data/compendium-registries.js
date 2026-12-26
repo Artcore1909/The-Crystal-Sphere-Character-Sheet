@@ -528,6 +528,18 @@ const compendiumRegistry = {
             abilities: [] 
         },
         { 
+            name: "Leopard, Snow", 
+            description: "Snow leopards are the large cat of the Frosinlands. They stalk their prey in packs, camouflaged against the snow and target any prey that wanders from its herd.",
+            size: "5A", 
+            pace: "37", 
+            vit: 30, 
+            mana: 22, 
+            avoid: "6d", 
+            aspects: { dex: 6, hel: 6, str: 6, act: 6, int: 2, ver: 2 }, 
+            attacks: ["Bite: 6d; Crush", "Claw: 6d; Crush, Slash, or Bash", "Rend: 6d; Slash"], 
+            abilities: ["Rend"] 
+        },
+        { 
             name: "Lion", 
             description: "Lions are the large cats of the Grasslands. Their females stalk their prey in packs, camouflaged within the grass, and target any prey that wanders from its herd.",
             size: "3B", 
@@ -732,18 +744,6 @@ const compendiumRegistry = {
             aspects: { dex: 6, hel: 1, str: 1, act: 5, int: 1, ver: 1 }, 
             attacks: ["Bite: 6d; Envenom", "Venom: 2d; Pain"], 
             abilities: ["Deadly Bite", "Squishy", "Inept", "Venom: TN 4 Health save"] 
-        },
-        { 
-            name: "Snow Leopard", 
-            description: "Snow leopards are the large cat of the Frosinlands. They stalk their prey in packs, camouflaged against the snow and target any prey that wanders from its herd.",
-            size: "5A", 
-            pace: "37", 
-            vit: 30, 
-            mana: 22, 
-            avoid: "6d", 
-            aspects: { dex: 6, hel: 6, str: 6, act: 6, int: 2, ver: 2 }, 
-            attacks: ["Bite: 6d; Crush", "Claw: 6d; Crush, Slash, or Bash", "Rend: 6d; Slash"], 
-            abilities: ["Rend"] 
         },
         { 
             name: "Spider, Giant", 
@@ -2925,7 +2925,7 @@ const encounterChartsRegistry = {
     },
     "Barrowlands": {
         minor: ["Boar", "Kobold", "Rat, Giant", "Raven, Wise"],
-        moderate: ["Antlion", "Bear [Grizzly]", "Canivir [Grey Wolf]", "Felivir [Snow Leopard]", "Goblin", "Jorōgumo", "Leonthrope", "Lupine", "Snow Leopard", "Weftlings [Arctic Wolf Spider]"],
+        moderate: ["Antlion", "Bear [Grizzly]", "Canivir [Grey Wolf]", "Felivir [Snow Leopard]", "Goblin", "Jorōgumo", "Leonthrope", "Lupine", "Leopard, Snow", "Weftlings [Arctic Wolf Spider]"],
         major: ["Badgerknight", "Dragon, Argent", "Drake, White", "Ettin", "Giant, Frost", "Giant, Hill", "Thura", "Troll, Frost", "Wight", "Wyrm, Frost-"]
     },
     "Cliffs of the Verdant Strait": {
@@ -2935,7 +2935,7 @@ const encounterChartsRegistry = {
     },
     "Coast of the Frosinlands": {
         minor: ["Boar", "Crab, Lightning", "Horse [Belgian Draft]", "Pony", "Rat, Giant", "Sheep", "Urox"],
-        moderate: ["Antlion", "Bear [Grizzly]", "Canivir [Grey Wolf]", "Felivir [Snow Leopard]", "Fishfolk", "Jorōgumo", "Leonthrope", "Lupine", "Orc", "Polyps", "Snow Leopard", "Weftlings [Arctic Wolf Spider]", "Werewolf", "Wolf [Grey]", "Wolf, Frost"],
+        moderate: ["Antlion", "Bear [Grizzly]", "Canivir [Grey Wolf]", "Felivir [Snow Leopard]", "Fishfolk", "Jorōgumo", "Leonthrope", "Lupine", "Orc", "Polyps", "Leopard, Snow", "Weftlings [Arctic Wolf Spider]", "Werewolf", "Wolf [Grey]", "Wolf, Frost"],
         major: ["Badgerknight", "Dragon, Argent", "Drake, White", "Ettin", "Giant, Frost", "Roc", "Troll, Frost", "Undine", "Urox [Juggernaut]", "Wight", "Wyrm, Frost-", "Wyrm, Glow-"]
     },
     "Cordillera": {
@@ -3000,12 +3000,12 @@ const encounterChartsRegistry = {
     },
     "Forests of the Frosinlands": {
         minor: ["Boar", "Brownies", "Dryad", "Kobold", "Naiad", "Pegasus", "Pixie", "Rat, Giant", "Raven, Wise", "Serpent Vine", "Stalkweed", "Unicorn", "Weeping Willow"],
-        moderate: ["Antaeon", "Antlion", "Bear [Grizzly]", "Canivir [Grey Wolf]", "Centaur", "Eagle, Giant", "Ent", "Faeries", "Felivir [Snow Leopard]", "Goblin", "Jorōgumo", "Leonthrope", "Lupine", "Shadowcat", "Snow Leopard", "Spider, Giant", "Weftlings [Long-jawed Orb Weaver]", "Wendigo", "Werebat"],
+        moderate: ["Antaeon", "Antlion", "Bear [Grizzly]", "Canivir [Grey Wolf]", "Centaur", "Eagle, Giant", "Ent", "Faeries", "Felivir [Snow Leopard]", "Goblin", "Jorōgumo", "Leonthrope", "Lupine", "Shadowcat", "Leopard, Snow", "Spider, Giant", "Weftlings [Long-jawed Orb Weaver]", "Wendigo", "Werebat"],
         major: ["Badgerknight", "Dragon, Argent", "Drake, White", "Ettin", "Giant, Frost", "Troll, Frost", "Wight", "Wyrm, Frost-"]
     },
     "God’s Throne Mountains": {
         minor: ["Brownies", "Dryad", "Eagle, Screeching", "Kobold", "Naiad", "Pixie", "Raven, Wise"],
-        moderate: ["Bear [Grizzly]", "Canivir [Tundra Wolf]", "Centaur", "Eagle, Giant", "Ent", "Faeries", "Felivir [Snow Leopard]", "Goblin", "Gryphon", "Jorōgumo", "Leonthrope", "Lupine", "Raven, Giant", "Snow Leopard", "Spider, Giant", "Ursanthrope", "Weftlings [Arctic Wolf Spider]", "Werebat", "Werewolf", "Wolf [Arctic]", "Wolf, Frost"],
+        moderate: ["Bear [Grizzly]", "Canivir [Tundra Wolf]", "Centaur", "Eagle, Giant", "Ent", "Faeries", "Felivir [Snow Leopard]", "Goblin", "Gryphon", "Jorōgumo", "Leonthrope", "Lupine", "Raven, Giant", "Leopard, Snow", "Spider, Giant", "Ursanthrope", "Weftlings [Arctic Wolf Spider]", "Werebat", "Werewolf", "Wolf [Arctic]", "Wolf, Frost"],
         major: ["Badgerknight [Roaming]", "Djinn", "Dragon, Argent", "Dragon, Or", "Drake, White", "Ettin", "Giant, Frost", "Roc", "The Guardians of the Crystal Sphere", "Thura", "Troll, Frost", "Wyrm, Frost-"]
     },
     "Grasslands": {
@@ -3090,7 +3090,7 @@ const encounterChartsRegistry = {
     },
     "Moon Veil Mountains, North": {
         minor: ["Eagle, Screeching", "Raven, Wise"],
-        moderate: ["Bear [Grizzly]", "Eagle, Giant", "Gryphon", "Jorōgumo", "Lupine", "Orc", "Raven, Giant", "Snow Leopard", "Spider, Giant", "Weftlings [Clubiona]", "Wolf [Arctic]", "Wolf, Frost"],
+        moderate: ["Bear [Grizzly]", "Eagle, Giant", "Gryphon", "Jorōgumo", "Lupine", "Orc", "Raven, Giant", "Leopard, Snow", "Spider, Giant", "Weftlings [Clubiona]", "Wolf [Arctic]", "Wolf, Frost"],
         major: ["Badgerknight [Roaming]", "Basilisk", "Djinn", "Dragon, Argent", "Dragon, Or", "Drake, White", "Ettin", "Giant, Frost", "Roc", "The Guardians of the Crystal Sphere", "Thura", "Troll, Frost", "Wyrm, Frost-"]
     },
     "Moon Veil Mountains, South": {
