@@ -12172,6 +12172,10 @@ const tooltipRegistry = {
     title: "Light-Footed",
     description: "You gain +1d to Hide Sneak and others suffer -1d to all Listen and Tracking Checks made against you."
   },
+  "keen_vision": {
+    title: "Keen Vision",
+    description: "You gain +1 <img src='images/CritencWhite.png' alt='Crit' style='height: 1.3em; width: auto; vertical-align: middle; display: inline-block;'> on all Spot and Search Checks."
+  },
   "keen_sniffer": {
     title: "Keen Sniffer",
     description: "You gain +1 <img src='images/CritencWhite.png' alt='Crit' style='height: 1.3em; width: auto; vertical-align: middle; display: inline-block;'> on all Smell and Tracking Checks."
@@ -30414,7 +30418,7 @@ const compendiumRegistry = {
         { 
             name: "Cat", 
             description: "A useful pet for hunting vermin and getting gur all over your bedroll.",
-            size: "A", 
+            size: "2A", 
             pace: "18", 
             vit: 5, 
             mana: 19, 
@@ -30451,7 +30455,7 @@ const compendiumRegistry = {
         { 
             name: "Dog", 
             description: "Dogs are domesticated wolves that live amongst Mankind as their boon companions. They are mostly used for hunting and war, but also serve as playful housepets. The nomadic haubids often ride dogs into skirmishes.",
-            size: "2A", 
+            size: "3A", 
             pace: "22", 
             vit: 19, 
             mana: 16, 
@@ -30459,6 +30463,18 @@ const compendiumRegistry = {
             aspects: { dex: 6, hel: 3, str: 5, act: 4, int: 2, ver: 2 }, 
             attacks: ["Bite: 5d; Crush"], 
             abilities: ["Keen Sniffer"] 
+        },
+        { 
+            name: "Eagle", 
+            description: "A useful pet for catching small game and surveying your surroundings.",
+            size: "A", 
+            pace: "37", 
+            vit: 10, 
+            mana: 28, 
+            avoid: "4d", 
+            aspects: { dex: 4, hel: 2, str: 2, act: 6, int: 2, ver: 5 }, 
+            attacks: ["Bite: 2d", "Talon: 2d"], 
+            abilities: ["Keen Vision"] 
         },
         { 
             name: "Eagle, Giant", 
