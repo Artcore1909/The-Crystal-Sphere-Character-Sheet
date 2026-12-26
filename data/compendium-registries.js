@@ -796,13 +796,13 @@ const compendiumRegistry = {
         { 
             name: "Urox", 
             description: "Urox are large herbivores raised by people for their milk and meat. They spook easily and aren’t very smart. Bulls are very aggressive and will attack for such little provocation as one walking on their side of the field. Bulls tend to knock their targets down then gore and trample them until they quit moving–plus some for good measure.",
-            size: "3B", 
+            size: "4B", 
             pace: "26", 
             vit: 65, 
             mana: 19, 
             avoid: "6d+4; cc4", 
             aspects: { dex: 6, hel: 13, str: 13, act: 5, int: 2, ver: 2 }, 
-            attacks: ["Gore: 6d+3; Thrust", "Kick: 6d+7; Bash", "Trample: 6d+12; Crush"], 
+            attacks: ["Gore: 6d+3; Thrust", "Kick: 6d+7; Bash", "Trample: 6d+18; Crush"], 
             abilities: ["Light Hide"] 
         },
         { 
