@@ -636,6 +636,18 @@ const compendiumRegistry = {
             abilities: ["Elusive", "Filthy: TN 2 Health save", "Squishy", "Inept"] 
         },
         { 
+            name: "Raven", 
+            description: "A useful pet for sending messages and casting simple spells upon command.",
+            size: "2A", 
+            pace: "34", 
+            vit: 8, 
+            mana: 19, 
+            avoid: "4d", 
+            aspects: { dex: 4, hel: 2, str: 1, act: 5, int: 4, ver: 2 }, 
+            attacks: ["Bite: 2d", "Talon: 1d"], 
+            abilities: ["Keen Vision"] 
+        },
+        { 
             name: "Raven, Giant", 
             description: "Giant ravens are very intelligent birds that live within the Great Forest. They maintain a society and are capable of learning languages other than their own. These giant birds are sometimes used by the Fey as mounts.",
             size: "2B", 
