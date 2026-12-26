@@ -346,6 +346,10 @@
                 }
             }
         }
+        const prefs = getUserArtPrefs();
+        const uploadedMatch = (prefs.importedArt || []).find(a => a && a.src === src);
+        if (uploadedMatch && uploadedMatch.overflow) return true;
+
         return false;
     }
 
@@ -2933,6 +2937,8 @@ function findMyCharacterHexes() {
             m.artX = +(targetX - cx0M).toFixed(2);
             m.artY = +(targetY - cy0M).toFixed(2);
             m.artRotDeg = +(((grp.artRotDeg || 0) - loc.lRotDeg) % 360).toFixed(2);
+            if (typeof grp.artOverflow === "boolean") m.artOverflow = grp.artOverflow;
+            else delete m.artOverflow;
         });
     }
 
@@ -3676,6 +3682,9 @@ function findMyCharacterHexes() {
                         <div class="cm-asset-row">
                             <img src="${a.src}" class="cm-asset-thumb" alt="">
                             <input type="text" class="cm-input cm-am-name" data-idx="${idx}" value="${escapeHtml(a.name)}" style="flex:1;">
+                            <label style="display:inline-flex;align-items:center;gap:4px;font-size:0.75rem;margin:0;cursor:pointer;white-space:nowrap;" title="Allow this uploaded art to overflow hex borders by default">
+                                <input type="checkbox" class="cm-am-overflow" data-idx="${idx}" ${a.overflow ? "checked" : ""}> Overflow
+                            </label>
                             <button type="button" class="cm-btn cm-am-save" data-idx="${idx}">Rename</button>
                             <button type="button" class="cm-btn cm-btn-danger cm-am-del" data-idx="${idx}">Delete</button>
                         </div>
@@ -3722,6 +3731,18 @@ function findMyCharacterHexes() {
                 b.onclick = () => renderModal(b.dataset.sec);
             });
 
+            modal.querySelectorAll(".cm-am-overflow").forEach(cb => {
+                cb.onchange = () => {
+                    const idx = parseInt(cb.dataset.idx, 10);
+                    if (prefs.importedArt[idx]) {
+                        prefs.importedArt[idx].overflow = cb.checked;
+                        saveUserArtPrefs(prefs);
+                        renderSidebar();
+                        requestRender();
+                    }
+                };
+            });
+           
             modal.querySelectorAll(".cm-am-save").forEach(btn => {
                 btn.onclick = () => {
                     const idx = parseInt(btn.dataset.idx, 10);
@@ -4225,6 +4246,7 @@ function findMyCharacterHexes() {
             const bulkDis = canEditAny ? "" : "disabled";
             const useGrpTransform = Boolean(groupData && groupData.artSrc);
             const tObj = useGrpTransform ? groupData : activeObj;
+            const curArtOverflow = useGrpTransform ? isGroupArtOverflow(groupData) : isHexArtOverflow(activeObj);
             const ownerNote = activeObj.ownerName
                 ? `<div class="hint" style="font-size:0.7rem;">Owner: <strong>${escapeHtml(activeObj.ownerName)}</strong>${canEditObj ? "" : " (Read-Only)"}</div>`
                 : "";
@@ -4307,6 +4329,9 @@ function findMyCharacterHexes() {
                             <button type="button" class="cm-btn" id="cm-obj-art-reset" ${dis}>Reset Fit</button>
                         </div>
                         ${groupData ? `<button type="button" class="cm-btn" id="cm-grp-art-span" style="margin-top:4px;" ${canEditGrpMeta ? "" : "disabled"}>Span Across Linked Group</button>` : ""}
+                        <label style="display:flex;align-items:center;gap:4px;font-size:0.74rem;margin:4px 0 0 0;cursor:pointer;" title="Allow artwork to extend outside the hex border">
+                            <input type="checkbox" id="cm-obj-art-overflow" ${curArtOverflow ? "checked" : ""} ${useGrpTransform && !canEditGrpMeta ? "disabled" : dis}> Overflow Hex
+                        </label>
                         <input type="file" id="cm-obj-art-file" accept="image/*" style="display:none;">
                     </div>
                     <div class="cm-field-row">
@@ -4662,20 +4687,39 @@ function findMyCharacterHexes() {
             }
 
             const applyChosenArt = (src) => {
+                const uploadedOverflow = Boolean(
+                    getUserArtPrefs().importedArt.find(a => a && a.src === src && a.overflow)
+                );
                 if (activeObj.groupId && canEditGroupMetadata(activeObj.groupId)) {
                     if (!scene.groups[activeObj.groupId]) scene.groups[activeObj.groupId] = {};
                     scene.groups[activeObj.groupId].artSrc = src;
-                    delete scene.groups[activeObj.groupId].artOverflow;
+                    if (uploadedOverflow) scene.groups[activeObj.groupId].artOverflow = true;
+                    else delete scene.groups[activeObj.groupId].artOverflow;
                     scene.groups[activeObj.groupId].anchorId = scene.groups[activeObj.groupId].anchorId || activeObj.id;
                     rememberObjectArtChoice(activeObj, true);
                     emitGroupChanged(activeObj.groupId);
                 } else {
                     activeObj.artSrc = src;
-                    delete activeObj.artOverflow;
+                    if (uploadedOverflow) activeObj.artOverflow = true;
+                    else delete activeObj.artOverflow;
                     rememberObjectArtChoice(activeObj, false);
                     emitObjectsChanged([activeObj]);
                 }
             };
+
+            const overflowChk = document.getElementById("cm-obj-art-overflow");
+            if (overflowChk) {
+                overflowChk.onchange = (e) => {
+                    flushAllCoalescedUndo();
+                    const beforeSnap = captureArtSnap();
+                    tTarget.artOverflow = e.target.checked;
+                    rememberObjectArtChoice(activeObj, useGrpTransform);
+                    pushUndoEntry(buildDeltaEntry("Toggle art overflow", beforeSnap, captureArtSnap()));
+                    if (useGrpTransform) emitGroupChanged(activeObj.groupId);
+                    else emitObjectsChanged([activeObj]);
+                    requestRender();
+                };
+            }
 
             artSel.onchange = () => {
                 flushAllCoalescedUndo();
@@ -4786,6 +4830,11 @@ function findMyCharacterHexes() {
                     const beforeSnap = captureArtSnap();
                     if (!scene.groups[activeObj.groupId]) scene.groups[activeObj.groupId] = {};
                     scene.groups[activeObj.groupId].artSrc = chosenSrc;
+                    if (typeof activeObj.artOverflow === "boolean") {
+                        scene.groups[activeObj.groupId].artOverflow = activeObj.artOverflow;
+                    } else if (getUserArtPrefs().importedArt.some(a => a && a.src === chosenSrc && a.overflow)) {
+                        scene.groups[activeObj.groupId].artOverflow = true;
+                    }
                     scene.groups[activeObj.groupId].anchorId = scene.groups[activeObj.groupId].anchorId || activeObj.id;
                     rememberObjectArtChoice(activeObj, true);
                     pushUndoEntry(buildDeltaEntry("Span group art", beforeSnap, captureArtSnap()));
