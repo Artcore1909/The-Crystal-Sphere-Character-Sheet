@@ -134,50 +134,6 @@ beltAccoutrements: 0
         } // <-- Closes resourceStates
     }; // <-- Closes characterChoicesState
 
-/**
- * Global Level Milestone Tooltip Controller Engine (Sprint 3 Final Static Build)
- * Handles standard progressive levels, uniform choices dropdown items, advanced progressive caps,
- * and features independent short-circuit macro handlers for Defense and Divination.
- * FIXED: Restores flat numerical milestone lookups for static casting schools and masteries.
- */
-
-/* ===== js/02-data-tooltip-registry.js ===== */
-/* =========================================================================
-   02-data-tooltip-registry.js
-   Single source of truth for every hoverable description in the sheet:
-   skills, level milestones, stats, weapons, anything.
-
-   Shape of each entry:
-
-   "key_in_snake_case": {
-     title:           "Display Title",
-     actionType:      "Skill Check [Strength]" | null,   // optional
-     description:     "Rulebook body text.",
-     extras:          [{ label: "Encænium", text: "..." }],  // optional
-     isMilestone:     true,                              // optional, marks skill-tree level entries
-     tree:            "athleticism",                     // milestone only
-     level:           3,                                 // milestone only
-   }
-
-   For a multi-skill package, omit the structured fields and use 'includes':
-
-   "hunt_and_forage": {
-     title:    "Hunt & Forage",
-     summary:  "Optional one-line summary shown before member entries.",
-     includes: ["hunt", "forage"]
-   }
-
-   To attach a tooltip to any DOM element, set data-tooltip="<key>".
-   See js/20-tooltip-system.js for the renderer + binding logic.
-   ========================================================================= */
-// =========================================================================
-// ⚔️ POPULATED BAZAAR EQUIPMENT & ENCHANTMENT REGISTRIES
-// =========================================================================
-
-
-
-
-
 function updateBiteAttackVirtues() {
     const loci = characterChoicesState.wornLoci || {};
     const ring1 = loci["ring-1"];
