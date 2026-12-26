@@ -24,6 +24,7 @@
         tool: "select", // "select" | "boxselect" | "pan" | "ruler" | "draw"
         drawSize: "B",
         drawMode: "line", // "line" | "brush"
+        serpentineBend: false,
         hoverWorld: null,
         selectedIds: [],
         activeId: null,
@@ -264,6 +265,22 @@
 
             if (rawCfg) {
                 const cfg = typeof rawCfg === "string" ? { file: rawCfg } : rawCfg;
+                if (cfg.serpentine && typeof cfg.serpentine === "object") {
+                    const s = cfg.serpentine;
+                    return {
+                        parts: [],
+                        groupArt: null,
+                        serpentine: {
+                            head: s.head ? normalizeAssetPath("hex-art", s.head) : "",
+                            bodyStraight: s.bodyStraight ? normalizeAssetPath("hex-art", s.bodyStraight) : "",
+                            bodyLeft: s.bodyLeft ? normalizeAssetPath("hex-art", s.bodyLeft) : "",
+                            bodyRight: s.bodyRight ? normalizeAssetPath("hex-art", s.bodyRight) : "",
+                            tail: s.tail ? normalizeAssetPath("hex-art", s.tail) : "",
+                            scale: s.scale ?? 1,
+                            ...(s.overflow !== undefined ? { overflow: !!s.overflow } : {})
+                        }
+                    };
+                }
                 if (Array.isArray(cfg.parts)) {
                     return {
                         parts: cfg.parts.map(p => {
@@ -343,6 +360,12 @@
                     if (p && typeof p === "object" && p.file && extractAssetFilename(p.file).toLowerCase() === targetFile && p.overflow) {
                         return true;
                     }
+                }
+            }
+            if (rawCfg.serpentine && typeof rawCfg.serpentine === "object" && rawCfg.serpentine.overflow) {
+                const s = rawCfg.serpentine;
+                if ([s.head, s.bodyStraight, s.bodyLeft, s.bodyRight, s.tail].some(f => f && extractAssetFilename(f).toLowerCase() === targetFile)) {
+                    return true;
                 }
             }
         }
@@ -1250,7 +1273,7 @@
 
         const groupMap = new Map();
         sortedDesc.forEach(o => {
-            if (!o.groupId) return;
+            if (!o.groupId || scene.groups?.[o.groupId]?.serpentine) return;
             if (!groupMap.has(o.groupId)) groupMap.set(o.groupId, []);
             groupMap.get(o.groupId).push(o);
         });
@@ -1412,7 +1435,7 @@
 
         const groupBuckets = new Map();
         sorted.forEach(obj => {
-            if (!obj.groupId) return;
+            if (!obj.groupId || scene.groups?.[obj.groupId]?.serpentine) return;
             const bucketKey = `${obj.groupId}::${obj.hidden ? 1 : 0}`;
             if (!groupBuckets.has(bucketKey)) groupBuckets.set(bucketKey, []);
             groupBuckets.get(bucketKey).push(obj);
@@ -1486,14 +1509,25 @@
                         const artImg = artEntry.img;
                         const artScale = obj.artScale || 1;
                         const hexH = r * SQRT3;
-                        const baseFit = (hexH / artImg.height) * BUST_FIT_SCALE;
-                        const dw = artImg.width * baseFit * artScale;
-                        const dh = artImg.height * baseFit * artScale;
-                        const cx = (artEntry.headOffsetRatio || 0) * dw + (obj.artX || 0);
-                        const cy = Math.max(0, (dh - hexH) / 2) + (obj.artY || 0);
-                        ctx.translate(cx, cy);
-                        ctx.rotate(((obj.artRotDeg || 0) * Math.PI) / 180);
-                        ctx.drawImage(artImg, -dw / 2, -dh / 2, dw, dh);
+                        if (obj.artFitMode === "tile") {
+                            const baseFit = hexH / artImg.height;
+                            const dw = artImg.width * baseFit * artScale;
+                            const dh = artImg.height * baseFit * artScale;
+                            ctx.translate(obj.artX || 0, obj.artY || 0);
+                            ctx.rotate(((obj.artRotDeg || 0) * Math.PI) / 180);
+                            if (obj.artFlipX) ctx.scale(-1, 1);
+                            ctx.drawImage(artImg, -dw / 2, -dh / 2, dw, dh);
+                        } else {
+                            const baseFit = (hexH / artImg.height) * BUST_FIT_SCALE;
+                            const dw = artImg.width * baseFit * artScale;
+                            const dh = artImg.height * baseFit * artScale;
+                            const cx = (artEntry.headOffsetRatio || 0) * dw + (obj.artX || 0);
+                            const cy = Math.max(0, (dh - hexH) / 2) + (obj.artY || 0);
+                            ctx.translate(cx, cy);
+                            ctx.rotate(((obj.artRotDeg || 0) * Math.PI) / 180);
+                            if (obj.artFlipX) ctx.scale(-1, 1);
+                            ctx.drawImage(artImg, -dw / 2, -dh / 2, dw, dh);
+                        }
                     }
                 }
                 ctx.restore();
@@ -1539,6 +1573,41 @@
                     ctx.stroke();
                     ctx.restore();
                 }
+            } else if (grp?.serpentine) {
+                const peers = scene.objects.filter(o => o.groupId === obj.groupId && isObjectVisibleToCurrentUser(o));
+                const step = r * SQRT3;
+                const rotRad = ((obj.rotDeg || 0) * Math.PI) / 180;
+                ctx.save();
+                ctx.globalAlpha = (obj.opacity ?? 1) * (obj.hidden ? 0.65 : 1);
+                if (isSelected) {
+                    ctx.strokeStyle = "#f59e0b";
+                    ctx.lineWidth = Math.max(2.5, 3 / cam.zoom);
+                } else if (isGroupPeer) {
+                    ctx.strokeStyle = "#38bdf8";
+                    ctx.lineWidth = Math.max(2, 2.2 / cam.zoom);
+                } else if (obj.hidden) {
+                    ctx.strokeStyle = "#cbd5e1";
+                    ctx.setLineDash([5 / cam.zoom, 4 / cam.zoom]);
+                    ctx.lineWidth = Math.max(1.5, 1.8 / cam.zoom);
+                } else {
+                    ctx.strokeStyle = obj.borderColor || "#2c251e";
+                    ctx.lineWidth = Math.max(1.5, 1.8 / cam.zoom);
+                }
+                ctx.beginPath();
+                for (let k = 0; k < 6; k++) {
+                    const edgeNorm = (k * Math.PI) / 3 + Math.PI / 6 + rotRad;
+                    const nx = obj.x + step * Math.cos(edgeNorm);
+                    const ny = obj.y + step * Math.sin(edgeNorm);
+                    const hasNeighbor = peers.some(p => p.id !== obj.id && Math.hypot(p.x - nx, p.y - ny) < step * 0.35);
+                    if (!hasNeighbor) {
+                        const a1 = (k * Math.PI) / 3 + rotRad;
+                        const a2 = ((k + 1) * Math.PI) / 3 + rotRad;
+                        ctx.moveTo(obj.x + r * Math.cos(a1), obj.y + r * Math.sin(a1));
+                        ctx.lineTo(obj.x + r * Math.cos(a2), obj.y + r * Math.sin(a2));
+                    }
+                }
+                ctx.stroke();
+                ctx.restore();
             } else {
                 ctx.save();
                 ctx.translate(obj.x, obj.y);
@@ -2180,6 +2249,9 @@
                 );
                 if (moveObjs.length > 0) {
                     flushAllCoalescedUndo();
+                    const serpOrder = hit.groupId ? scene.groups?.[hit.groupId]?.serpentine?.order : null;
+                    const isLeadEnd = Array.isArray(serpOrder) && serpOrder.length >= 2 &&
+                        (hit.id === serpOrder[0] || hit.id === serpOrder[serpOrder.length - 1]);
                     uiState.dragState = {
                         type: "move",
                         anchor: hit,
@@ -2189,6 +2261,9 @@
                         origAnchorY: hit.y,
                         hasMoved: false,
                         collapseOnClick,
+                        serpentineChain: (isLeadEnd && (uiState.serpentineBend || e.altKey))
+                            ? { groupId: hit.groupId, fromHead: hit.id === serpOrder[0] }
+                            : null,
                         origPositions: moveObjs.map(o => ({ obj: o, x: o.x, y: o.y, before: cloneJson(o) }))
                     };
                 }
@@ -2273,6 +2348,13 @@
         }
 
         if (ds.type === "move") {
+            if (ds.serpentineChain) {
+                if (stepSerpentineChainToward(ds.serpentineChain.groupId, ds.serpentineChain.fromHead, wpt.x, wpt.y)) {
+                    ds.hasMoved = true;
+                    requestRender();
+                }
+                return;
+            }
             const rawX = ds.origAnchorX + (wpt.x - ds.startWx);
             const rawY = ds.origAnchorY + (wpt.y - ds.startWy);
             const snapped = snapWorldPoint(rawX, rawY, ds.anchor.size);
@@ -2483,6 +2565,120 @@
         requestRender();
     }
 
+function snapDegToHexEdge(rad) {
+        const deg = (rad * 180) / Math.PI;
+        const snapped = Math.round((deg - 30) / 60) * 60 + 30;
+        return ((snapped % 360) + 360) % 360;
+    }
+
+    function normalizeDeltaDeg180(deg) {
+        let d = ((deg % 360) + 360) % 360;
+        if (d > 180) d -= 360;
+        return d;
+    }
+
+    function updateSerpentineGroupParts(groupId) {
+        const grp = scene.groups?.[groupId];
+        const serp = grp?.serpentine;
+        if (!serp || !Array.isArray(serp.order) || serp.order.length < 2) return;
+
+        const segs = serp.order.map(id => scene.objects.find(o => o.id === id)).filter(Boolean);
+        if (segs.length < 2) return;
+
+        const n = segs.length;
+        for (let i = 0; i < n; i++) {
+            const cur = segs[i];
+            cur.artFitMode = "tile";
+            if (typeof serp.overflow === "boolean") cur.artOverflow = serp.overflow;
+            if (serp.scale && !cur.artScale) cur.artScale = serp.scale;
+
+            if (i === 0) {
+                const rear = segs[1];
+                const inDeg = snapDegToHexEdge(Math.atan2(cur.y - rear.y, cur.x - rear.x));
+                cur.rotDeg = (inDeg + 90) % 360;
+                cur.artSrc = serp.head || cur.artSrc;
+                cur.artFlipX = false;
+            } else if (i === n - 1) {
+                const front = segs[n - 2];
+                const inDeg = snapDegToHexEdge(Math.atan2(front.y - cur.y, front.x - cur.x));
+                cur.rotDeg = (inDeg + 90) % 360;
+                cur.artSrc = serp.tail || cur.artSrc;
+                cur.artFlipX = false;
+            } else {
+                const front = segs[i - 1];
+                const rear = segs[i + 1];
+                const inDeg = snapDegToHexEdge(Math.atan2(cur.y - rear.y, cur.x - rear.x));
+                const outDeg = snapDegToHexEdge(Math.atan2(front.y - cur.y, front.x - cur.x));
+                const turn = normalizeDeltaDeg180(outDeg - inDeg);
+                cur.rotDeg = (inDeg + 90) % 360;
+
+                if (Math.abs(turn) < 30) {
+                    cur.artSrc = serp.bodyStraight || cur.artSrc;
+                    cur.artFlipX = false;
+                } else if (turn < 0) {
+                    cur.artSrc = serp.bodyLeft || serp.bodyStraight || cur.artSrc;
+                    cur.artFlipX = false;
+                } else {
+                    if (serp.bodyRight) {
+                        cur.artSrc = serp.bodyRight;
+                        cur.artFlipX = false;
+                    } else {
+                        cur.artSrc = serp.bodyLeft || serp.bodyStraight || cur.artSrc;
+                        cur.artFlipX = true;
+                    }
+                }
+            }
+        }
+    }
+
+    function stepSerpentineChainToward(groupId, fromHead, targetWx, targetWy) {
+        const grp = scene.groups?.[groupId];
+        const serp = grp?.serpentine;
+        if (!serp || !Array.isArray(serp.order) || serp.order.length < 2) return false;
+
+        const segs = serp.order.map(id => scene.objects.find(o => o.id === id)).filter(Boolean);
+        if (segs.length < 2) return false;
+
+        const leadList = fromHead ? segs : [...segs].reverse();
+        const lead = leadList[0];
+        const neck = leadList[1];
+        const step = BASE_R * SQRT3 * (SIZE_MULT[lead.size] || 1);
+        let movedAny = false;
+
+        for (let iter = 0; iter < 6; iter++) {
+            const curAng = Math.atan2(lead.y - neck.y, lead.x - neck.x);
+            const curDist = Math.hypot(targetWx - lead.x, targetWy - lead.y);
+            if (curDist < step * 0.55) break;
+
+            let bestCand = null;
+            let bestDist = curDist - step * 0.15;
+
+            for (const delta of [0, -Math.PI / 3, Math.PI / 3]) {
+                const a = curAng + delta;
+                const cand = snapWorldPoint(lead.x + step * Math.cos(a), lead.y + step * Math.sin(a), lead.size);
+                const hitsBody = leadList.slice(0, -1).some(s => Math.hypot(s.x - cand.x, s.y - cand.y) < step * 0.45);
+                if (hitsBody) continue;
+                const d = Math.hypot(targetWx - cand.x, targetWy - cand.y);
+                if (d < bestDist) {
+                    bestDist = d;
+                    bestCand = cand;
+                }
+            }
+
+            if (!bestCand) break;
+            for (let k = leadList.length - 1; k >= 1; k--) {
+                leadList[k].x = leadList[k - 1].x;
+                leadList[k].y = leadList[k - 1].y;
+            }
+            lead.x = bestCand.x;
+            lead.y = bestCand.y;
+            movedAny = true;
+        }
+
+        if (movedAny) updateSerpentineGroupParts(groupId);
+        return movedAny;
+    }
+   
     // ---------------------------------------------------------------------
     // Actions: Create, Link/Unlink, Rotate, Layering, Spawn from Sheet
     // ---------------------------------------------------------------------
@@ -2599,6 +2795,7 @@
                 artX: typeof pEntry === "object" && pEntry ? (pEntry.x || 0) : 0,
                 artY: typeof pEntry === "object" && pEntry ? (pEntry.y || 0) : 0,
                 artRotDeg: typeof pEntry === "object" && pEntry ? (pEntry.rotDeg || 0) : 0,
+                ...(fallbackArt?.serpentine ? { artFitMode: "tile", artScale: fallbackArt.serpentine.scale ?? 1 } : {}),
                 ...(typeof pEntry === "object" && pEntry && typeof pEntry.overflow === "boolean" ? { artOverflow: pEntry.overflow } : {}),
                 groupId,
                 spawnMeta: opts.role ? { role: opts.role, key: opts.prefKey, partIndex: i } : null,
@@ -2617,8 +2814,12 @@
                 artY: effectiveGroupArt?.y || 0,
                 artRotDeg: effectiveGroupArt?.rotDeg || 0,
                 ...(typeof effectiveGroupArt?.overflow === "boolean" ? { artOverflow: effectiveGroupArt.overflow } : {}),
+                ...(fallbackArt?.serpentine ? { serpentine: { ...fallbackArt.serpentine, order: createdObjs.map(o => o.id) } } : {}),
                 anchorId: createdObjs[0]?.id || null
             };
+            if (scene.groups[groupId].serpentine) {
+                updateSerpentineGroupParts(groupId);
+            }
             emitGroupChanged(groupId);
         }
 
@@ -4328,7 +4529,8 @@ function findMyCharacterHexes() {
                             <button type="button" class="cm-btn" id="cm-obj-art-clear" ${dis}>Clear</button>
                             <button type="button" class="cm-btn" id="cm-obj-art-reset" ${dis}>Reset Fit</button>
                         </div>
-                        ${groupData ? `<button type="button" class="cm-btn" id="cm-grp-art-span" style="margin-top:4px;" ${canEditGrpMeta ? "" : "disabled"}>Span Across Linked Group</button>` : ""}
+                        ${groupData?.serpentine ? `<button type="button" class="cm-btn ${uiState.serpentineBend ? "active" : ""}" id="cm-serp-bend-toggle" style="margin-top:4px;" title="Drag Head or Tail to bend up to 60° per hex (or hold Alt+Drag)">Bend / Slither (Head/Tail)</button>` : ""}
+                        ${groupData && !groupData.serpentine ? `<button type="button" class="cm-btn" id="cm-grp-art-span" style="margin-top:4px;" ${canEditGrpMeta ? "" : "disabled"}>Span Across Linked Group</button>` : ""}
                         <label style="display:flex;align-items:center;gap:4px;font-size:0.74rem;margin:4px 0 0 0;cursor:pointer;" title="Allow artwork to extend outside the hex border">
                             <input type="checkbox" id="cm-obj-art-overflow" ${curArtOverflow ? "checked" : ""} ${useGrpTransform && !canEditGrpMeta ? "disabled" : dis}> Overflow Hex
                         </label>
@@ -4820,6 +5022,13 @@ function findMyCharacterHexes() {
 
             const grpSpanBtn = document.getElementById("cm-grp-art-span");
             if (grpSpanBtn && activeObj.groupId && canEditGroupMetadata(activeObj.groupId)) {
+               const serpBendBtn = document.getElementById("cm-serp-bend-toggle");
+            if (serpBendBtn) {
+                serpBendBtn.onclick = () => {
+                    uiState.serpentineBend = !uiState.serpentineBend;
+                    renderSidebar();
+                };
+            }
                 grpSpanBtn.onclick = () => {
                     const chosenSrc = artSel.value || activeObj.artSrc || "";
                     if (!chosenSrc) {
