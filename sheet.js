@@ -1,22 +1,20 @@
 const tacticalPostureBlacklist = ["casting", "standard", "standard use", "melee grip", "standard grip"];
 const alternateSurfaceKeywords = ["head", "shaft", "blade", "grip", "butt", "pommel", "strike", "spike", "bash", "boss", "shove"];
 
-/* ===== js/01-data-state.js ===== */
-
     // Master dictionary mapping background selections to the exact number of cumulative free levels awarded
     const backgroundFreeSkillsRegistry = {
         milieu: {
             "gentry": { "interlocution": 1 } // Grants Etiquette
         },
         setting: {
-            "coastal": { "background": 3 }, // Grants Fish, Sail Boat, Use & Make Rope (3 free levels)
-            "rural": { "background": 5 },   // Grants Butcher, Drive Cart, Handle Domestic, Survival, Use & Make Rope (5 free levels)
-            "tribal": { "background": 4 },  // Grants Fish, Handle Wild, Hunt & Forage, Survival (4 free levels)
-            "urban": { "background": 1 },    // Grants Street Smarts (1 free level)
-            "wild": { "pugilism": 2, "defense": 1, "background": 1 }    // Grants Hunt (1 free level)
+            "coastal": { "background": 3 },
+            "rural": { "background": 5 },
+            "tribal": { "background": 4 },
+            "urban": { "background": 1 },
+            "wild": { "pugilism": 2, "defense": 1, "background": 1 }
         },
         upbringing: {
-            "laborer": { "background": 1 },  // FIXED: Added missing entry to grant 1 free level to Laborer!
+            "laborer": { "background": 1 },
             "artisan": { "background": 1 },
             "merchant": { "background": 1, "interlocution": 1 }, 
             "military": { "background": 1, "interlocution": 1, "defense": 1 }, 
@@ -43,7 +41,6 @@ const alternateSurfaceKeywords = ["head", "shaft", "blade", "grip", "butt", "pom
         extraTrainingTalentSelections: {},        
         masteryTalentSelections: {},
 
-// --- STEP 1: Equipment State Schema (Updated with Slot 2) ---
         equipment: {
             armor: {
                 itemId: "None",        
@@ -51,7 +48,7 @@ const alternateSurfaceKeywords = ["head", "shaft", "blade", "grip", "butt", "pom
                 makerId: "None",
                 qualityId: "None",       
                 enchantmentId: "None",
-                enchantment2Id: "None" // Added
+                enchantment2Id: "None"
             },
             shield: {
                 itemId: "None",
@@ -59,7 +56,7 @@ const alternateSurfaceKeywords = ["head", "shaft", "blade", "grip", "butt", "pom
                 makerId: "None",
                 qualityId: "None",       
                 enchantmentId: "None",
-                enchantment2Id: "None" // Added
+                enchantment2Id: "None"
             },
             weapons: [
                 {
@@ -68,7 +65,7 @@ const alternateSurfaceKeywords = ["head", "shaft", "blade", "grip", "butt", "pom
                     makerId: "None",
                     qualityId: "None",       
                     enchantmentId: "None",
-                    enchantment2Id: "None", // Added
+                    enchantment2Id: "None",
                     activeGripIndex: 0
                 },
                 {
@@ -76,7 +73,7 @@ const alternateSurfaceKeywords = ["head", "shaft", "blade", "grip", "butt", "pom
                     materialId: "None",
                     makerId: "None",
                     enchantmentId: "None",
-                    enchantment2Id: "None", // Added
+                    enchantment2Id: "None",
                     activeGripIndex: 0
                 },
                 {
@@ -84,7 +81,7 @@ const alternateSurfaceKeywords = ["head", "shaft", "blade", "grip", "butt", "pom
                     materialId: "None",
                     makerId: "None",
                     enchantmentId: "None",
-                    enchantment2Id: "None", // Added
+                    enchantment2Id: "None",
                     activeGripIndex: 0
                 }
             ],
@@ -101,7 +98,6 @@ beltAccoutrements: 0
 
         },
 
-// --- STEP 1.5: Mount State Schema (Updated with Initiative & Attack 3) ---
         mount: {
             isConfigured: false,
             name: "Ouden",
@@ -131,8 +127,8 @@ beltAccoutrements: 0
                 isStabilized: false,
                 lastLostValue: 0
             }
-        } // <-- Closes resourceStates
-    }; // <-- Closes characterChoicesState
+        }
+    };
 
 function updateBiteAttackVirtues() {
     const loci = characterChoicesState.wornLoci || {};
@@ -229,12 +225,6 @@ function updateSkillsSummary() {
     }
 }
 
-
-
-/* ===== js/08-data-lists.js ===== */
-    // Master list of background skills for the dropdown selector
-
-
 // Initialize global tracking state memory specifically for Divination if missing
 if (!characterChoicesState.divinationSelections) {
     characterChoicesState.divinationSelections = {};
@@ -252,21 +242,6 @@ if (!characterChoicesState.interlocutionSelections) {
  if (!characterChoicesState.chosenLanguagesPool) {
     characterChoicesState.chosenLanguagesPool = {};
  }
-  
-
-
-/**
- * Dynamic HTML Table Row Generator
- * Builds and appends structural rows into your container blocks while assigning
- * the exact classes and dataset properties required by your tooltip engines.
- */
-
-
-/* ===== js/10-tree-sync.js ===== */
-// =========================================================================
-// 🗂️ CLEAN PROGRESSIVE MATRIX REGISTRY (Balanced Bracket Architecture)
-// =========================================================================
-
 
 /**
  * Checks if a skill is granted proficiency from dropdown choices (Sages, Background,
@@ -503,9 +478,6 @@ function getUnlockedGuildControls(upbringing, race) {
     return unlocked;
 }
 
-
-
-/* ===== js/11-prerequisites.js ===== */
 const rank3SkillPrerequisitesRegistry = {
     // --- Masteries ---
     "mastery: abjuror":      { tree: "abjuration", requiredLevel: 8 },
@@ -986,7 +958,6 @@ document.addEventListener("DOMContentLoaded", () => {
   let activeDraggedTab = null; 
 
   navContainer.addEventListener("dragstart", (e) => { 
-    // FIXED: Resolves text-node selection conflicts by climbing to the parent button
     const actualTabBtn = e.target.closest(".tab-btn");
     if (!actualTabBtn) return; 
     
@@ -999,7 +970,6 @@ document.addEventListener("DOMContentLoaded", () => {
   }); 
 
   navContainer.addEventListener("dragend", (e) => { 
-    // FIXED: Safely cleans up dragging state even if releasing click over a text string
     const actualTabBtn = e.target.closest(".tab-btn");
     if (!actualTabBtn) return; 
     
@@ -1162,8 +1132,6 @@ function pruneInactiveLanguageChoices() {
         });
     }
 }
-
-/* ===== js/13-tabs-dropdowns.js ===== */ 
 
 function switchTab(tabId, event) {
   document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
@@ -2267,7 +2235,7 @@ function calculateSheet() {
     const rankXp = rankInput ? parseInt(rankInput.value) || 0 : 0;
     
     if (typeof validateRankLock === "function") validateRankLock(rankXp);
-    if (typeof renderRank3Cards === "function") renderRank3Cards(); // <-- Forces immediate DOM re-render
+    if (typeof renderRank3Cards === "function") renderRank3Cards();
     // ───────────────────────────────────────────────────
 
     // 2. Run state synchronization and update worn enchantments first
@@ -2535,7 +2503,6 @@ function calculateSheet() {
         // Fetch the absolute sum of free levels for this specific tree
         const freeLevelsCount = getFreeLevelsCountForTree(sanitizedKey);
         
-        // FIXED: Dynamically calculate how many levels can legally be purchased manually
         let maxPurchasableLevels = maxLevel === Infinity ? Infinity : (maxLevel - freeLevelsCount);
         if (maxPurchasableLevels < 0) maxPurchasableLevels = 0;
         
@@ -2543,7 +2510,6 @@ function calculateSheet() {
         
         let rawPoints = inputElement ? parseInt(inputElement.value) || 0 : 0;
         
-        // FIXED: Clamps the input box value instantly if free levels have maxed out the tree (e.g. Defense for Military)
         if (rawPoints > maxPointsAllowed) {
             rawPoints = maxPointsAllowed;
             if (inputElement) inputElement.value = maxPointsAllowed;
@@ -2610,7 +2576,6 @@ function calculateSheet() {
             hintDisplay.style.color = "#b82c2c";
         } else if (hintDisplay) {
             if (maxLevel !== Infinity && finalCalculatedLevel >= maxLevel) {
-                // FIXED: Displays the explicit max level format layout even if hit via background modifiers
                 if (freeLevelsCount > 0) {
                     hintDisplay.innerText = `Level ${maxLevel} (Max Level / +${freeLevelsCount} Free)`;
                     hintDisplay.style.color = "#2e7d32";
@@ -2757,7 +2722,7 @@ const processSkillList = (skillArray, defaultCost, isGuildCastGroup) => {
     }
       
     });
-}; // <--- THIS IS THE EXISTING CLOSING OF YOUR processSkillList WRAPPER BLOCK
+};
 
 // =========================================================================
 // 🎯 SAFE FOCUS TRACKER (CRASH-PROOF FOR NUMERIC INPUTS)
@@ -2845,7 +2810,7 @@ let rankXpSpent = 0;
             if (rankXpSpent < 0) rankXpSpent = 0;
             if (rankXpSpent > 90) rankXpSpent = 90;
           
-            let nextRankThreshold = 6; // Removed "let" from currentCharacterRank below
+            let nextRankThreshold = 6;
             if (rankXpSpent >= 90) { currentCharacterRank = 6; nextRankThreshold = 90; }
             else if (rankXpSpent >= 60) { currentCharacterRank = 5; nextRankThreshold = 90; }
             else if (rankXpSpent >= 36) { currentCharacterRank = 4; nextRankThreshold = 60; }
@@ -4245,7 +4210,7 @@ baseDr += passiveMods.dr + weaponCustomDr;
 
 // 1. Armor Calculations Helper Pass (Inside Step 3)
 let armorDrMod = 0;
-let armorCc = 0; // <-- NEW: Initialize Armor CC variable
+let armorCc = 0;
 const armorSlotMods = (equip.armor && equip.armor.itemId !== "None")
     ? window.getSlotCustomMods(equip.armor)
     : { cc: 0, damage: 0, dr: 0, heavy: 0, dice: 0, diceLimit: 0 };
@@ -4639,8 +4604,6 @@ document.getElementById("pnp-subpace-swim").innerText    = swimPace;
 
      let primaryLanguagesList = [];
      let sortedSecondaryLanguagesList = [];
-     
-     // 🎯 NEW MASTERED TRACKER: Keeps track of lowercase clean names of fully fluent tongues
      let masteredFluentTongues = [];
 
      if (langData) {
@@ -5009,7 +4972,6 @@ const appendSaveSkillBadges = (list, code) => {
 
 } // Closes calculateSheet
 
-/* ===== js/15-cards.js ===== */
 // ==========================================
 // INITIALIZATION CARD BUILD ENGINE TEMPLATES
 // ==========================================
@@ -5188,7 +5150,6 @@ function generateOfficialSkillGridCards() {
         const fId = "sk-xp-" + sanitizedKey.replace(/[^a-z0-9]/g, "-").replace(/-+/g, "-");
         const hId = "sk-hint-" + sanitizedKey.replace(/[^a-z0-9]/g, "-").replace(/-+/g, "-");
         
-        // FIXED: Declared variable with 'let' and cleaned up the syntax template formats
         let initialHint = config.isPackage ? `Level 0 (${config.progression[1]} Exp. to next)` : `Level 0 (${config.costPerLevel} Exp. to next)`;
         
         if (tree === "Custom Skills") {
@@ -5219,7 +5180,6 @@ activeHtml += `
         const sanitizedKey = tree.toLowerCase();
         const config = guildCastSkillLevelCaps[sanitizedKey] || { maxLevel: 5, isPackage: false, costPerLevel: 6 };
         
-        // FIXED: Dynamically expands point boundaries to 999 if the rulebook specifies no maximum level cap
         let maxPointsAllowed = 108;
         if (config.isPackage) {
             maxPointsAllowed = config.progression[config.maxLevel];
@@ -5507,7 +5467,6 @@ window.verifyRank3PrerequisitesMet = function(advancedTreeKey) {
         case "mastery: zweihänder":
             return getTreeLvl("brutal-weapons") >= 5 || getTreeLvl("shrewd-weapons") >= 6;
         case "mastery: skill training":
-            // FIXED: Verified against point investments inside the primary Extra Training loops
             return getTreeLvl("skill-training") >= 1;
 
         // --- OCCULT PATHS ---
@@ -5643,7 +5602,6 @@ window.onBackgroundSubSkillInput = function(slotNum, val) {
     if (typeof window.onSheetChanged === "function") window.onSheetChanged();
 };
 
-/* ===== js/16-extra-training-sync.js ===== */
 function updateExtraTrainingDicePools(specificSkillKey = null) {
     // 1. Compile list of safe keys to update
     let keysToUpdate = [];
@@ -5776,16 +5734,6 @@ function updateExtraTrainingDicePools(specificSkillKey = null) {
         }
     });
 }
-
-// ═══════════════════════════════════════════════════════════════════════════
-// RACIAL SKILLS MAPPING & SPECIAL ABILITIES CARD
-// ───────────────────────────────────────────────────────────────────────────
-// Maps each Race <option value> to the registry keys of the racial skills
-// that race possesses. Sub-typed races (e.g., Hanyo's five elemental
-// variants) list every variant skill; you can add a sub-type <select>
-// later to filter the list down per character.
-// ═══════════════════════════════════════════════════════════════════════════
-
 
 window.renderSpecialAbilitiesCard = function () {
     const container = document.getElementById("grid-special-abilities");
@@ -6210,7 +6158,6 @@ function syncDynamicDropdownSelectionsToExtraTraining() {
   });
 
   // 2. PARSE INTERLOCUTION SLOTS
-  // Processes both fixed locks (like "Etiquette") and open dropdown slots
   if (characterChoicesState.interlocutionSelections) {
     Object.values(characterChoicesState.interlocutionSelections).forEach(rawSelection => {
       if (!rawSelection || rawSelection === "None") return;
@@ -6285,8 +6232,6 @@ function toggleExtraTrainingProficiencyBox(skillNameString, shouldCheck) {
     // 🔥 CRUCIAL OPEN CHOICE LOCKING LOGIC:
     // If a skill is actively selected in an open slot, lock it down so the user can't manually uncheck it.
     targetBox.disabled = shouldCheck;
-    
-    // FIXED: removed synthetic 'change' dispatch — caused infinite recursion through change handler → renderDynamicActiveTreesFeed → here.
   }
 }
   
@@ -6355,14 +6300,12 @@ function syncExtraTrainingTalentsToBoxes() {
   }
 }
 
-/* ===== js/17-active-trees-feed.js ===== */
 // Automatically loops, tracks active trees across all sections,
 // sorts them alphabetically from A to Z, and constructs your Tab 4 dashboard cards with inner choice lists
 function renderDynamicActiveTreesFeed() {
     const targetColumn = document.getElementById("active-unlocked-skills-column");
     if (!targetColumn) return;
 
-    // FIXED: Safely fetch the background choices at the top of this scope to clear the ReferenceError
     const mChoice = document.getElementById("char-milieu") ? document.getElementById("char-milieu").value.toLowerCase() : "";
     const sChoice = document.getElementById("char-setting") ? document.getElementById("char-setting").value.toLowerCase() : "";
     const uChoice = document.getElementById("char-upbringing") ? document.getElementById("char-upbringing").value.toLowerCase() : "";
@@ -6434,9 +6377,6 @@ function renderDynamicActiveTreesFeed() {
         let itemsListHtml = "";
         let interactiveControlsHtml = "";
       
-        // ==========================================
-        // 1. FIXED: BACKGROUND MANDATORY AND OPEN-CHOICE SYNCHRONIZATION WITH LABOURER EXCLUSIVITY
-        // ==========================================
         if (tree.key === "background") {
             // Compile a dynamic array of ALL skills granted for free by current selections
             let mandatedFreeSkillsList = [];
@@ -6877,8 +6817,6 @@ let customWrathTooltipKey = "";
             fullyFluentLanguages.push(ethnosData.native.toLowerCase().trim());
         }
         
-        // 🎯 FIXED: Pull your upgraded creation pidgin choice straight from the DOM 
-        // to block it from showing up inside Esoteric, matching your Sages and Temple rules!
         const pidginSelect = document.getElementById("char-pidgin-select");
         const upgradedPidginValue = pidginSelect ? pidginSelect.value : "None";
         if (upgradedPidginValue !== "None") {
@@ -6892,7 +6830,6 @@ let customWrathTooltipKey = "";
         const standardizedLangName = lang.toLowerCase().trim();
         if (fullyFluentLanguages.includes(standardizedLangName)) return;
 
-        // 🎯 FIXED KEY MATCH: Prevents Esoteric from dropping off the tracking radar
         const isTakenElsewhere = Object.entries(characterChoicesState.chosenLanguagesPool || {}).some(
             ([idx, v]) => idx !== 'esoteric-slot' && v === lang
         );
@@ -6955,9 +6892,6 @@ let customWrathTooltipKey = "";
             }
         }
 
-        // ==========================================
-        // 4. FIXED: CONJURATION DUAL-DISCIPLINE OPEN-CHOICE PROGRESSION
-        // ==========================================
         else if (tree.key === "conjuration") {
             const baseConj = ["Conjured Light", "Sustenance", "Cobweb", "Darkness"];
             
@@ -7137,9 +7071,6 @@ else if (tree.key === "mastery: conjuror") {
     }
 }
 
-// ==========================================
-// 6.5 FIXED: SAGES OPEN-CHOICE UPGRADE AND TRACKING LOOP
-// ==========================================
 else if (tree.key === "guild: troupe") {
     const troupeSkills = ["Performance", "Bardic Knowledge", "Wyrdsinger"];
     const perfSubVal = (characterChoicesState.backgroundSubSkills && characterChoicesState.backgroundSubSkills.troupe) || "";
@@ -7437,7 +7368,6 @@ else if (tree.key === "guild: sages") {
          `;
        }
 } else {
-       // 📍 FIXED ARCHITECTURE LOOKUP: Crawl your skillTreeLevelsRegistry to find the true static spell name if it exists
        let resolvedStaticName = "Advanced Specialty Mastery Tier";
        const registryDataNode = (typeof skillTreeLevelsRegistry !== "undefined" && skillTreeLevelsRegistry) 
            ? (skillTreeLevelsRegistry[tree.key] || skillTreeLevelsRegistry[tree.name.toLowerCase()]) 
@@ -7446,8 +7376,6 @@ else if (tree.key === "guild: sages") {
        if (registryDataNode && (registryDataNode[currentRankIndex] || registryDataNode[String(currentRankIndex)])) {
          const rawHtmlDescriptionString = registryDataNode[currentRankIndex] || registryDataNode[String(currentRankIndex)];
          
-         // 🔥 UPGRADED EXTRACTOR: Looks past <br>, Action Type, and Description tags 
-         // to cleanly capture whatever custom ability title sits right before the trailing colon!
          const robustNameMatch = rawHtmlDescriptionString.match(/<strong>Description:<\/strong>\s*([^:<]+):/i) || 
                                  rawHtmlDescriptionString.match(/<strong>Description:<\/strong>\s*([^:<\[]+)/i) ||
                                  rawHtmlDescriptionString.match(/<strong>[^:]+:<\/strong>\s*([^:<\[]+):/i);
@@ -7488,7 +7416,7 @@ else if (tree.key === "guild: sages") {
       </ul>
     </div>
   `;
-}); // <-- Closes the activeTreesList.forEach loop cleanly
+});
 
   // Update DOM containers with newly assembled component cards
   if (compiledHtml === "") {
@@ -7513,7 +7441,6 @@ else if (tree.key === "guild: sages") {
   
 } // Closes renderDynamicActiveTreesFeed cleanly once and for all!
  
-/* ===== js/09-extra-training.js ===== */
 function syncExtraTrainingDomFromState() {
     if (!characterChoicesState.extraTrainingSelections) return;
     Object.entries(characterChoicesState.extraTrainingSelections).forEach(([skillKey, state]) => {
@@ -7728,10 +7655,8 @@ document.addEventListener("DOMContentLoaded", () => {
   });
   // =========================================================================
 
-}); // <-- Closes the function block cleanly
+});
 
-
-/* ===== js/20-tooltip-system.js ===== */
 
 /* =========================================================================
    20-tooltip-system.js  —  Unified Tooltip & Draggable Floating Window Engine
@@ -8797,8 +8722,6 @@ function boot() {
 
 })();
 
-
-/* ===== js/07-dom-init.js ===== */
 /* =========================================================================
     UNIFIED DOM INITIALIZATION HOOK (Timing Sequence Repaired)
    ========================================================================= */
@@ -8839,8 +8762,6 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 });
 
-
-/* ===== js/18-perf-debounce.js ===== */
 /* =========================================================================
    NON-INVASIVE PERFORMANCE LAYER
    -------------------------------------------------------------------------
@@ -8902,8 +8823,6 @@ document.addEventListener("DOMContentLoaded", () => {
         makeDebounced("renderDynamicActiveTreesFeed");
     });
 })();
-
-/* ===== js/19-main.js ===== */
 
 (function () {
     "use strict";
@@ -10590,10 +10509,10 @@ window.toggleBuilder = function(slotId) {
 
 // Universal Material options processor enforcing exact token intersection and category bounds
     window.generateMaterialOptionsHTML = function(targetTags, selectedValue) {
-        let options = '<option value="None">Standard</option>'; // Remains untouched at the top
+        let options = '<option value="None">Standard</option>';
         
         Object.entries(materialRegistry)
-            .sort((a, b) => a[1].name.localeCompare(b[1].name)) // <-- Added this line to alphabetize
+            .sort((a, b) => a[1].name.localeCompare(b[1].name))
             .forEach(([key, mat]) => {
                 if (!mat.allowedTags) return;
             
@@ -13884,7 +13803,6 @@ window.deleteCustomSkill = function(idx) {
 
     const oldKey = skillToDelete.name.toLowerCase().replace(/[^a-z0-9]+/g, "_");
 
-    // Remove the skill and re-index remaining IDs
     characterChoicesState.customSkills.splice(idx, 1);
     characterChoicesState.customSkills.forEach((s, i) => {
         s.id = i;
@@ -13926,7 +13844,6 @@ window.insertSkillRowAlphabetically = function(container, row, skillTitle) {
 window.refreshCustomSkillRows = function() {
     const customSkills = (typeof window.getCustomSkills === "function") ? window.getCustomSkills() : [];
     
-    // Remove old custom skill rows first to prevent duplication
     document.querySelectorAll('.skill-row.custom-skill-row').forEach(el => el.remove());
 
     customSkills.forEach(cs => {
@@ -13939,7 +13856,6 @@ window.refreshCustomSkillRows = function() {
 
         const stateKey = cs.name.toLowerCase().replace(/[^a-z0-9]+/g, '_');
 
-        // Ensure state memory registers proficiency for this custom skill
         if (!characterChoicesState.extraTrainingSelections) {
             characterChoicesState.extraTrainingSelections = {};
         }
@@ -13967,11 +13883,9 @@ window.refreshCustomSkillRows = function() {
             checkboxInput.dataset.type = typeToken;
 
             if (typeToken === 'p') {
-                // Just having the custom skill renders it proficient by default
                 checkboxInput.checked = true;
                 checkboxInput.disabled = true;
             } else {
-                // Restore saved state for Extra Training (ET) and Mastery (M)
                 if (characterChoicesState.extraTrainingSelections?.[stateKey]?.[typeToken]) {
                     checkboxInput.checked = true;
                 }
@@ -14003,7 +13917,6 @@ window.refreshCustomSkillRows = function() {
         window.refreshCustomTreeOverviewRows();
     }
 
-    // Re-run dice pool calculations for the new rows
     if (typeof updateExtraTrainingDicePools === "function") {
         updateExtraTrainingDicePools();
     }
@@ -14073,10 +13986,6 @@ function updateUpbringingOptions(preferredVal) {
     }
 }
 
-// Master Data Registry for the Creature Compendium
-
-
-// Master Unified Flat Registry Builder for the Inspector
 function getAllCompendiumCreatures() {
     let masterList = [];
     if (typeof compendiumRegistry === "undefined") return masterList;
@@ -14090,12 +13999,6 @@ function getAllCompendiumCreatures() {
     });
     return masterList;
 }
-
-
-
-
-// Master Encounter Charts Registry compiled from the Creature Compendium
-
 
 // =========================================================================
 // 🐉 CREATURE COMPENDIUM & QUICK INSPECTOR ENGINE (MULTI-INSTANCE & NOTES)
