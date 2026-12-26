@@ -98,7 +98,7 @@ creatureArt: {
        "Eagle, Giant": { file: "GiantEagle.png", overflow: true },
        "Eagle, Screeching": { file: "ScreechingEagle.png", overflow: true },
        "Goat, War": { file: "WarGoat.png", overflow: true },
-       "Gorilla": { file: "Gorilla.png", overflow: true },
+       "Gorilla": { file: "Gorilla.png", scale: 0.8, y: -21, overflow: true },
        "Granas": { file: "Granas.png", overflow: true },
        "Granas, Glow": { file: "GlowGranas.png", overflow: true },
        "Gryphon": { file: "Gryphon.png", overflow: true },
