@@ -5963,7 +5963,6 @@ function getEffectiveAspect(skillKey) {
 }
 
 window.applySkillGrantedBonuses = function () {
-    // Renamed to 'bonusReg' to permanently fix the "reg already declared" crash
     const bonusReg = window.skillBonusRegistry || (window.skillBonusRegistry = { dice: {}, damage: {} });
     const activeEnchants = characterChoicesState.activeWornEnchantments || {};
     const maxMap = characterChoicesState.activeWornEnchantments || {};
@@ -7640,9 +7639,6 @@ document.addEventListener("DOMContentLoaded", () => {
     updateTalentDropdownElementsUI(); 
   } 
 
-  // =========================================================================
-  // 🔥 PASTE THE REAL-TIME TRAIT INTEGRATION LOOP RIGHT HERE!
-  // =========================================================================
   ['trait-aim', 'trait-extra-damage'].forEach(id => {
     const element = document.getElementById(id);
     if (element) {
@@ -7657,14 +7653,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
 });
 
-
-/* =========================================================================
-   20-tooltip-system.js  —  Unified Tooltip & Draggable Floating Window Engine
-   ========================================================================= */
 (function () {
     "use strict";
 
-    // ── Styles (injected once) ────────────────────────────────────────────
     const css = `
 .tcs-tooltip {
     position: absolute;
@@ -7832,8 +7823,7 @@ document.addEventListener("DOMContentLoaded", () => {
         tag.textContent = css;
         document.head.appendChild(tag);
     }
-
-    // ── DOM root (singleton for temporary hover tooltips) ─────────────────
+	
     let rootEl = null;
     function getRoot() {
         if (rootEl && document.body.contains(rootEl)) return rootEl;
@@ -7845,7 +7835,6 @@ document.addEventListener("DOMContentLoaded", () => {
         return rootEl;
     }
 
-    /// ── Lookup ────────────────────────────────────────────────────────────
     function lookup(key, anchor) {
         if (!key) return null;
 
@@ -7862,7 +7851,6 @@ document.addEventListener("DOMContentLoaded", () => {
             return parts.join(", ");
         };
 
-        // 0.5 Check Centralized Special Qualities Registry
         if (typeof specialQualitiesRegistry !== "undefined" && specialQualitiesRegistry[key]) {
             const sq = specialQualitiesRegistry[key];
             const extras = [];
@@ -7875,7 +7863,6 @@ document.addEventListener("DOMContentLoaded", () => {
             };
         }
 
-        // Dynamic Filtering: Spell Fusion (Conjuror Mastery Level 2)
         if (key === "spell_fusion") {
             if (typeof tooltipRegistry !== "undefined" && tooltipRegistry["spell_fusion"]) {
                 const entryCopy = { ...tooltipRegistry["spell_fusion"] };
@@ -7913,7 +7900,6 @@ document.addEventListener("DOMContentLoaded", () => {
             }
         }
 
-        // Dynamic Filtering: Deific Boon (Deific Boon Level 1)
         if (key === "deific_boon") {
             if (typeof tooltipRegistry !== "undefined" && tooltipRegistry["deific_boon"]) {
                 const entryCopy = { ...tooltipRegistry["deific_boon"] };
@@ -7948,7 +7934,6 @@ document.addEventListener("DOMContentLoaded", () => {
             }
         }
 
-        // Dynamic Filtering: Battlemage Spellstorms
         if (key === "spellstorm" && anchor && anchor.closest("#tab-character-skills")) {
             if (typeof tooltipRegistry !== "undefined" && tooltipRegistry["spellstorm"]) {
                 const entryCopy = { ...tooltipRegistry["spellstorm"] };
@@ -7988,12 +7973,10 @@ document.addEventListener("DOMContentLoaded", () => {
             }
         }
 
-        // 1. Check primary Skill / Milestone Registry
         if (typeof tooltipRegistry !== "undefined" && tooltipRegistry[key]) {
             return tooltipRegistry[key];
         }
 
-        // 2. Check Item Registry
         if (typeof itemRegistry !== "undefined" && itemRegistry[key]) {
             const item = itemRegistry[key];
             const inBazaar = !!(anchor && anchor.closest("#tab-bazaar"));
@@ -8132,7 +8115,6 @@ document.addEventListener("DOMContentLoaded", () => {
             };
         }
 
-        // 3. Dynamic Fallback: Check Enchantment Registry
         const enchantKey = key.startsWith("enchant_") ? key.replace("enchant_", "") : key;
         if (typeof enchantmentRegistry !== "undefined" && enchantmentRegistry[enchantKey]) {
             const enchant = enchantmentRegistry[enchantKey];
@@ -8155,7 +8137,6 @@ document.addEventListener("DOMContentLoaded", () => {
             };
         }
 
-        // 4. Dynamic Fallback: Check Maker Registry
         if (typeof makerRegistry !== "undefined" && makerRegistry[key]) {
             const maker = makerRegistry[key];
             const extras = [];
@@ -8174,7 +8155,6 @@ document.addEventListener("DOMContentLoaded", () => {
             };
         }
 
-        // 5. Dynamic Fallback: Check Material Registry
         if (typeof materialRegistry !== "undefined" && materialRegistry[key]) {
             const mat = materialRegistry[key];
             const extras = [];
@@ -8200,7 +8180,6 @@ document.addEventListener("DOMContentLoaded", () => {
             };
         }
 
-        // 6. Dynamic Fallback: Check Quality Registry
         if (typeof qualityRegistry !== "undefined" && qualityRegistry[key]) {
             const qual = qualityRegistry[key];
             const extras = [];
@@ -8220,7 +8199,6 @@ document.addEventListener("DOMContentLoaded", () => {
         return null;
     }
 
-    // ── Rendering ─────────────────────────────────────────────────────────
     function escapeHtml(s) {
         return String(s)
             .replace(/&/g, "&amp;")
@@ -8231,14 +8209,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
 function formatTextContent(text) {
         if (!text) return "";
-        
-        // 1. Escape HTML for safety
         let escaped = escapeHtml(text);
-        
-        // 2. Unescape any <img> tags properly so icons render as images
         let restored = escaped.replace(/&lt;(img\s+[^&]*?)&gt;/gi, '<$1>');
-        
-        // 3. Replace bullet symbols
         return restored.replace(/[●✦▪]\s*/g, `<span class="tcs-bullet">▪</span>`);
     }
 
@@ -8312,7 +8284,6 @@ function formatTextContent(text) {
         return renderEntry(entry, undefined, key);
     }
 
-    // ── Positioning (Hover Tooltip) ───────────────────────────────────────
     function positionAt(x, y) {
         const el = getRoot();
         const pad = 14;
@@ -8384,7 +8355,6 @@ function formatTextContent(text) {
         el.classList.remove("tcs-visible");
     }
 
-    // ── Click to Spawn Draggable Floating Window ──────────────────────────
     let maxZIndex = 10005;
     function spawnFloatingWindow(key, x, y) {
         const entry = lookup(key);
@@ -8410,11 +8380,9 @@ function formatTextContent(text) {
         win.appendChild(content);
         document.body.appendChild(win);
 
-        // Initial position (unconstrained to allow off-screen dropping)
         win.style.left = x + "px";
         win.style.top = y + "px";
-
-        // Drag functionality (allows going off-screen, positive or negative)
+		
         let isDragging = false;
         let startX, startY, initialLeft, initialTop;
 
@@ -8442,7 +8410,6 @@ function formatTextContent(text) {
         });
     }
 
-    // ── Event delegation ──────────────────────────────────────────────────
     function getKey(el) {
         if (!el || el.nodeType !== 1) return null;
         return el.getAttribute && el.getAttribute("data-tooltip");
@@ -8468,7 +8435,6 @@ function onMouseOver(ev) {
         lastMouseX = ev.clientX;
         lastMouseY = ev.clientY;
 
-        // Don't restart the timer when moving across child elements of the same trigger
         if (pendingTrigger === trig) return;
 
         hide();
@@ -8510,16 +8476,13 @@ function onMouseOver(ev) {
         const trig = findTrigger(ev.target);
         if (!trig) return;
         
-        // Prevent spawning if double-clicking inside form inputs, dropdowns, or buttons
         if (["SELECT", "INPUT", "TEXTAREA", "BUTTON"].includes(ev.target.tagName) || ev.target.closest("input, select, textarea, button")) return;
 
         const key = getKey(trig);
         if (!key) return;
 
-        // Hide temporary hover tooltip if visible
         hide();
 
-        // Spawn independent draggable floating window on double-click
         spawnFloatingWindow(key, ev.clientX + 15, ev.clientY + 15);
         ev.stopPropagation();
         ev.preventDefault();
@@ -8547,7 +8510,6 @@ function onMouseOver(ev) {
         window.addEventListener("resize",    onScrollOrResize);
     }
 
-    // ── Auto-attach to legacy markup ──────────────────────────────────────
     function autoAttach(root) {
         const scope = root || document;
 
@@ -8645,7 +8607,7 @@ function onMouseOver(ev) {
                     const variants = [
                         cleaned.toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, ""),
                         cleaned.toLowerCase().replace(/&/g, "amp").replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, ""),
-                        cleaned.toLowerCase().replace(/&/g, "amp").replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, ""), // duplicate variant for safety
+                        cleaned.toLowerCase().replace(/&/g, "amp").replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, ""),
                         cleaned.toLowerCase().replace(/&/g, "").replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, ""),
                     ];
                     for (const v of variants) {
@@ -8722,34 +8684,24 @@ function boot() {
 
 })();
 
-/* =========================================================================
-    UNIFIED DOM INITIALIZATION HOOK (Timing Sequence Repaired)
-   ========================================================================= */
 document.addEventListener("DOMContentLoaded", () => {
 
-  // 1. Build and append the dynamic Extra Training UI checkbox rows to the DOM first
   renderExtraTrainingList(nonCastSkillsData, 'nonCastSkillsContainer');
   renderExtraTrainingList(castSkillsData, 'castSkillsContainer');
-
-  // 2. Force your character sheet investments and calculations to run immediately
   if (typeof updateAllSkills === "function") {
     updateAllSkills();
   } else if (typeof calculateSheet === "function") {
     calculateSheet();
   }
 
-  // 3. 🔥 CRUCIAL PLACEMENT: Render the active accordion Skill Tree Cards into the column
-  // This guarantees the cards exist in the DOM before tooltips look for them!
   if (typeof renderDynamicActiveTreesFeed === "function") {
     renderDynamicActiveTreesFeed();
   }
 
-  // 4. Attach changes, selections, and checkbox state-saving event listeners
   if (typeof attachExtraTrainingListeners === "function") {
     attachExtraTrainingListeners();
   }
 
-  // 6. Global Combat Modifiers Real-Time Integration Monitors
   ['trait-aim', 'trait-extra-damage'].forEach(id => {
     const element = document.getElementById(id);
     if (element) {
@@ -8762,25 +8714,8 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 });
 
-/* =========================================================================
-   NON-INVASIVE PERFORMANCE LAYER
-   -------------------------------------------------------------------------
-   Wraps the heavy calculateSheet() / renderDynamicActiveTreesFeed() pair
-   with a debounced version so rapid typing in XP inputs or successive
-   dropdown changes coalesce into a single recompute instead of firing
-   one render per keystroke.
-
-   Original functions are preserved on window.* so any code that calls
-   them synchronously still works. Inline onchange="calculateSheet()" in
-   the HTML markup is what we accelerate: those go through the debounced
-   wrapper now. A trailing flush ensures the very last keystroke always
-   produces a final, accurate recompute.
-
-   Safe to remove this file if behaviour ever drifts; the app reverts to
-   the original synchronous behaviour with zero side effects.
-   ========================================================================= */
 (function installPerfDebounce() {
-    const DEBOUNCE_MS = 60; // ~one frame; imperceptible but coalesces bursts
+    const DEBOUNCE_MS = 60;
 
     function makeDebounced(fnName) {
         const original = window[fnName];
@@ -8796,14 +8731,11 @@ document.addEventListener("DOMContentLoaded", () => {
                 try {
                     original.apply(ctx, args);
                 } catch (err) {
-                    // Fall back to surfacing errors so debugging stays possible
                     console.error(`[${fnName}] debounced invocation failed:`, err);
                 }
             }, DEBOUNCE_MS);
         };
 
-        // Expose a synchronous flush in case any code path needs an
-        // immediate, awaitable recompute (e.g. window.onload, blur).
         wrapped.flush = function () {
             if (pending) {
                 clearTimeout(pending);
@@ -8816,8 +8748,6 @@ document.addEventListener("DOMContentLoaded", () => {
         window[fnName] = wrapped;
     }
 
-    // Defer until DOM + all sibling scripts have loaded so we wrap the
-    // final versions of these functions.
     document.addEventListener("DOMContentLoaded", () => {
         makeDebounced("calculateSheet");
         makeDebounced("renderDynamicActiveTreesFeed");
@@ -8834,15 +8764,11 @@ document.addEventListener("DOMContentLoaded", () => {
         const variantKey = `birthright_${milieu}`;
         const variant = tooltipRegistry[variantKey];
         if (variant) {
-            // Re-alias "birthright" by deep-copying the chosen variant.
-            // Title stays just "Birthright" (no milieu suffix) so the hover
-            // header reads naturally on the sheet.
             tooltipRegistry.birthright = {
                 title: "Birthright",
                 description: variant.description,
             };
         } else {
-            // Unknown milieu — fall back to a generic notice.
             tooltipRegistry.birthright = {
                 title: "Birthright",
                 description: "Your starting equipment is determined by your Milieu. Select a Milieu in Character Info to see specifics.",
@@ -8853,7 +8779,7 @@ document.addEventListener("DOMContentLoaded", () => {
     function bind() {
         const sel = document.getElementById("char-milieu");
         if (sel) sel.addEventListener("change", syncBirthrightTooltip);
-        syncBirthrightTooltip();   // initialise on load
+        syncBirthrightTooltip();
     }
 
     if (document.readyState === "loading") {
@@ -8879,7 +8805,6 @@ function generateSkillCodex() {
         const sanitizedKey = treeName.toLowerCase();
         const treeData = skillAbilitiesRegistry[sanitizedKey] || [];
         
-        // Dual-purpose resolver: supports both plain arrays and { description, levels } objects
         let levelNames = [];
         let treeDesc = "";
         let treeReqs = "";
@@ -8903,7 +8828,6 @@ if (Array.isArray(treeReqs)) {
             treeReqs = treeReqs.join(", ");
         }
 
-// Fallback: Check tooltipRegistry if no description/requirements were defined in skillAbilitiesRegistry
         if (!treeDesc || !treeReqs) {
             const cleanName = sanitizedKey
                 .replace(/^(mastery|occult|paragon|restricted|guild)[:\s]+/g, "")
@@ -9062,8 +8986,6 @@ const categories = {
             }
         });
     }
-
-    // 1. Parse Standard Items
     if (typeof itemRegistry !== "undefined") {
         Object.entries(itemRegistry).forEach(([key, item]) => {
             if (compositeSubKeys.has(key)) return;
@@ -9115,7 +9037,7 @@ const categories = {
             } else if (item.type === "wondrous_gear") {
                 matchedCats.push("Wondrous Gear");
             } else if (item.type === "gear") {
-                matchedCats.push("Adventuring Gear"); // Fallback for any remaining legacy "gear" items
+                matchedCats.push("Adventuring Gear");
             } else if (item.type === "beast") {
                 matchedCats.push("Mounts");
             } else if (item.type === "pet") {
@@ -9153,8 +9075,6 @@ const categories = {
             }
         });
     }
-
-    // 2. Parse Specific Makers
     if (typeof makerRegistry !== "undefined") {
         Object.entries(makerRegistry).forEach(([key, maker]) => {
             categories["Maker"].push({
@@ -9165,7 +9085,6 @@ const categories = {
         });
     }
 
-    // 3. Parse Specific Materials
     if (typeof materialRegistry !== "undefined") {
         Object.entries(materialRegistry).forEach(([key, mat]) => {
             categories["Material"].push({
@@ -9176,7 +9095,6 @@ const categories = {
         });
     }
 
-    // 4. Parse Quality
     if (typeof qualityRegistry !== "undefined") {
         Object.entries(qualityRegistry).forEach(([key, qual]) => {
             categories["Quality"].push({
@@ -9187,7 +9105,6 @@ const categories = {
         });
     }
 
-    // 5. Parse Enchantments (Virtues)
     if (typeof enchantmentRegistry !== "undefined") {
         Object.entries(enchantmentRegistry).forEach(([key, enchant]) => {
             const vMeta = [];
@@ -9205,7 +9122,6 @@ const categories = {
         });
     }
 
-    // 6. Curated Special Qualities Table Entries
     categories["Special Qualities"] = [
         { key: "heavy", name: "Heavy", description: "Requires a certain amount of Strength to be used/worn without disadvantage." },
         { key: "cavalry_blade", name: "Cavalry Blade", description: "When used from beastback in a charge, add +1cc." },
@@ -9386,7 +9302,6 @@ let dictKey = id.replace(/-/g, " ");
     const activeRace = raceSelect ? raceSelect.value : "Human";
     const racialSkillsList = (window.racialSkillsMap || {})[activeRace] || [];
 
-    // --- Innate Defensive Traits & Immunities ---
     const defenseLabelsMap = {
         "curse_disease_immunity": "Curse & Disease Immunity",
         "light_immunity": "Light Immunity",
@@ -9418,7 +9333,6 @@ let dictKey = id.replace(/-/g, " ");
         }
     });
 
-    // --- Innate Offensive Traits (Deadly Bite, Constrict, Devour, etc.) ---
 const offenseLabelsMap = {
     "deadly_bite": "Deadly Bite",
     "deadly_sting": "Deadly Sting",
@@ -9456,7 +9370,6 @@ const offenseLabelsMap = {
 
     const activeEnchants = characterChoicesState.activeWornEnchantments || {};
 
-    // --- Dynamic Defensive Resistances (Category C) ---
     if (activeEnchants["abjure_fire"]) defenses.push("Fire resistance");
     if (activeEnchants["abjure_frost"]) defenses.push("Frost resistance");
     if (activeEnchants["abjure_light"]) defenses.push("Light resistance");
@@ -9485,7 +9398,6 @@ const offenseLabelsMap = {
 
     if (wornItems.has("gloves_of_the_whirlwind")) attacks.push("Gloves of the Whirlwind");
 
-    // --- Dynamic Natural Attacks Generation & Worn Modifiers ---
     let naturalKeys = ["punch", "kick"];
     if (activeRace.includes("Canivir")) {
         naturalKeys = ["punch", "kick", "bite_canivir"];
@@ -9511,7 +9423,6 @@ const offenseLabelsMap = {
         naturalKeys = ["bite", "claw_crush_or_slash", "rend", "punch", "kick"];
     }
 
-    // Scan Rings and Amulets specifically for properties that modify natural attacks only
     const loci = characterChoicesState.wornLoci || {};
     const naturalSlots = ["ring-1", "ring-2", "neck"];
 
@@ -9561,7 +9472,6 @@ const finalDexVal = parseInt(document.getElementById("total-dex")?.value) || 3;
         const item = itemRegistry[itemKey];
         if (!item) return;
 
-        // Accurately parse governingAspect (supporting "STR", "DEX", "SIZE", or "½ (Dexterity + Strength)")
         const aspectStr = (item.governingAspect || "½ (Dexterity + Strength)").toUpperCase().trim();
         
         let baseDice = 0;
@@ -9590,7 +9500,6 @@ const finalDexVal = parseInt(document.getElementById("total-dex")?.value) || 3;
             baseDice = baseAspect + pugilSkillLvl;
         }
         
-        // Apply racial pugilism masteries
         const raceSel = document.getElementById("char-race");
         const activeRace = raceSel ? raceSel.value : "Human";
         if (activeRace === "Felivir" && (itemKey.includes("claw") || itemKey.includes("bite"))) {
@@ -9611,7 +9520,6 @@ const finalDexVal = parseInt(document.getElementById("total-dex")?.value) || 3;
 
         let maxLimit = 6 + surestrikeBonus + cstNatMods.diceLimit;
 
-        // Caps the pool and converts overflow dice to flat damage
         if (baseDice > maxLimit) {
             flatBonus += (baseDice - maxLimit);
             baseDice = maxLimit;
@@ -9634,8 +9542,6 @@ const finalDexVal = parseInt(document.getElementById("total-dex")?.value) || 3;
 
         attacks.push(label);
     });
-
-    // --- 1. PARSE COMBAT MANEUVERS & SPELLS ---
 
     if (getLvl("defense") >= 1) attacks.push("Shield Bash");
     if (getLvl("stealth") >= 8) attacks.push("Backstab");
@@ -10065,19 +9971,17 @@ const deificBoonLevel = getLvl("mastery-deific-boon");
     if (getLvl("paragon-evocatus") >= 2) attacks.push("Supreme Training");
     if (getLvl("paragon-evocatus") >= 3) defenses.push("Dissever");
 
-// --- 3. RENDER WRITEOUTS TO DOM WITH TOOLTIP KEY CLEANUP ---
     const buildWriteInHtml = (itemsList) => {
         return itemsList.map(item => {
             if (item && typeof item === "object") {
                 return `<div style="font-weight: 600; font-size: 0.8rem; padding: 4px 0; cursor: help;" data-tooltip="${item.tooltip}">${escapeHtml(item.name)} <span class="locus-ench-tag" data-tooltip="${item.tooltip}" style="font-size:0.6rem; padding:1px 4px; margin-left:6px; display:inline-block; vertical-align:middle; line-height:1.2;">${escapeHtml(item.tag)}</span></div>`;
             }
             let cleanKey = item.toLowerCase()
-                .replace(/\[[^\]]+\]/g, "") // Strip custom markup brackets
-                .replace(/\s*\([^)]+\)/g, "") // Strip brackets (e.g. " (Spell)" -> "")
+                .replace(/\[[^\]]+\]/g, "")
+                .replace(/\s*\([^)]+\)/g, "")
                 .replace(/[^a-z0-9]+/g, "_")
                 .replace(/^_+|_+$/g, "");
                 
-// Only fall back to natural-attack base keys if cleanKey isn't already an exact registry entry
             if (typeof tooltipRegistry === "undefined" || !tooltipRegistry[cleanKey]) {
                 if (cleanKey.startsWith("bite_canivir")) cleanKey = "bite_canivir";
                 else if (cleanKey.startsWith("bite_felivir")) cleanKey = "bite_felivir";
@@ -10099,14 +10003,11 @@ const deificBoonLevel = getLvl("mastery-deific-boon");
 
             let displayItem = item;
             
-            // Dynamically replace any bracketed tag (e.g. [FLAMING], [POWERED_BLADE], [DEADLY]) with a styled badge
             const matches = displayItem.match(/\[[A-Z_]+\]/g);
             if (matches) {
                 matches.forEach(match => {
-                    const word = match.slice(1, -1); // Extract the key word (e.g. "POWERED_BLADE")
+                    const word = match.slice(1, -1);
                     const enchantKey = word.toLowerCase();
-                    
-                    // Capitalize beautifully for display (e.g. "powered_blade" -> "Powered Blade")
                     const capitalizedWord = enchantKey
                         .replace(/_/g, " ")
                         .replace(/\b\w/g, l => l.toUpperCase());
@@ -10342,10 +10243,6 @@ window.calculateItemCost = function(slotId) {
     outEl.innerHTML = `Total Cost: £${total} ${hintHTML}`;
 };
 
-// =========================================================================
-// ⚙️ STEP 2: EQUIPMENT CONFIGURATOR ENGINE
-// =========================================================================
-
 window.getCalculatorOtherTags = function(type) {
     if (type === "armor") {
         return ["armor", "cloth_armor", "hide_armor", "wood_armor", "metal_armor", "fitted"];
@@ -10401,7 +10298,7 @@ window.toggleBuilder = function(slotId) {
     const isCalc = slotId.startsWith("calc-");
 
     if (isCalc) {
-        panel.style.display = "block"; // Keep open for calculators
+        panel.style.display = "block";
     } else {
         if (panel.style.display === "block" || panel.style.display === "inline-block") {
             panel.style.display = "none";
@@ -10443,7 +10340,6 @@ window.toggleBuilder = function(slotId) {
         activeData = characterChoicesState.equipment.gear[gearIdx];
     }
 
-    // Ensure sub-profile materials map object exists in state
     if (!activeData) activeData = {};
     if (!activeData.profileMaterials) {
         activeData.profileMaterials = {};
@@ -10456,7 +10352,6 @@ window.toggleBuilder = function(slotId) {
         }
     });
 
-    // 1. Filter Items Options
     let itemsOptions = '<option value="None">None</option>';
     Object.entries(itemRegistry)
         .sort((a, b) => a[1].name.localeCompare(b[1].name, undefined, { sensitivity: "base" }))
@@ -10470,7 +10365,6 @@ window.toggleBuilder = function(slotId) {
         itemsOptions += `<option value="calc_other" ${activeData.itemId === 'calc_other' ? 'selected' : ''}>Other</option>`;
     }
 
-    // Fetch full active item tracking data to discover sub-profiles
     const currentBaseItem = itemRegistry[activeData.itemId || "None"];
 
     let liveTags = [];
@@ -10480,7 +10374,6 @@ window.toggleBuilder = function(slotId) {
         liveTags = currentBaseItem ? (currentBaseItem.modTags || []) : [];
     }
 
-    // Resolve all profile sub-cards (handles nested .includes layout patterns)
     let profilesList = [];
     if (currentBaseItem) {
         if (Array.isArray(currentBaseItem.includes)) {
@@ -10507,7 +10400,6 @@ window.toggleBuilder = function(slotId) {
         customizableProfiles = [...profilesList];
     }
 
-// Universal Material options processor enforcing exact token intersection and category bounds
     window.generateMaterialOptionsHTML = function(targetTags, selectedValue) {
         let options = '<option value="None">Standard</option>';
         
@@ -10516,12 +10408,10 @@ window.toggleBuilder = function(slotId) {
             .forEach(([key, mat]) => {
                 if (!mat.allowedTags) return;
             
-            // Check "any" first, then exact tag intersection
             const hasAnyTag = mat.allowedTags.some(mTag => String(mTag).toLowerCase() === "any") ||
                 (Array.isArray(targetTags) && targetTags.some(t => String(t).toLowerCase() === "any"));
             let eligible = hasAnyTag || mat.allowedTags.some(mTag => targetTags.includes(mTag));
 
-            // 🛡️ MATERIAL CROSS-POLLINATION PROTECTION GATES
             if (eligible && !hasAnyTag) {
                 const isWoodMaterial = key === "ash_wood" || key === "yew_wood" || key === "ironwood";
                 const isClothMaterial = key === "refined_silk" || key === "weftling_silk";
@@ -10529,9 +10419,7 @@ window.toggleBuilder = function(slotId) {
                 const itemHasWoodTag = targetTags.includes("wood_weapon") || targetTags.includes("wood_shield") || targetTags.includes("staff") || targetTags.includes("shaft");
                 const itemHasClothTag = targetTags.includes("cloth_armor") || targetTags.includes("armor");
 
-                // Restrict woods strictly to handles, staves, bows, and structural panels
                 if (isWoodMaterial && !itemHasWoodTag) eligible = false;
-                // Restrict silks strictly to soft fabric components, ignoring jewelry
                 if (isClothMaterial && !itemHasClothTag && !targetTags.includes("jewelry")) eligible = false;
             }
 
@@ -10542,7 +10430,6 @@ window.toggleBuilder = function(slotId) {
         return options;
     };
 
-    // 2. Compile Material Selectors Container HTML
     let materialsContainerHTML = '';
     if ((type === "weapon" || type === "shield") && customizableProfiles.length > 1) {
         materialsContainerHTML += `<div style="border-left: 2px dashed #7d3c1b; padding-left: 12px; margin-bottom: 12px; margin-top: 6px;">`;
@@ -10572,7 +10459,6 @@ window.toggleBuilder = function(slotId) {
         `;
     }
 
-// 3. Filter Makers (Universal Substring Tag Intersection Matcher)
     let makersOptions = '<option value="None">Standard Design</option>';
     const activeItemTags = type === "other"
         ? window.getCalculatorOtherTags("other")
@@ -10617,7 +10503,6 @@ window.toggleBuilder = function(slotId) {
             });
     }
 
-        // 4. Filter Enchantments (Enchantment 1, 2, & 3)
         let enchantmentsOptions = '<option value="None">None</option>';
         let enchantments2Options = '<option value="None">None</option>';
         let enchantments3Options = '<option value="None">None</option>';
@@ -10652,7 +10537,6 @@ window.toggleBuilder = function(slotId) {
                 eligible = true;
             }
             if (type === "gear") {
-                // Populate all for gear slots; the dynamic tag filter will cull invalid ones in real-time
                 eligible = true; 
             }
 
@@ -10663,7 +10547,6 @@ window.toggleBuilder = function(slotId) {
         }
     });
 
-    // --- 🧠 DRAGONBONE & DRAGONHIDE UNLOCK CONFIGURATION CHECKS ---
     const hasDragonboneGlobal = activeData.materialId === "dragon_bone" || activeData.materialId === "dragon_hide";
     const hasDragonboneOnSubGrips = activeData.profileMaterials && (
         Object.values(activeData.profileMaterials).includes("dragon_bone") || 
@@ -10681,7 +10564,6 @@ window.toggleBuilder = function(slotId) {
 
     const isCalcOther = slotId === "calc-other";
 
-    // Render HTML config panel layout configuration frame (Overhauled to prevent infinite loop reflows)
     panel.innerHTML = `
         <h4 style="color: var(--primary-red); border-bottom: 1px solid var(--border-warm); padding-bottom: 4px;">Configure ${isCalcOther ? 'Other Item' : (currentBaseItem ? currentBaseItem.name : (isWeapon ? 'Weapon ' : type))}</h4>
         
@@ -10755,11 +10637,10 @@ window.toggleBuilder = function(slotId) {
     window.rebuildMaterialDropdowns(slotId, type);
     window.renderEquipmentCastingDetails(slotId, activeData.castingDetails || {});
 
-    // Attach real-time calculation listener if this is a calculator panel
     if (isCalc) {
         panel.addEventListener("change", () => window.calculateItemCost(slotId));
         panel.addEventListener("input", () => window.calculateItemCost(slotId));
-        window.calculateItemCost(slotId); // trigger immediately
+        window.calculateItemCost(slotId);
     }
 };
 
@@ -10767,7 +10648,6 @@ window.rebuildMaterialDropdowns = function(slotId, type) {
     const container = document.getElementById(`dynamic-materials-container-${slotId}`);
     if (!container) return;
 
-    // 1. Determine current choice tracking states
     const isCalc = slotId.startsWith("calc-");
     const calcType = isCalc ? slotId.split("-")[1] : null;
     const isWeapon = slotId.startsWith("weapon-") || calcType === "weapon";
@@ -10790,7 +10670,6 @@ window.rebuildMaterialDropdowns = function(slotId, type) {
     if (!activeData) activeData = {};
     if (!activeData.profileMaterials) activeData.profileMaterials = {};
 
-    // Capture the live choice currently visible in the UI selection box
     const dropdownEl = document.getElementById(`build-select-item-${slotId}`);
     const chosenItemId = dropdownEl ? dropdownEl.value : (activeData.itemId || "None");
     const currentBaseItem = itemRegistry[chosenItemId];
@@ -10799,7 +10678,6 @@ const liveTags = type === "other"
         ? window.getCalculatorOtherTags("other")
         : (currentBaseItem ? (currentBaseItem.modTags || []) : []);
 
-    // Resolve all profile sub-cards (handles nested .includes layout patterns)
     let profilesList = [];
     if (currentBaseItem) {
         if (Array.isArray(currentBaseItem.includes)) {
@@ -10825,8 +10703,7 @@ const liveTags = type === "other"
             } else {
                 customizableProfiles = [...profilesList];
             }
-
-    // Capture live selected material in DOM (to preserve unsaved user choices)
+	
     const standardMatSelect = document.getElementById(`build-select-material-${slotId}`);
     const currentLiveMaterialValue = standardMatSelect ? standardMatSelect.value : (activeData.materialId || "None");
 
@@ -10836,8 +10713,6 @@ const liveTags = type === "other"
         materialsContainerHTML += `<label style="font-size:0.75rem; color:#7d3c1b; font-weight:bold; display:block; margin-bottom:8px;">Component & Surface Materials</label>`;
         customizableProfiles.forEach(prof => {
             const profTags = prof.item.modTags || (currentBaseItem ? currentBaseItem.modTags : []) || ["weapon"];
-            
-            // For sub-profiles, grab live dropdown value if it exists
             const subMatSelect = document.getElementById(`build-select-material-${slotId}-${prof.key}`);
             const storedValue = subMatSelect ? subMatSelect.value : (activeData.profileMaterials[prof.key] || activeData.materialId || "None");
             
@@ -10863,8 +10738,7 @@ const liveTags = type === "other"
             `;
         }
     container.innerHTML = materialsContainerHTML;
-
-    // Capture live selected maker in DOM (to preserve unsaved user choices)
+	
     const makerSel = document.getElementById(`build-select-maker-${slotId}`);
     const currentLiveMakerValue = makerSel ? makerSel.value : (activeData.makerId || "None");
 
@@ -10897,11 +10771,7 @@ const liveTags = type === "other"
     evaluateLiveDragonboneUnlock(slotId, type);
 };
 
-// =========================================================================
-// 🧠 LIVE REAL-TIME DRAGONBONE & DRAGONHIDE DETECTOR & SLOTS EXPANDER
-// =========================================================================
 window.evaluateLiveDragonboneUnlock = function(slotId, type) {
-    // 1. Detect if Star-Glass (material) or Goblin (maker) is currently selected
     let isStarGlassSelected = false;
     const globalMatEl = document.getElementById(`build-select-material-${slotId}`);
     if (globalMatEl && globalMatEl.value === "star_glass") {
@@ -10915,13 +10785,11 @@ window.evaluateLiveDragonboneUnlock = function(slotId, type) {
 
     const makerEl = document.getElementById(`build-select-maker-${slotId}`);
     const isGoblinSelected = makerEl && makerEl.value === "goblin";
-
-    // 2. Locate the Enchantments grid wrapper panel element
     const gridContainer = document.querySelector(`#builder-${slotId} .col-3-grid`);
+	
     if (!gridContainer) return;
 
     if (isStarGlassSelected || isGoblinSelected) {
-        // Hide the entire enchantments block and reset their visual selections
         gridContainer.style.display = "none";
         const e1 = document.getElementById(`build-select-enchantment-${slotId}`);
         const e2 = document.getElementById(`build-select-enchantment2-${slotId}`);
@@ -10935,7 +10803,6 @@ window.evaluateLiveDragonboneUnlock = function(slotId, type) {
         return;
     }
 
-    // Standard display logic if not blocked by Star-Glass or Goblin
     gridContainer.style.display = "grid";
 
     let isDragonboneSelectedLive = false;
@@ -10949,7 +10816,6 @@ window.evaluateLiveDragonboneUnlock = function(slotId, type) {
     let enchant3El = document.getElementById(`build-select-enchantment3-${slotId}`);
 
     if (isDragonboneSelectedLive) {
-        // Only adjust style grids if the columns state isn't already active
         if (gridContainer.style.gridTemplateColumns !== "1fr 1fr 1fr") {
             gridContainer.style.gridTemplateColumns = "1fr 1fr 1fr";
         }
@@ -10980,28 +10846,22 @@ window.evaluateLiveDragonboneUnlock = function(slotId, type) {
             tempDiv.innerHTML = `<label>Virtue</label><select id="build-select-enchantment3-${slotId}" onchange="window.renderEquipmentCastingDetails('${slotId}')">${enchantments3Options}</select>`;
             gridContainer.appendChild(tempDiv);
             
-            // Instantly sync tag parameters
             if (typeof applyModTagFilter === "function") applyModTagFilter(slotId);
             if (typeof window.renderEquipmentCastingDetails === "function") window.renderEquipmentCastingDetails(slotId);
         }
     } else {
-        // Only contract if the element isn't already in its 2-column fallback state
         if (gridContainer.style.gridTemplateColumns !== "1fr 1fr") {
             gridContainer.style.gridTemplateColumns = "1fr 1fr";
         }
         
         if (enchant3El) {
             enchant3El.parentElement.remove();
-            // Re-sync tag parameters
             if (typeof applyModTagFilter === "function") applyModTagFilter(slotId);
             if (typeof window.renderEquipmentCastingDetails === "function") window.renderEquipmentCastingDetails(slotId);
         }
     }
 };
 
-/* ============================================================
-   🎯 UNIVERSAL SUBSTRING MOD-TAG COMPATIBILITY ENGINE
-   ============================================================ */
 function modTagsMatch(itemTags, allowedTags) {
     if (!Array.isArray(itemTags) || itemTags.length === 0) return true;
     if (!Array.isArray(allowedTags) || allowedTags.length === 0) return true;
@@ -11021,19 +10881,13 @@ function applyModTagFilter(slotId) {
     const itemSel = document.getElementById(`build-select-item-${slotId}`);
     if (!itemSel) return;
 
-    // =========================================================================
-    // 🧠 THE THREE-TIERED RUNTIME INITIALIZATION INTERCEPTOR
-    // =========================================================================
     let chosenItemId = itemSel.value;
-    
-    // Tier 1: If the dropdown value is uninitialized or reading blank, dig deeper into runtime memory
+	
     if (!chosenItemId || chosenItemId === "") {
-        // Tier 2: Check if there's an option physically selected in the HTML element index loop right now
         if (itemSel.options && itemSel.selectedIndex >= 0) {
             chosenItemId = itemSel.options[itemSel.selectedIndex].value;
         }
         
-        // Tier 3: If the DOM options are completely empty, fall back safely to character state memory
         if (!chosenItemId || chosenItemId === "") {
             const isCalc = slotId.startsWith("calc-");
             const calcType = isCalc ? slotId.split("-")[1] : null;
@@ -11069,7 +10923,6 @@ function applyModTagFilter(slotId) {
         itemTags = (item && Array.isArray(item.modTags)) ? item.modTags : [];
     }
 
-    // Core options cleaner optimized to prevent browser layout engine stutter
     const filterSelectElement = (el, registry) => {
         if (!el) return;
         Array.from(el.options).forEach(opt => {
@@ -11084,7 +10937,6 @@ function applyModTagFilter(slotId) {
             
             const targetHiddenState = !ok;
             
-            // ⚡ PERFORMANCE REFLECTIONS ENGINE: Blocks heavy layout re-draw stutters
             if (opt.hidden !== targetHiddenState) {
                 opt.hidden = targetHiddenState;
                 opt.disabled = targetHiddenState;
@@ -11094,7 +10946,6 @@ function applyModTagFilter(slotId) {
         });
     };
 
-    // --- 🪚 MATERIAL CONTAINER DYNAMIC TRACKING ROUTINES ---
     const globalMatEl = document.getElementById(`build-select-material-${slotId}`);
     if (globalMatEl) {
         filterSelectElement(globalMatEl, materialRegistry);
@@ -11121,7 +10972,6 @@ function applyModTagFilter(slotId) {
         });
     }
 
-    // Process Makers & Enchantments with failsafe checks safely
     filterSelectElement(document.getElementById(`build-select-quality-${slotId}`), qualityRegistry);
     filterSelectElement(document.getElementById(`build-select-maker-${slotId}`), makerRegistry);
     filterSelectElement(document.getElementById(`build-select-enchantment-${slotId}`), enchantmentRegistry);
@@ -11180,7 +11030,6 @@ window.saveEquipment = function(slotId) {
     const gearIdx = isGear ? parseInt(slotId.split("-").pop(), 10) : null;
     const type = isWeapon ? "weapon" : (isGear ? "gear" : slotId);
 
-    // SAFE VALUE LOOKUPS: Protects against fatal type errors if dropdowns return null
     const itemEl = document.getElementById(`build-select-item-${slotId}`);
     const makerEl = document.getElementById(`build-select-maker-${slotId}`);
     const qualityEl = document.getElementById(`build-select-quality-${slotId}`);
@@ -11254,7 +11103,6 @@ window.updateEquipmentCardViews = function() {
         let detailString = "";
         const parts = [];
 
-        // Check if there are active sub-profile materials to build readable tooltip tags
         if (slotData.profileMaterials && Object.keys(slotData.profileMaterials).length > 0) {
             Object.entries(slotData.profileMaterials).forEach(([profKey, matId]) => {
                 if (matId && matId !== "None") {
@@ -11284,9 +11132,6 @@ window.updateEquipmentCardViews = function() {
             detailString = `<span style="font-size: 0.75rem; color: #7c6f64; display:block; margin-top:2px;">${parts.join(" | ")}</span>`;
         }
 
-// =========================================================================
-        // NEW: CRIT COUNT (CC) CALCULATOR & FLEXBOX RENDERING
-        // =========================================================================
         let ccDisplayHtml = "";
         if (item.critCount !== undefined) {
             let activeCc = item.critCount;
@@ -11340,7 +11185,6 @@ window.updateEquipmentCardViews = function() {
             ${detailString}
             ${extraCritHtml}
         </div>`;
-        // =========================================================================
     };
 
 
@@ -11382,9 +11226,6 @@ const passiveModsForCc = typeof window.getPassiveCustomMods === "function" ? win
                 </div>`;
     }
 };
-// =========================================================================
-// 🎒 STEP 5: UTILITY GEAR DROPDOWN INITIALIZATION & STATE EVENT HANDLING
-// =========================================================================
 
 const potionRecoveryMap = {
     "potion_vitality_i":   { targetId: "tracker-vitality-current", amount: 4 },
@@ -11404,14 +11245,12 @@ window.usePotion = function(index) {
     const effect = potionRecoveryMap[slotData.itemId];
     if (!effect) return;
 
-    // 1. Subtract recovered Vitality or Mana from "Lost" (minimum 0)
     const tracker = document.getElementById(effect.targetId);
     if (tracker) {
         const currentLost = parseInt(tracker.value, 10) || 0;
         tracker.value = Math.max(0, currentLost - effect.amount);
     }
 
-    // 2. Remove the potion from the belt slot
     characterChoicesState.equipment.gear[index] = {
         itemId: "None",
         materialId: "None",
@@ -11423,7 +11262,6 @@ window.usePotion = function(index) {
         profileMaterials: {}
     };
 
-    // 3. Refresh belt slots & sheet calculations immediately
     if (typeof window.populateGearDropdowns === "function") window.populateGearDropdowns();
     if (typeof calculateSheet?.flush === "function") calculateSheet.flush();
     else if (typeof calculateSheet === "function") calculateSheet();
@@ -11461,7 +11299,6 @@ window.populateGearDropdowns = function() {
     const container = document.getElementById("pnp-belt-slots-container");
     if (!container) return;
 
-    // Sync Accoutrements input with state (supports saved characters)
     const extraCount = Math.max(0, Math.min(4, parseInt(characterChoicesState?.equipment?.beltAccoutrements, 10) || 0));
     characterChoicesState.equipment.beltAccoutrements = extraCount;
     const accInput = document.getElementById("belt-accoutrements-input");
@@ -11469,7 +11306,6 @@ window.populateGearDropdowns = function() {
         accInput.value = extraCount;
     }
 
-    // Migrate old string arrays to objects on the fly
     if (characterChoicesState.equipment.gear && typeof characterChoicesState.equipment.gear[0] === 'string') {
         characterChoicesState.equipment.gear = characterChoicesState.equipment.gear.map(id => ({
             itemId: id, materialId: "None", makerId: "None", qualityId: "None", enchantmentId: "None", enchantment2Id: "None", enchantment3Id: "None", profileMaterials: {}
@@ -11530,7 +11366,6 @@ window.populateGearDropdowns = function() {
 
     container.innerHTML = html;
 
-    // Sync selected values
     visibleSlots.forEach((slotData, idx) => {
         const dropdown = document.getElementById(`pnp-gear-dropdown-${idx}`);
         if (dropdown) dropdown.value = slotData.itemId || "None";
@@ -11548,10 +11383,6 @@ window.onSpellGearChange = function(index, value) {
     if (typeof calculateSheet === "function") calculateSheet();
     if (typeof populateGearDropdowns === "function") populateGearDropdowns();
 };
-
-// =========================================================================
-// 🧪 STEP 7: RESOURCE POOLS INPUT CLAMPING & VALIDATION HANDLERS
-// =========================================================================
 
 window.bindResourceTrackers = function() {
     const vitInput = document.getElementById("tracker-vitality-current");
@@ -11573,7 +11404,6 @@ window.bindResourceTrackers = function() {
 
             this.value = currentVal;
 
-            // 🔥 FORCE SHEET RECALCULATION ON INPUT
             if (typeof calculateSheet === "function") calculateSheet();
         });
 
@@ -11590,31 +11420,25 @@ window.bindResourceTrackers = function() {
     enforceBounds(luckInput, "stat-luck", false);
 };
 
-// =========================================================================
-// 🫀 CONDITION MONITOR INITIALIZATION
-// =========================================================================
-
 window.initStatusContainers = function() {
     const vitalityCard = document.getElementById("stat-vitality")?.closest(".pnp-resource-card");
     const manaCard = document.getElementById("stat-mana")?.closest(".pnp-resource-card");
 
-    // Append Vitality status container if missing
     if (vitalityCard && !document.getElementById("vitality-status-container")) {
         const div = document.createElement("div");
         div.id = "vitality-status-container";
         div.style.marginTop = "auto";
         div.style.paddingTop = "8px";
-        div.style.borderTop = "none"; // Start with no border
+        div.style.borderTop = "none";
         vitalityCard.appendChild(div);
     }
 
-    // Append Mana status container if missing
     if (manaCard && !document.getElementById("mana-status-container")) {
         const div = document.createElement("div");
         div.id = "mana-status-container";
         div.style.marginTop = "auto";
         div.style.paddingTop = "8px";
-        div.style.borderTop = "none"; // Start with no border
+        div.style.borderTop = "none";
         manaCard.appendChild(div);
     }
 };
@@ -11633,10 +11457,6 @@ window.selectWeaponGrip = function(slotIndex, gripIndex) {
     }
 };
 
-// =========================================================================
-// 🐎 MOUNT BUILDER & RENDER MODULE
-// =========================================================================
-
 window.toggleMountBuilder = function() {
     const panel = document.getElementById("builder-mount");
     if (!panel) return;
@@ -11648,8 +11468,6 @@ window.toggleMountBuilder = function() {
 
     panel.style.display = "block";
     const mount = characterChoicesState.mount || {};
-
-    // Use a clean local variable for the input value to prevent HTML attribute injection breaks
     const rawName = mount.name || "Ouden";
 
     panel.innerHTML = `
@@ -11705,7 +11523,6 @@ window.toggleMountBuilder = function() {
         </div>
     `;
 
-    // Assign the name safely via JavaScript property instead of HTML template string interpolation
     document.getElementById("mount-setup-name").value = rawName;
     document.getElementById("mount-setup-size").value = mount.size || "2B";
 };
@@ -11875,7 +11692,6 @@ window.renderMountMiniSheet = function() {
     `;
 };
 
-// Local helper to prevent ReferenceErrors from encapsulated scopes
 function escapeHtml(s) {
     return String(s || "")
         .replace(/&/g, "&amp;")
@@ -11884,7 +11700,6 @@ function escapeHtml(s) {
         .replace(/"/g, "&quot;");
 }
 
-// Master slot definitions (Rings reduced to Ring 1 and Ring 2)
 const wornLociMetadata = {
     body: [
         { id: "head", label: "Head", tags: ["helmet", "head"], gearSlots: ["Helmet"] },
@@ -11911,7 +11726,6 @@ const wornLociMetadata = {
     ]
 };
 
-// Initialize State schema if missing
 if (!characterChoicesState.wornLoci) {
     characterChoicesState.wornLoci = {};
     Object.values(wornLociMetadata).flat().forEach(slot => {
@@ -11925,7 +11739,6 @@ if (!characterChoicesState.wornLoci) {
     });
 }
 
-// Global build wrapper function
 window.populateWornEnchantmentDropdowns = function() {
     Object.values(wornLociMetadata).flat().forEach(slot => {
         if (!characterChoicesState.wornLoci[slot.id]) {
@@ -11969,7 +11782,6 @@ window.populateWornEnchantmentDropdowns = function() {
     renderGroupLoci(wornLociMetadata.purse, "container-purse-loci");
 };
 
-// Render Card Summary or Default Dropdown View
 window.renderLocusCardView = function(slotId) {
     const card = document.getElementById(`card-view-locus-${slotId}`);
     if (!card) return;
@@ -11977,7 +11789,6 @@ window.renderLocusCardView = function(slotId) {
     const data = characterChoicesState.wornLoci[slotId];
     if (!data) return;
 
-    // Evaluate if the item has been configured with advanced customizations
     const hasCustomName = data.name.trim() !== "";
     const isDraconic = data.isDraconic;
     const isVirtueInSlot1 = !!(data.enchant1 && data.enchant1 !== "None" && typeof enchantmentRegistry !== "undefined" && enchantmentRegistry[data.enchant1]);
@@ -11987,7 +11798,6 @@ window.renderLocusCardView = function(slotId) {
     const isCustomConfigured = hasCustomName || isDraconic || isVirtueInSlot1 || hasMultipleEnchants;
 
     if (isCustomConfigured) {
-        // --- 1. OVERRIDE CUSTOM VIEW ---
         let tagsHtml = "";
         const addTag = (key, slotNum) => {
             if (!key || key === "None") return;
@@ -12021,7 +11831,6 @@ window.renderLocusCardView = function(slotId) {
             <button type="button" class="pnp-edit-btn" onclick="window.openLocusBuilder('${slotId}')" style="font-size: 0.65rem; padding: 2px 4px; flex-shrink:0;">Edit</button>
         `;
     } else {
-        // --- 2. DEFAULT SIMPLE DROPDOWN VIEW (Gear Items Only) ---
         const metadata = Object.values(wornLociMetadata).flat().find(s => s.id === slotId);
         
         let optionsHtml = '<option value="None">None</option>';
@@ -12044,17 +11853,14 @@ card.innerHTML = `
             </div>
         `;
 
-        // Sync visual dropdown choice
         const selectEl = document.getElementById(`locus-direct-select-${slotId}`);
         if (selectEl) selectEl.value = data.enchant1;
     }
 };
 
-// Direct selection saving logic
 window.saveDirectLocusSelection = function(slotId, value) {
     characterChoicesState.wornLoci[slotId].enchant1 = value;
     
-    // Update tooltip bindings immediately
     const selectEl = document.getElementById(`locus-direct-select-${slotId}`);
     if (selectEl) {
         if (value !== "None") selectEl.setAttribute("data-tooltip", value);
@@ -12080,24 +11886,20 @@ window.renderLocusCastingDetails = function(slotId, seedDetails = null) {
     container.innerHTML = html;
 };
 
-// Open Builder Panel (Virtues / Enchantments Only)
 window.openLocusBuilder = function(slotId) {
     const builder = document.getElementById(`builder-locus-${slotId}`);
     if (!builder) return;
 
     const isAlreadyOpen = window.getComputedStyle(builder).display !== "none";
 
-    // Close any open builder panels (including this one if it was open)
     document.querySelectorAll(".locus-builder").forEach(el => el.style.display = "none");
 
-    // Toggle closed if the button was clicked while this menu was already open
     if (isAlreadyOpen) return;
 
     const data = characterChoicesState.wornLoci[slotId];
     const metadata = Object.values(wornLociMetadata).flat().find(s => s.id === slotId);
     if (!data || !metadata) return;
 
-    // Generate Dropdown Options list dynamically containing VIRTUES ONLY
     let optionsHtml = '<option value="None">None</option>';
     if (typeof enchantmentRegistry !== "undefined") {
         Object.entries(enchantmentRegistry)
@@ -12112,7 +11914,6 @@ window.openLocusBuilder = function(slotId) {
         });
     }
 
-    // Builder Form Template Markup
     builder.innerHTML = `
         <div class="builder-group" style="margin-bottom: 8px;">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
@@ -12148,7 +11949,6 @@ window.openLocusBuilder = function(slotId) {
         </div>
     `;
 
-    // Set stored selections
     document.getElementById(`locus-select-enchant1-${slotId}`).value = data.enchant1;
     document.getElementById(`locus-select-enchant2-${slotId}`).value = data.enchant2;
     const enchant3 = document.getElementById(`locus-select-enchant3-${slotId}`);
@@ -12158,7 +11958,6 @@ window.openLocusBuilder = function(slotId) {
     builder.style.display = "block";
 };
 
-// Save Locus Configuration
 window.saveLocus = function(slotId) {
     const nameVal = document.getElementById(`locus-input-name-${slotId}`).value.trim();
     const isDraconicVal = document.getElementById(`locus-input-draconic-${slotId}`).checked;
@@ -12176,15 +11975,12 @@ window.saveLocus = function(slotId) {
         castingDetails
     };
 
-    // Close builder panel
     document.getElementById(`builder-locus-${slotId}`).style.display = "none";
 
-    // Update closed card rendering
     window.renderLocusCardView(slotId);
     if (typeof calculateSheet === "function") calculateSheet();
 };
 
-// Delete Locus Configuration (Reverts to empty defaults / direct dropdown view)
 window.deleteLocus = function(slotId) {
     characterChoicesState.wornLoci[slotId] = {
         name: "",
@@ -12195,10 +11991,8 @@ window.deleteLocus = function(slotId) {
         castingDetails: {}
     };
 
-    // Close builder panel
     document.getElementById(`builder-locus-${slotId}`).style.display = "none";
 
-    // Update closed card rendering
     window.renderLocusCardView(slotId);
     if (typeof calculateSheet === "function") calculateSheet();
 };
@@ -12219,14 +12013,10 @@ window.onload = function() {
 window.calculateWornEnchantmentsState = function() {
     const maxMap = {};
     const loci = characterChoicesState.wornLoci || {};
-
-    // Helper to safely collect active enchantments from any slot type
     const collectSlotEnchants = (slot, activeList) => {
         if (!slot) return;
         const e1 = slot.enchant1 || slot.enchantmentId;
         const e2 = slot.enchant2 || slot.enchantment2Id;
-        
-        // Armor and Shield use enchantment3Id if dragonbone/dragonhide is active
         const hasThirdSlot = slot.isDraconic || 
             slot.materialId === "dragon_bone" || 
             slot.materialId === "dragon_hide";
@@ -12252,14 +12042,12 @@ window.calculateWornEnchantmentsState = function() {
         });
     };
 
-    // 1. Process jewelry (loci)
     Object.values(loci).forEach(locus => {
         const activeEnchants = [];
         collectSlotEnchants(locus, activeEnchants);
         processSlotCounts(activeEnchants);
     });
 
-    // 2. Process equipped armor
     const equip = characterChoicesState.equipment;
     if (equip && equip.armor && equip.armor.itemId !== "None") {
         const activeEnchants = [];
@@ -12267,29 +12055,18 @@ window.calculateWornEnchantmentsState = function() {
         processSlotCounts(activeEnchants);
     }
 
-    // 3. Process equipped shield
     if (equip && equip.shield && equip.shield.itemId !== "None") {
         const activeEnchants = [];
         collectSlotEnchants(equip.shield, activeEnchants);
         processSlotCounts(activeEnchants);
     }
 
-    // Save strictly to the internal choice state registry
     characterChoicesState.activeWornEnchantments = maxMap;
 };
 
-// ==========================================
-// UNIFIED SHEET-WIDE UPDATE WATCHER
-// ==========================================
 document.addEventListener('change', () => {
-    // Increased to 150ms to allow dynamic dropdown scripts 
-    // to finish writing checkbox updates first.
     setTimeout(updateSkillsSummary, 150);
 });
-
-// =========================================================================
-// 💾 CHARACTER SAVE / LOAD / MANAGER ENGINE
-// =========================================================================
 
 function newCharacter() {
     if (confirm("Are you sure you want to start a new character? Any unsaved changes will be lost.")) {
@@ -12317,8 +12094,6 @@ function saveCharactersToStorage(chars) {
 }
 
 function exportCharacterData(includePartyCustom = false) {
-
-    // 1. Snapshot the calculator DOM state into memory before saving
     if (typeof saveCalculatorStateToMemory === "function") {
         saveCalculatorStateToMemory();
     }
@@ -12343,8 +12118,7 @@ function exportCharacterData(includePartyCustom = false) {
         const match = activeBtn.getAttribute('onclick')?.match(/switchTab\('([^']+)'/);
         if (match) data.activeTabId = match[1];
     }
-
-    // Gather standard inputs (including Language and Bonus/Penalty selections)
+	
 const inputIds = [
         "char-name", "char-sex", "char-race", "char-ethnos", "char-milieu", "char-setting", "char-upbringing", "char-deity",
         "char-rank-input-xp", "char-xp-awarded",
@@ -12360,8 +12134,6 @@ const inputIds = [
     "chk-barkskin": document.getElementById("chk-barkskin")?.checked || false,
     "chk-spatial-awareness": document.getElementById("chk-spatial-awareness")?.checked || false
 };
-
-    // Dynamically grab all skill XP inputs
     document.querySelectorAll("input[id^='sk-xp-']").forEach(el => inputIds.push(el.id));
     
 inputIds.forEach(id => {
@@ -12375,11 +12147,9 @@ inputIds.forEach(id => {
         }
     });
 
-    // Gather Inventories & Laria
     document.querySelectorAll("#tab-inventory .inventory-textarea").forEach(el => data.inventories.push(el.value));
     document.querySelectorAll("#tab-inventory .laria-input").forEach(el => data.laria.push(el.value));
 
-    // Gather Custom Equipment Registry Entries
     Object.keys(itemRegistry).forEach(k => {
         if (k.startsWith("custom_") && (includePartyCustom || !itemRegistry[k]?.isPartyCustom)) {
             data.customItems[k] = itemRegistry[k];
@@ -12488,7 +12258,7 @@ function importCharacterData(data, options = {}) {
                         placed.add(id);
                     }
                 });
-                // Preserve any new tabs (like Combat Map) right after their neighboring live tab
+				
                 liveButtons.forEach((btn, idx) => {
                     const id = getTabTarget(btn);
                     if (!placed.has(id)) {
@@ -12522,7 +12292,6 @@ if (typeof toggleBarkskinSurge === "function") toggleBarkskinSurge();
         });
     }    
 
-    // 1. Restore Custom Items to Registry (clear prior custom_entry_* items first)
     Object.keys(itemRegistry).forEach(k => {
         if (k.startsWith("custom_entry_")) {
             delete itemRegistry[k];
@@ -12655,7 +12424,6 @@ if (typeof toggleBarkskinSurge === "function") toggleBarkskinSurge();
         window.rebuildCustomEthnosInRegistries({ skipSheetRecalc: true });
     }
 
-    // Helpers for resilient select & legacy equipment restoration
     const setSelectValueSmart = (el, rawVal) => {
         if (!el || rawVal === undefined || rawVal === null) return false;
         const val = String(rawVal).trim();
@@ -12718,7 +12486,6 @@ if (typeof toggleBarkskinSurge === "function") toggleBarkskinSurge();
         return merged;
     };
 
-    // 2. Restore State
     if (data.state) {
         Object.assign(characterChoicesState, JSON.parse(JSON.stringify(data.state)));
         if (data.state.bypassPrerequisites === undefined) {
@@ -12761,7 +12528,6 @@ if (typeof toggleBarkskinSurge === "function") toggleBarkskinSurge();
     }
     if (typeof toggleBarkskinSurge === "function") toggleBarkskinSurge();
 
-    // 3. Restore Core Identity & Aspect Roll Inputs first (unlocking rolls before setting)
     if (data.inputs) {
         ["dex", "hel", "str", "act", "int", "ver"].forEach(k => {
             const el = document.getElementById(`roll-${k}`);
@@ -12790,7 +12556,6 @@ if (typeof toggleBarkskinSurge === "function") toggleBarkskinSurge();
         });
     }
 
-    // 4. Update upbringing & conditional dropdowns now that sex/race/upbringing are set
     const savedUpbringingBonus = normalizeAspectChoice(data.inputs && data.inputs["upbringing-bonus-choice"]) || "none";
     if (typeof updateUpbringingOptions === "function") updateUpbringingOptions(savedUpbringingBonus);
     const savedRaceBonus = normalizeAspectChoice(data.inputs && data.inputs["race-bonus-choice"]);
@@ -12798,18 +12563,14 @@ if (typeof toggleBarkskinSurge === "function") toggleBarkskinSurge();
     const savedSexBonus = normalizeAspectChoice(data.inputs && data.inputs["sex-bonus-choice"]);
     if (typeof setupConditionalDropdowns === "function") setupConditionalDropdowns(savedRaceBonus, savedRacePenalty, savedSexBonus);
 
-    // 5. Restore bonus/penalty selection inputs now that their options exist in the DOM
     if (data.inputs) {
         setSelectValueSmart(document.getElementById("sex-bonus-choice"), savedSexBonus);
         setSelectValueSmart(document.getElementById("upbringing-bonus-choice"), savedUpbringingBonus);
         setSelectValueSmart(document.getElementById("race-bonus-choice"), savedRaceBonus);
         setSelectValueSmart(document.getElementById("race-penalty-choice"), savedRacePenalty);
     }
-
-    // 5.5. Render Rank 3+ XP inputs first so Step 6 can populate mastery skill XP fields
     if (typeof renderRank3Cards === "function") renderRank3Cards();
 
-    // 6. Restore remaining dependent inputs (Skill XPs, etc.)
     const deferredDropdownIds = new Set(["char-sex", "char-race", "char-ethnos", "char-milieu", "char-setting", "char-upbringing", "char-deity", "char-pidgin-select", "sex-bonus-choice", "upbringing-bonus-choice", "race-bonus-choice", "race-penalty-choice"]);
     if (data.inputs) {
         Object.entries(data.inputs).forEach(([id, val]) => {
@@ -12819,7 +12580,6 @@ if (typeof toggleBarkskinSurge === "function") toggleBarkskinSurge();
         });
     }
 
-    // 6.5. Reset prior character's checkboxes, then re-render dynamic UI components and sync table states
     document.querySelectorAll('.extra-training-box input[type="checkbox"]').forEach(cb => {
         cb.checked = false;
         cb.disabled = false;
@@ -12835,7 +12595,6 @@ if (typeof toggleBarkskinSurge === "function") toggleBarkskinSurge();
     if (typeof syncExtraTrainingTalentsToBoxes === "function") syncExtraTrainingTalentsToBoxes();
     if (typeof syncMasteryTalentsToBoxes === "function") syncMasteryTalentsToBoxes();
 
-    // 6.6. Restore UI Toggle State (Skills Overview collapsed state)
     if (data.uiState) {
         const overviewCard = document.getElementById("skills-overview-card");
         if (overviewCard) {
@@ -12847,7 +12606,6 @@ if (typeof toggleBarkskinSurge === "function") toggleBarkskinSurge();
         }
     }
 
-    // 7. Restore Inventories & Laria
     if (data.inventories) {
         const invEls = Array.from(document.querySelectorAll("#tab-inventory .inventory-textarea"));
         if (Array.isArray(data.inventories)) {
@@ -12870,8 +12628,6 @@ if (typeof toggleBarkskinSurge === "function") toggleBarkskinSurge();
             if (data.laria[idx] !== undefined) el.value = data.laria[idx];
         });
     }
-
-    // 8. Trigger System-Wide Recalculation
     if (typeof generateBazaarTab === "function") generateBazaarTab();
     if (typeof calculateSheet === "function") calculateSheet();
     if (typeof updateEquipmentCardViews === "function") updateEquipmentCardViews();
@@ -12884,7 +12640,6 @@ if (typeof toggleBarkskinSurge === "function") toggleBarkskinSurge();
         restoreCalculatorStateFromMemory();
     }
 
-// At the end of importCharacterData(), right before alert("Character loaded successfully!"):
     const resolvePidginValue = (rawPidgin) => {
         if (!rawPidgin || rawPidgin === "None") return "None";
         const eth = document.getElementById("char-ethnos")?.value;
@@ -12910,7 +12665,6 @@ if (typeof toggleBarkskinSurge === "function") toggleBarkskinSurge();
         setSelectValueSmart(document.getElementById("race-penalty-choice"), savedRacePenalty);
     }
 
-    // Re-apply aspect rolls & XP selections right before flushing so caps match
     if (data.inputs) {
         ["dex", "hel", "str", "act", "int", "ver"].forEach(k => {
             const rEl = document.getElementById(`roll-${k}`);
@@ -12932,7 +12686,6 @@ if (typeof toggleBarkskinSurge === "function") toggleBarkskinSurge();
         calculateSheet();
     }
 
-    // Final safety assignment for dependent dropdowns & XP after calculateSheet rebuilds options
     if (data.inputs) {
         ["dex", "hel", "str", "act", "int", "ver"].forEach(k => {
             const xEl = document.getElementById(`xp-${k}`);
@@ -12968,7 +12721,6 @@ function openCharacterManager() {
         document.body.appendChild(modal);
     }
     
-    // Only pre-fill if the input box is currently empty
     const nameInput = document.getElementById("save-char-name");
     if (!nameInput.value.trim()) {
         const charName = document.getElementById("char-name")?.value.trim() || "Unknown Character";
@@ -13072,7 +12824,7 @@ function copyCharacter(id) {
             id: Date.now().toString(),
             name: char.name + " (Copy)",
             timestamp: Date.now(),
-            data: JSON.parse(JSON.stringify(char.data)) // Deep clone the data
+            data: JSON.parse(JSON.stringify(char.data))
         });
         saveCharactersToStorage(chars);
         refreshCharacterList();
@@ -13155,8 +12907,6 @@ window.enforceExtraTrainingAndMasteryLimits = function() {
               || window.getTalentTreeLevelAccurate("mastery: skill training");
 
     const rows = Array.from(document.querySelectorAll("#nonCastSkillsContainer .skill-row, #castSkillsContainer .skill-row"));
-
-    // --- Pass 1: Sync ET from state, require Proficiency (P), and enforce maxET cap ---
     const checkedET = [];
     rows.forEach(row => {
         const pBox = row.querySelector('input[data-type="p"]');
@@ -13203,8 +12953,7 @@ window.enforceExtraTrainingAndMasteryLimits = function() {
             etBox.disabled = (usedET >= maxET);
         }
     });
-
-    // --- Pass 2: Sync M from state, require Extra Training (ET), and enforce maxM cap ---
+	
     const checkedM = [];
     rows.forEach(row => {
         const etBox = row.querySelector('input[data-type="et"]');
@@ -13245,7 +12994,6 @@ window.enforceExtraTrainingAndMasteryLimits = function() {
     });
 };
 
-// Compatibility wrappers so existing call sites stay safe
 function validateTalentSelections() {}
 function syncExtraTrainingTalentsToBoxes() {
     if (typeof window.enforceExtraTrainingAndMasteryLimits === "function") {
@@ -13262,7 +13010,6 @@ function validateRankLock(rankXp) {
     const bypassActive = typeof window.isPrerequisiteBypassActive === "function" && window.isPrerequisiteBypassActive();
     const isRank3Plus = rankXp >= 18 || bypassActive;
     if (!isRank3Plus) {
-        // Clear all restricted/mastery XP inputs when Rank drops below 3
         if (typeof restrictedPostCreationTrees !== 'undefined') {
             restrictedPostCreationTrees.forEach(tree => {
                 const sanitizedKey = tree.toLowerCase();
@@ -13274,14 +13021,12 @@ function validateRankLock(rankXp) {
             });
         }
 
-        // Clear all mastery talent dropdown selections
         if (characterChoicesState && characterChoicesState.masteryTalentSelections) {
             Object.keys(characterChoicesState.masteryTalentSelections).forEach(slot => {
                 characterChoicesState.masteryTalentSelections[slot] = "None";
             });
         }
 
-        // Uncheck all mastery 'm' checkboxes in the DOM
         document.querySelectorAll('.extra-training-box input[data-type="m"]').forEach(cb => {
             cb.checked = false;
             cb.disabled = false;
@@ -13468,7 +13213,6 @@ function updateCreationCardTooltips() {
 
             const lowerTree = treeName.toLowerCase();
 
-            // 1. Static fallbacks for multi-choice or open-slot trees
             if (["background", "interlocution", "guild: sages", "guild:sages"].includes(lowerTree)) {
                 const customKey = `codex_fallback_${lowerTree.replace(/[^a-z0-9]/g, "_")}`;
                 if (typeof tooltipRegistry !== "undefined" && !tooltipRegistry[customKey]) {
@@ -13480,8 +13224,6 @@ function updateCreationCardTooltips() {
                 card.setAttribute("data-tooltip", customKey);
                 return;
             }
-
-            // 2. Conjuration dynamic level 5+ check
             if (lowerTree === "conjuration") {
                 const currentLvl = getTreeCurrentLevelByName(treeName);
                 if (currentLvl >= 5) {
@@ -13523,7 +13265,6 @@ function updateCreationCardTooltips() {
                 }
             }
 
-            // 3. General skill cards lookup: match ability name directly against tooltipRegistry
             const currentLvl = getTreeCurrentLevelByName(treeName);
             const maxLvl = getTreeMaxLevelByName(treeName);
             
@@ -13537,7 +13278,6 @@ function updateCreationCardTooltips() {
             const levelNames = Array.isArray(rawTreeData) ? rawTreeData : (rawTreeData.levels || []);
             const abilityName = levelNames[nextLvl - 1] || levelNames[levelNames.length - 1] || "";
 
-            // Search tooltipRegistry using exact name variant matching (same as Codex)
             let resolvedKey = "";
             if (abilityName && typeof tooltipRegistry !== "undefined") {
                 const cleaned = abilityName.replace(/<[^>]*>/g, " ");
@@ -13553,8 +13293,7 @@ function updateCreationCardTooltips() {
                     }
                 }
             }
-
-            // Fallback to tree key structure if text match fails
+			
             if (!resolvedKey) {
                 resolvedKey = resolveTooltipKey(regKey, nextLvl, abilityName);
             }
@@ -13568,20 +13307,14 @@ function updateCreationCardTooltips() {
     });
 }
 
-// =========================================================================
-// 🧩 CUSTOM SKILLS MANAGEMENT & INTEGRATION ENGINE
-// =========================================================================
-
 if (!characterChoicesState.customSkills) {
     characterChoicesState.customSkills = [];
 }
 
-// Global helper for other scripts to access custom skills easily
 window.getCustomSkills = function() {
     return characterChoicesState.customSkills || [];
 };
 
-// Sync custom skill slots based on every 6 Exp. invested in "Custom Skills"
 function syncCustomSkillSlots() {
     const customXpEl = document.getElementById("sk-xp-custom-skills");
     const xp = customXpEl ? parseInt(customXpEl.value) || 0 : 0;
@@ -13743,7 +13476,7 @@ function syncCustomSkillFormToState(idx) {
 }
 
 window.addCustomSkillExtraField = function(idx) {
-    syncCustomSkillFormToState(idx); // 👈 Preserves whatever you've typed so far!
+    syncCustomSkillFormToState(idx);
     if (!characterChoicesState.customSkills[idx].extraFields) {
         characterChoicesState.customSkills[idx].extraFields = [];
     }
@@ -13754,7 +13487,7 @@ window.addCustomSkillExtraField = function(idx) {
 };
 
 window.removeCustomSkillExtraField = function(idx, efIdx) {
-    syncCustomSkillFormToState(idx); // 👈 Preserves whatever you've typed so far!
+    syncCustomSkillFormToState(idx);
     characterChoicesState.customSkills[idx].extraFields.splice(efIdx, 1);
     renderCustomSkillsManager();
     const panel = document.getElementById(`builder-custom-skill-${idx}`);
@@ -13807,8 +13540,7 @@ window.deleteCustomSkill = function(idx) {
     characterChoicesState.customSkills.forEach((s, i) => {
         s.id = i;
     });
-
-    // Clean up tooltip & training state if no other custom skill uses the same key
+	
     const keyStillInUse = characterChoicesState.customSkills.some(
         s => s.name.toLowerCase().replace(/[^a-z0-9]+/g, "_") === oldKey
     );
@@ -14000,10 +13732,6 @@ function getAllCompendiumCreatures() {
     return masterList;
 }
 
-// =========================================================================
-// 🐉 CREATURE COMPENDIUM & QUICK INSPECTOR ENGINE (MULTI-INSTANCE & NOTES)
-// =========================================================================
-
 window.characterChoicesState = window.characterChoicesState || {};
 if (!characterChoicesState.compendiumInspectorCards) {
     characterChoicesState.compendiumInspectorCards = [
@@ -14030,7 +13758,6 @@ if (typeof window.escapeHtml !== "function") {
     };
 }
 
-// Global smart ability key normalizer to match tooltipRegistry keys accurately
 window.getAbilityTooltipKey = function(abilityStr) {
     if (!abilityStr) return "";
     let clean = abilityStr.replace(/^[†‡⹋⸸\*\s]+/g, "");
@@ -14082,7 +13809,6 @@ window.getAbilityTooltipKey = function(abilityStr) {
     return key;
 };
 
-// Master Unified Flat Registry Builder for the Inspector
 function getAllCompendiumCreatures() {
     let masterList = [];
     const registry = window.compendiumRegistry || (typeof compendiumRegistry !== "undefined" ? compendiumRegistry : {});
@@ -14148,15 +13874,13 @@ window.formatCreatureDisplayName = function(rawName) {
     if (!rawName) return "";
     let name = String(rawName).trim();
 
-    // Preserve any template prefixes already attached
     const prefixMatch = name.match(/^((?:(?:Dire|Grim|Wise|Zombie|Skeletal|Spectral|Vampiric|Revenant)\s+)+)(.+)$/i);
     let prefix = "";
     if (prefixMatch) {
         prefix = prefixMatch[1];
         name = prefixMatch[2].trim();
     }
-
-    // 1. Use bracketed name unless it's a sub-part tag (Body, Head, Trunk, Switch)
+	
     const bracketMatch = name.match(/\[([^\]]+)\]/);
     if (bracketMatch) {
         const inner = bracketMatch[1].trim();
@@ -14166,7 +13890,6 @@ window.formatCreatureDisplayName = function(rawName) {
         return prefix + name;
     }
 
-    // 2. Un-invert "Base, Modifier" -> "Modifier Base" (and "Wyrm, Cloud-" -> "Cloudwyrm")
     const commaIdx = name.indexOf(", ");
     if (commaIdx !== -1) {
         const base = name.slice(0, commaIdx).trim();
