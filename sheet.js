@@ -1,10 +1,9 @@
 const tacticalPostureBlacklist = ["casting", "standard", "standard use", "melee grip", "standard grip"];
 const alternateSurfaceKeywords = ["head", "shaft", "blade", "grip", "butt", "pommel", "strike", "spike", "bash", "boss", "shove"];
 
-    // Master dictionary mapping background selections to the exact number of cumulative free levels awarded
     const backgroundFreeSkillsRegistry = {
         milieu: {
-            "gentry": { "interlocution": 1 } // Grants Etiquette
+            "gentry": { "interlocution": 1 }
         },
         setting: {
             "coastal": { "background": 3 },
@@ -28,7 +27,6 @@ const alternateSurfaceKeywords = ["head", "shaft", "blade", "grip", "butt", "pom
         }
     };
 
-// Global state memory trackers to save user dropdown choices
     const characterChoicesState = {
         patronDeity: "None",
         backgroundSelections: {},
@@ -115,10 +113,9 @@ beltAccoutrements: 0
             attack3Name: "Trample", attack3Roll: "6d+6; Bash & Crush"
         },
 
-        // TRACK TRACKERS CONDITION STATE
         resourceStates: {
             vitality: {
-                saveStatus: "unprompted", // "passed", "failed", "unprompted"
+                saveStatus: "unprompted",
                 isStabilized: false,
                 lastLostValue: 0
             },
@@ -135,8 +132,6 @@ function updateBiteAttackVirtues() {
     const ring1 = loci["ring-1"];
     const ring2 = loci["ring-2"];
     const neck = loci["neck"];
-    
-    // Check if ring 1, ring 2, or neck (amulet) possesses the deadly enchantment
     const hasDeadlyRingOrAmulet = 
         (ring1 && (ring1.enchant1 === "deadly" || ring1.enchant2 === "deadly" || (ring1.isDraconic && ring1.enchant3 === "deadly"))) ||
         (ring2 && (ring2.enchant1 === "deadly" || ring2.enchant2 === "deadly" || (ring2.isDraconic && ring2.enchant3 === "deadly"))) ||
@@ -163,17 +158,14 @@ function updateBiteAttackVirtues() {
     });
 }
 
-// Toggles the collapse state of the custom card
 function toggleSkillsOverview() {
     const card = document.getElementById("skills-overview-card");
     if (card) {
         card.classList.toggle("collapsed");
-        // Recalculate to immediately apply header visibility rules
         updateSkillsSummary();
     }
 }
 
-// Scans rows, marks active ones, and manages category headers
 function updateSkillsSummary() {
     const card = document.getElementById("skills-overview-card");
     if (!card) return;
@@ -185,12 +177,10 @@ function updateSkillsSummary() {
         const container = document.getElementById(containerId);
         if (!container) return;
 
-        // Find each generated row inside this container
         const rows = container.querySelectorAll('.skill-row');
         let hasTrained = false;
 
         rows.forEach(row => {
-            // Check if any of the checkboxes (P, ET, M) inside this row are checked
             const anyChecked = row.querySelectorAll('input[type="checkbox"]:checked').length > 0;
             if (anyChecked) {
                 row.classList.add('is-trained');
@@ -200,7 +190,6 @@ function updateSkillsSummary() {
             }
         });
 
-        // Hide the category header if it has no trained skills and the card is collapsed
         const header = container.previousElementSibling;
         if (header && header.classList.contains('skills-section-header')) {
             if (!hasTrained && isCollapsed) {
@@ -211,7 +200,6 @@ function updateSkillsSummary() {
         }
     });
 
-    // Handle display of the divider line between sections
     const divider = document.getElementById("divider-skills");
     if (divider) {
         const castContainer = document.getElementById("castSkillsContainer");
@@ -225,14 +213,10 @@ function updateSkillsSummary() {
     }
 }
 
-// Initialize global tracking state memory specifically for Divination if missing
 if (!characterChoicesState.divinationSelections) {
     characterChoicesState.divinationSelections = {};
 }
   
-
-
-// Initialize global tracking state memory specifically for Interlocution if missing
 if (!characterChoicesState.interlocutionSelections) {
     characterChoicesState.interlocutionSelections = {};
 }
@@ -264,7 +248,6 @@ function expandSkillChoiceToKeys(rawVal) {
 }
 
 function isSkillProficientFromOtherSources(subSkillKey, currentTreeKey) {
-  // 1. Check choice memory in characterChoicesState
   if (typeof characterChoicesState !== 'undefined') {
     const choiceCategories = ['sagesSelections', 'backgroundSelections', 'interlocutionSelections'];
     for (const cat of choiceCategories) {
@@ -279,7 +262,6 @@ function isSkillProficientFromOtherSources(subSkillKey, currentTreeKey) {
     }
   }
 
-  // 2. Check live dropdown selections in the DOM
   const dropdownSelects = document.querySelectorAll('#left-skill-column-wrapper select');
   for (const select of dropdownSelects) {
     const handler = select.getAttribute('onchange') || '';
@@ -291,7 +273,6 @@ function isSkillProficientFromOtherSources(subSkillKey, currentTreeKey) {
     }
   }
 
-  // 3. Check if another progressive tree milestone grants this skill
   if (typeof masterTreeAutoCheckMap !== 'undefined' && typeof getSkillTreeLevel === 'function') {
     const normalizedCurrentKey = (currentTreeKey || '').toLowerCase();
     for (const [treeKey, matrix] of Object.entries(masterTreeAutoCheckMap)) {
@@ -309,10 +290,6 @@ function isSkillProficientFromOtherSources(subSkillKey, currentTreeKey) {
   return false;
 }
 
-/**
- * Automation Handler Module (Multi-Source Aware)
- * Evaluates path unlocks and locks/unlocks the "P" target box states progressively.
- */
 function syncTreeAllocationToExtraTraining(sanitizedKey, currentLevel) {
   const treeLevelMatrix = masterTreeAutoCheckMap[sanitizedKey];
   if (!treeLevelMatrix) return;
@@ -324,8 +301,6 @@ function syncTreeAllocationToExtraTraining(sanitizedKey, currentLevel) {
     skillsUnlockedAtThisLevel.forEach(rawSkillName => {
       const subSkillKey = rawSkillName.toLowerCase().replace(/[^a-z0-9]/g, '_');
       const targetCheckbox = document.querySelector(`input[data-skill="${subSkillKey}"][data-type="p"]`);
-
-      // Check if another source (e.g. Sages Guild dropdown) grants proficiency
       const hasOtherSource = isSkillProficientFromOtherSources(subSkillKey, sanitizedKey);
       const isProficient = levelIsActive || hasOtherSource;
 
@@ -341,10 +316,8 @@ function syncTreeAllocationToExtraTraining(sanitizedKey, currentLevel) {
         characterChoicesState.extraTrainingSelections[subSkillKey] = { p: false, et: false, m: false, aspect: "" };
       }
 
-      // Update proficiency state in memory
       characterChoicesState.extraTrainingSelections[subSkillKey].p = isProficient;
 
-      // 🔥 ONLY revoke ET and Mastery if proficiency is truly lost across ALL sources
       if (!isProficient) {
         characterChoicesState.extraTrainingSelections[subSkillKey].et = false;
         characterChoicesState.extraTrainingSelections[subSkillKey].m = false;
@@ -353,8 +326,6 @@ function syncTreeAllocationToExtraTraining(sanitizedKey, currentLevel) {
         if (etBox) { etBox.checked = false; etBox.disabled = false; }
         const mBox = document.querySelector(`input[data-skill="${subSkillKey}"][data-type="m"]`);
         if (mBox) { mBox.checked = false; mBox.disabled = false; }
-
-        // Find and reset any dropdown slot holding this skill
         const skillTitleSpan = Array.from(document.querySelectorAll('.skill-title')).find(el => el.textContent.trim().toLowerCase().replace(/[^a-z0-9]/g, '_') === subSkillKey);
         if (skillTitleSpan) {
           const skillName = skillTitleSpan.textContent.trim();
@@ -377,13 +348,6 @@ function syncTreeAllocationToExtraTraining(sanitizedKey, currentLevel) {
     });
   });
 }
-
-    // Master registry linking all 58 skill tree handles directly to their level-by-level rulebook unlock names
-
-  
-    // Defines the exact structural level caps and costs for Guild & Cast Skills
-  
-
 
 if (typeof characterChoicesState !== "undefined" && characterChoicesState.bypassPrerequisites === undefined) {
     characterChoicesState.bypassPrerequisites = false;
@@ -413,13 +377,10 @@ window.setPrerequisiteBypass = function(enabled) {
         checkbox.checked = isEnabled;
     }
 
-    // Clear any existing Intellect cap warnings immediately when enabled
     if (isEnabled) {
         document.querySelectorAll(".intellect-cap-warning").forEach(el => el.remove());
     }
-
-    // Re-run sheet calculations/UI updates so unlocked guild & Rank 3+ cards refresh
-if (typeof calculateSheet?.flush === "function") {
+    if (typeof calculateSheet?.flush === "function") {
         calculateSheet.flush();
     } else if (typeof calculateSheet === "function") {
         calculateSheet();
@@ -430,7 +391,6 @@ window.togglePrerequisiteBypass = function() {
     window.setPrerequisiteBypass(!window.isPrerequisiteBypassActive());
 };
 
-    // Master dictionary mapping specialized skill tracks straight to their Upbringing/Guild prerequisites
 const guildControlAccessRegistry = {
     collegeInitiateRequired: [
         "guild: esoteric",
@@ -455,20 +415,15 @@ const guildControlAccessRegistry = {
 };
 
 function getUnlockedGuildControls(upbringing, race) {
-    // Standardize input values in case arguments are swapped or padded
     const strArg1 = String(upbringing || "").toLowerCase();
     const strArg2 = String(race || "").toLowerCase();
-
-    // Check if either parameter contains "dragon" to guard against swapped arguments
     const isDragon = strArg1.includes("dragon") || strArg2.includes("dragon");
 
     if (isDragon || (typeof window.isPrerequisiteBypassActive === "function" && window.isPrerequisiteBypassActive())) {
         return Object.values(guildControlAccessRegistry).flat();
     }
 
-    // Resolve actual upbringing string
     const currentUpbringing = strArg1.includes("dragon") ? race : upbringing;
-
     const unlocked = [];
     if (currentUpbringing === "College Initiate") unlocked.push(...guildControlAccessRegistry.collegeInitiateRequired);
     if (currentUpbringing === "Sage") unlocked.push(...guildControlAccessRegistry.sageRequired);
@@ -479,11 +434,10 @@ function getUnlockedGuildControls(upbringing, race) {
 }
 
 const rank3SkillPrerequisitesRegistry = {
-    // --- Masteries ---
     "mastery: abjuror":      { tree: "abjuration", requiredLevel: 8 },
     "mastery: arcanist":      { tree: "arcane force", requiredLevel: 5, secondaryTree: "guild: esoteric", secondaryRequiredLevel: 6 },
-    "mastery: battlemage":    { structuralFlag: "battle_magic_dual_five" }, // Any (5) and Any Other (5)
-    "mastery: conjuror":      { tree: "conjuration", requiredLevel: 10 },   // Approximating 2 disciplines mastered (14 cap total)
+    "mastery: battlemage":    { structuralFlag: "battle_magic_dual_five" },
+    "mastery: conjuror":      { tree: "conjuration", requiredLevel: 10 },
     "mastery: deific boon":   { tree: "guild: temple", requiredLevel: 6 },
     "mastery: druid":         { tree: "druidism", requiredLevel: 8 },
     "mastery: diviner":       { tree: "divination", requiredLevel: 5 },
@@ -493,12 +447,10 @@ const rank3SkillPrerequisitesRegistry = {
     "mastery: pugilist":      { tree: "pugilism", requiredLevel: 5 },
     "mastery: professor":     { tree: "guild: sages", requiredLevel: 8 },
     "mastery: scutifer":      { tree: "defense", requiredLevel: 1 },
-    "mastery: skill training":{ tree: "skill training", requiredLevel: 1 },  // Apposite skill dependency
+    "mastery: skill training":{ tree: "skill training", requiredLevel: 1 },
     "mastery: summoner":      { tree: "summoning", requiredLevel: 8 },
     "mastery: thaumaturgist": { tree: "thaumaturgy", requiredLevel: 8 },
     "mastery: zweihänder":    { alternatePrimaryTrees: [{ tree: "brutal weapons", lvl: 5 }, { tree: "shrewd weapons", lvl: 5 }] },
-
-    // --- Occult & Paragon Paths ---
     "occult: manathrall":     { tree: "innate sorcery", requiredLevel: 4 },
     "occult: necromancer":    { tree: "zoomancy", requiredLevel: 5, secondaryTree: "summoning", secondaryRequiredLevel: 6 },
     "occult: woodswitch":     { tree: "bewitchment", requiredLevel: 6 },
@@ -579,7 +531,6 @@ window.checkCustomSkillTreeAccess = function(sanitizedKey, currentUpbringing) {
         return { permitted: false, reason: "Requires Character Rank 3+" };
     }
 
-    // 1. Controls (Upbringing, Milieu, Setting, Ethnos, Patron Deity, Race)
     const controls = tree.controls || {};
     const failedControls = [];
     const checkControl = (allowedList, currentVal, label) => {
@@ -601,8 +552,7 @@ window.checkCustomSkillTreeAccess = function(sanitizedKey, currentUpbringing) {
     if (failedControls.length > 0) {
         return { permitted: false, reason: "LOCKED: Requires " + failedControls.join("; ") };
     }
-
-    // 2. Minimum Rank & Skill Prerequisites
+	
     const prereqs = tree.prerequisites || {};
     const failedPrereqs = [];
     if (prereqs.minRank && currentRank < prereqs.minRank) {
@@ -622,7 +572,6 @@ window.checkCustomSkillTreeAccess = function(sanitizedKey, currentUpbringing) {
         return { permitted: false, reason: "Requires " + failedPrereqs.join(" and ") };
     }
 
-    // 3. Throttled By (Aspect or Rank)
     const throttle = tree.throttledBy || "None";
     const normalizedIncomingKey = sanitizedKey.toLowerCase().replace(/[^a-z0-9]/g, "-").replace(/-+/g, "-");
     const inputEl = document.getElementById("sk-xp-" + normalizedIncomingKey);
@@ -704,7 +653,6 @@ if (typeof window.getCustomTreeByLowerName === "function" && window.getCustomTre
         return window.checkCustomSkillTreeAccess(sanitizedKey, currentUpbringing);
     }
 
-    // 1. Fetch live Rank Exp. spent to check character rank tier
     let rankXp = 0;
     if (typeof rankXpSpent !== 'undefined') {
         rankXp = rankXpSpent;
@@ -719,8 +667,6 @@ if (typeof window.getCustomTreeByLowerName === "function" && window.getCustomTre
     else if (rankXp >= 36) currentRank = 4;
     else if (rankXp >= 18) currentRank = 3;
     else if (rankXp >= 6) currentRank = 2;
-
-    // 2. Enforce Rank 3 requirement for advanced paths
     const advancedTreesArray = typeof restrictedPostCreationTrees !== 'undefined' ? restrictedPostCreationTrees.map(t => t.toLowerCase()) : [];
     const isAdvancedPath = advancedTreesArray.includes(sanitizedKey) || sanitizedKey.startsWith("mastery:") || sanitizedKey.startsWith("occult:") || sanitizedKey.startsWith("paragon:");
 
@@ -728,9 +674,6 @@ if (typeof window.getCustomTreeByLowerName === "function" && window.getCustomTre
         return { permitted: false, reason: "Requires Character Rank 3+" };
     }
 
-// -------------------------------------------------------------
-    // 3. INTELLECT THROTTLE CHECK (TIMING-FIXED)
-    // -------------------------------------------------------------
     const intellectThrottledTrees = [
         "guild: esoteric", "guild: temple", "guild: troupe", "guild: sages", "guild_sages",
         "abjuration", "arcane force", "battle magic: darkness", "battle magic: fire", "battle magic: frost",
@@ -799,7 +742,6 @@ if (typeof window.getCustomTreeByLowerName === "function" && window.getCustomTre
             }
         }
 
-// --- WARNING UI INJECTION ---
         if (inputEl) {
             setTimeout(() => {
                 try {
@@ -809,7 +751,6 @@ if (typeof window.getCustomTreeByLowerName === "function" && window.getCustomTre
                         let warningEl = cardContainer.querySelector('.intellect-cap-warning');
                         const currentXp = parseInt(inputEl.value, 10) || 0;
                         
-                        // Programmatically check if the skill has reached its absolute max level
                         const currentLevel = getSkillTreeLevel(sanitizedKey);
                         let maxLevel = 5;
                         const config = (typeof guildCastSkillLevelCaps !== 'undefined' && guildCastSkillLevelCaps[sanitizedKey]) || 
@@ -819,7 +760,6 @@ if (typeof window.getCustomTreeByLowerName === "function" && window.getCustomTre
                         }
                         const isAtMaxLevel = currentLevel >= maxLevel;
 
-                        // Only show the warning if capped by intellect AND not already at max level
                         if (currentXp === maxAllowedXp && !isAtMaxLevel) {
                             if (!warningEl) {
                                 warningEl = document.createElement('div');
@@ -840,9 +780,8 @@ if (typeof window.getCustomTreeByLowerName === "function" && window.getCustomTre
                 } catch (err) {
                     console.warn("Intellect Filter UI Injection Error caught safely:", err);
                 }
-            }, 50); // 50ms wait
+            }, 50);
         }
-        // ----------------------------
 
         if (isReverting) {
             return { 
@@ -852,7 +791,6 @@ if (typeof window.getCustomTreeByLowerName === "function" && window.getCustomTre
         }
     }
 
-    // 4. Registry check for specific Rank 3 prerequisites
     const prereq = rank3SkillPrerequisitesRegistry[sanitizedKey];
     if (!prereq) return { permitted: true };
 
@@ -884,21 +822,18 @@ if (typeof window.getCustomTreeByLowerName === "function" && window.getCustomTre
 
     let failedPrereqs = [];
 
-    // Check Primary Tree Requirement
     if (prereq.tree && !prereq.alternatePrimaryTrees) {
         if (getSkillTreeLevel(prereq.tree) < prereq.requiredLevel) {
             failedPrereqs.push(`${prereq.tree.replace("guild: ", "").toUpperCase()} (${prereq.requiredLevel})`);
         }
     }
 
-    // Check Secondary Tree Requirement
     if (prereq.secondaryTree) {
         if (getSkillTreeLevel(prereq.secondaryTree) < prereq.secondaryRequiredLevel) {
             failedPrereqs.push(`${prereq.secondaryTree.replace("guild: ", "").toUpperCase()} (${prereq.secondaryRequiredLevel})`);
         }
     }
 
-    // Check Alternate Primary Trees
     if (prereq.alternatePrimaryTrees) {
         const passedAlt = prereq.alternatePrimaryTrees.some(alt => getSkillTreeLevel(alt.tree) >= alt.lvl);
         if (!passedAlt) {
@@ -914,7 +849,6 @@ if (typeof window.getCustomTreeByLowerName === "function" && window.getCustomTre
         }
     }
 
-    // Check Multi-Secondary Trees
     if (prereq.multiSecondaryTrees) {
         prereq.multiSecondaryTrees.forEach(sec => {
             if (getSkillTreeLevel(sec.tree) < sec.lvl) {
@@ -923,7 +857,6 @@ if (typeof window.getCustomTreeByLowerName === "function" && window.getCustomTre
         });
     }
 
-    // Check Battle Magic Level Requirements
     if (prereq.battleMagicLevel) {
         const schools = ["battle magic: darkness", "battle magic: fire", "battle magic: frost", "battle magic: light", "battle magic: lightning", "battle magic: thunder"];
         const passedBM = schools.some(s => getSkillTreeLevel(s) >= prereq.battleMagicLevel);
@@ -946,7 +879,6 @@ if (typeof window.getCustomTreeByLowerName === "function" && window.getCustomTre
     return { permitted: true }; 
 }
 
-// Initialize the choice save-state memory slot inside your top global 'characterChoicesState' object 
 if (!characterChoicesState.sagesSelections) { 
   characterChoicesState.sagesSelections = {}; 
 } 
@@ -963,7 +895,6 @@ document.addEventListener("DOMContentLoaded", () => {
     
     activeDraggedTab = actualTabBtn; 
     
-    // Using a 0ms timeout ensures the browser captures the original drag thumbnail accurately first 
     setTimeout(() => { 
       actualTabBtn.classList.add("dragging"); 
     }, 0); 
@@ -978,30 +909,25 @@ document.addEventListener("DOMContentLoaded", () => {
   }); 
 
   navContainer.addEventListener("dragover", (e) => { 
-    e.preventDefault(); // Essential override required to allow drag sorting drops to execute 
+    e.preventDefault();
     
     const targetTab = e.target.closest(".tab-btn"); 
     if (!targetTab || targetTab === activeDraggedTab) return; 
     
-    // Track the current midpoint threshold of the button the cursor is hovering over 
     const dimensions = targetTab.getBoundingClientRect(); 
     const midpointThresholdX = dimensions.left + dimensions.width / 2; 
     
     if (e.clientX < midpointThresholdX) { 
-      // Slid left of midpoint, snap tab in front of target 
       navContainer.insertBefore(activeDraggedTab, targetTab); 
     } else { 
-      // Slid right of midpoint, snap tab behind target 
       navContainer.insertBefore(activeDraggedTab, targetTab.nextSibling); 
     } 
   }); 
 });
 
-// Automatically deletes cleared dropdowns from state memory
 function purgeDeactivatedStateChoices() {
     if (typeof characterChoicesState === 'undefined') return;
 
-    // The state memory sub-categories to clean up
     const stateKeys = [
         'extraTrainingSelections', 
         'extraTrainingTalentSelections', 
@@ -1018,8 +944,7 @@ function purgeDeactivatedStateChoices() {
         if (subState && typeof subState === 'object') {
             Object.keys(subState).forEach(key => {
                 const value = subState[key];
-                
-                // If the selection is empty or set to Choose, wipe it from memory
+        
                 if (
                     !value || 
                     value === "None" || 
@@ -1037,8 +962,6 @@ function purgeDeactivatedStateChoices() {
     }
 }
 
-// Prunes Sages/Esoteric/Temple language & target choices when the skill is removed,
-// lowered below the slot's level, blocked by upbringing, or switched off "New Language".
 function pruneInactiveLanguageChoices() {
     if (typeof characterChoicesState === 'undefined') return;
 
@@ -1077,7 +1000,6 @@ function pruneInactiveLanguageChoices() {
     const esotericLvl = getEffectiveTreeLevel("guild: esoteric", "sk-xp-guild-esoteric");
     const sagesLvl = getEffectiveTreeLevel("guild: sages", "sk-xp-guild-sages");
 
-    // 1. Prune Sages slot selections above the current Sages level
     if (characterChoicesState.sagesSelections) {
         Object.keys(characterChoicesState.sagesSelections).forEach(slotKey => {
             if (!/^\d+$/.test(slotKey)) return;
@@ -1106,7 +1028,6 @@ function pruneInactiveLanguageChoices() {
         });
     }
 
-    // 2. Prune learned languages for Temple, Esoteric, and Sages
     if (characterChoicesState.chosenLanguagesPool) {
         Object.keys(characterChoicesState.chosenLanguagesPool).forEach(key => {
             const val = characterChoicesState.chosenLanguagesPool[key];
@@ -1154,12 +1075,9 @@ function switchTab(tabId, event) {
   }
 }
 
-// Scans the active select dropdowns in the DOM and synchronizes/unchecks the checkboxes on the right
 function syncAllDropdownCheckboxes() {
     const pBoxes = document.querySelectorAll('input[data-type="p"]');
     const activeSelectedSkills = new Set();
-
-    // Only scan dropdowns that actually grant Proficiency (Background, Interlocution, Sages base lores)
     const allSelects = document.querySelectorAll('#left-skill-column-wrapper select');
     allSelects.forEach(select => {
         const handler = select.getAttribute('onchange') || '';
@@ -1172,10 +1090,8 @@ function syncAllDropdownCheckboxes() {
         expandSkillChoiceToKeys(select.value).forEach(k => activeSelectedSkills.add(k));
     });
 
-    // Sync the checkboxes and memory with the active selections
     pBoxes.forEach(box => {
         const row = box.closest('.skill-row');
-        // Custom skills & custom skill tree rows manage their own Proficiency state
         if (row && (row.classList.contains('custom-skill-row') || row.classList.contains('custom-tree-skill-row'))) {
             return;
         }
@@ -1214,10 +1130,6 @@ function syncAllDropdownCheckboxes() {
     });
 }
 
-/**
- * Skill Card Accordion Controller
- * Tailored to remain safe whether using custom markup divs or native details tags.
- */
 function toggleSkill(element) {
   if (!element) return;
   
@@ -1227,7 +1139,6 @@ function toggleSkill(element) {
   const isVisible = body.style.display === "block";
   body.style.display = isVisible ? "none" : "block";
   
-  // Clean dynamic label swap pattern
   if (isVisible) {
     element.innerHTML = element.innerHTML.replace("▴", "▾");
   } else {
@@ -1240,7 +1151,6 @@ function setupConditionalDropdowns(preferredBonus, preferredPenalty, preferredSe
         const raceSelect = document.getElementById("char-race");
         const sex = sexSelect ? sexSelect.value : "None";
         const race = raceSelect ? raceSelect.value : "Human";
-        
         const sexGroup = document.getElementById("sex-bonus-group");
         const sexChoice = document.getElementById("sex-bonus-choice");
         const rBonusGroup = document.getElementById("race-bonus-group");
@@ -1249,13 +1159,10 @@ function setupConditionalDropdowns(preferredBonus, preferredPenalty, preferredSe
         const rPenaltyGroup = document.getElementById("race-penalty-group");
         const rPenaltyChoice = document.getElementById("race-penalty-choice");
         const rPenaltyLabel = document.getElementById("race-penalty-label");
-
-        // Preserve existing or preferred values before rebuilding options
         const curBonus = preferredBonus !== undefined ? preferredBonus : (rBonusChoice ? rBonusChoice.value : "");
         const curPenalty = preferredPenalty !== undefined ? preferredPenalty : (rPenaltyChoice ? rPenaltyChoice.value : "");
         const curSex = preferredSexBonus !== undefined ? preferredSexBonus : (sexChoice ? sexChoice.value : "");
 
-        // Sex options
         if (sex === "Male") {
             sexGroup.style.display = "flex";
             if(sexChoice.dataset.current !== "Male") {
@@ -1277,7 +1184,6 @@ function setupConditionalDropdowns(preferredBonus, preferredPenalty, preferredSe
             sexChoice.value = curSex;
         }
 
-        // Default Reset for Race Layouts
         rBonusGroup.style.display = "none";
         rPenaltyGroup.style.display = "none";
 
@@ -1394,7 +1300,6 @@ function setupConditionalDropdowns(preferredBonus, preferredPenalty, preferredSe
             rPenaltyChoice.innerHTML = '<option value="none" selected disabled>Select Aspect...</option><option value="act">Acuity</option><option value="int">Intellect</option><option value="ver">Verve</option>';
         }
 
-        // Restore values if valid options exist
         if (curBonus && Array.from(rBonusChoice.options).some(o => o.value === curBonus)) {
             rBonusChoice.value = curBonus;
         }
@@ -1406,10 +1311,6 @@ function setupConditionalDropdowns(preferredBonus, preferredPenalty, preferredSe
             raceSelect.dataset.lastTracking = sex + "-" + race;
         }
     }
-
-// =========================================================================
-// ⏱️ CONSCIOUSNESS & DYING REGULATORY ENGINE
-// =========================================================================
 
 window.setSaveStatus = function(poolType, status) {
     if (!characterChoicesState.resourceStates) {
@@ -1468,29 +1369,25 @@ window.updateResourceStatusDisplays = function(finalHel, finalAct) {
         const currentVal = maxVal - lostVal;
         const thriceAspect = 3 * aspectVal;
 
-        // 1. Reset conditions on full recovery to positive numbers (>0)
         if (currentVal > 0) {
             state[poolType].saveStatus = "unprompted";
             state[poolType].isStabilized = false;
             state[poolType].lastLostValue = lostVal;
             container.innerHTML = "";
-            container.style.borderTop = "none"; // Hide border when healthy/empty
+            container.style.borderTop = "none";
             return;
         }
 
-        // Apply border only when a status warning is active
         container.style.borderTop = "1px dotted #decdaf";
 
-        // 2. Dead by resource loss
         if (lostVal >= 3 * maxVal) {
             container.innerHTML = `<span style="color: #b82c2c; font-weight: bold; font-size: 0.8rem;">Dead due to ${deathMsg} loss.</span>`;
             return;
         }
 
-        // 3. Actively Dying (Current <= -thriceAspect)
         if (currentVal <= -thriceAspect) {
             if (lostVal > state[poolType].lastLostValue) {
-                state[poolType].isStabilized = false; // Reverts to dying on new injury
+                state[poolType].isStabilized = false;
             }
             state[poolType].lastLostValue = lostVal;
 
@@ -1505,15 +1402,11 @@ window.updateResourceStatusDisplays = function(finalHel, finalAct) {
             return;
         }
 
-        // 4. Unconscious Risk (0 to -(3A-1))
         if (currentVal <= 0 && currentVal > -thriceAspect) {
-            // If they were stabilized while dying and are healed back to this range,
-            // they remain safely unconscious (failed) until reaching positive numbers.
             if (state[poolType].isStabilized) {
                 state[poolType].saveStatus = "failed";
             }
 
-            // Damage triggers a re-prompt ONLY if they were previously conscious (passed)
             if (lostVal > state[poolType].lastLostValue) {
                 if (state[poolType].saveStatus === "passed") {
                     state[poolType].saveStatus = "unprompted";
@@ -1537,13 +1430,10 @@ window.updateResourceStatusDisplays = function(finalHel, finalAct) {
             }
         }
     };
-
-    // Note: cardIndex arguments are safely removed from the calls below
     processPool("vitality", finalHel, "stat-vitality", "tracker-vitality-current", "vitality-status-container", "Vitality", "Health");
     processPool("mana", finalAct, "stat-mana", "tracker-mana-current", "mana-status-container", "Mana", "Acuity");
 };
 
-// Helper to convert numbers to Roman numerals
 function toRoman(num) {
     if (num <= 0) return "0";
     const lookup = [
@@ -1619,7 +1509,6 @@ window.getPassiveCustomMods = function() {
         totals.diceLimit += parseInt(m.diceLimit, 10) || 0;
     };
 
-    // 1. Worn Enchantments / Loci slots
     const loci = characterChoicesState.wornLoci || {};
     Object.values(loci).forEach(locus => {
         if (!locus) return;
@@ -1636,8 +1525,7 @@ window.getPassiveCustomMods = function() {
             });
         }
     });
-
-    // 2. Equipped Belt items
+	
     const gear = characterChoicesState.equipment?.gear || [];
     const visibleBeltCount = typeof window.getVisibleBeltSlotCount === "function"
         ? window.getVisibleBeltSlotCount()
@@ -1653,7 +1541,6 @@ window.getPassiveCustomMods = function() {
     return totals;
 };
 
-// Helper to replace static heavy qualities with the calculated total heaviness
 function getModifiedSpecialQualities(itemId, materialId, makerId, profileMaterials, slotData = null) {
     const item = (typeof itemRegistry !== "undefined") ? itemRegistry[itemId] : null;
     if (!item || !Array.isArray(item.specialQualities)) return [];
@@ -1685,7 +1572,6 @@ function getItemHeaviness(itemId, materialId, makerId, profileMaterials, slotDat
         });
     }
 
-    // Read custom heavy mods from item, special qualities, material, maker, quality, and virtues
     const customHeavy = (() => {
         let sum = parseInt(item.mods?.heavy, 10) || 0;
         if (Array.isArray(item.specialQualities) && typeof specialQualitiesRegistry !== "undefined") {
@@ -1712,7 +1598,6 @@ function getItemHeaviness(itemId, materialId, makerId, profileMaterials, slotDat
 
     if (h === 0 && customHeavy <= 0) return 0;
 
-    // --- 💎 STREAMLINED MATERIALS WEIGHT MATRIX ---
     const heavyDelta = {
         steel: -1,
         drakebone: -2,
@@ -1723,7 +1608,6 @@ function getItemHeaviness(itemId, materialId, makerId, profileMaterials, slotDat
         adamantine: 1
     };
 
-    // --- 🛠️ STANDARDIZED MAKER WEIGHT MATRIX (Updated to token overhaul layout) ---
     const makerDelta = {
         darkfolk: 2,
         dwarven: 1,
@@ -1733,14 +1617,10 @@ function getItemHeaviness(itemId, materialId, makerId, profileMaterials, slotDat
         orcish: 2
     };
 
-    // --- 🧠 INTELLIGENT COMPONENT WEIGHT TALLY ---
     let netMaterialModifier = 0;
-
-    // Check if this specific item instance has independent sub-profile grip materials saved
     if (profileMaterials && Object.keys(profileMaterials).length > 0) {
         let uniqueMaterialsFound = new Set();
         
-        // Gather all distinct materials chosen across the various grips/cards
         Object.values(profileMaterials).forEach(matId => {
             if (matId && matId !== "None") uniqueMaterialsFound.add(matId);
         });
@@ -1750,24 +1630,17 @@ function getItemHeaviness(itemId, materialId, makerId, profileMaterials, slotDat
             uniqueMaterialsFound.forEach(matId => {
                 totalDelta += (heavyDelta[matId] || 0);
             });
-            // Average out the mass changes from the composite materials
             netMaterialModifier = Math.round(totalDelta / uniqueMaterialsFound.size);
         } else {
             netMaterialModifier = heavyDelta[materialId] || 0;
         }
     } else {
-        // Fall back seamlessly to global item material tracking if single-profile
         netMaterialModifier = heavyDelta[materialId] || 0;
     }
-
-    // Combine item qualities, averaged material masses, template maker alterations, and custom heavy mods
     h += netMaterialModifier + (makerDelta[makerId] || 0) + customHeavy;
-
-    // Enforce floor boundary so heaviness values never dip below 0
     return Math.max(0, h);
 }
 
-// Helper to replace static heavy qualities with the calculated total heaviness
 function getModifiedSpecialQualities(itemId, materialId, makerId, profileMaterials, slotData = null) {
     const item = (typeof itemRegistry !== "undefined") ? itemRegistry[itemId] : null;
     if (!item) return [];
@@ -1827,7 +1700,6 @@ window.getAllCastSpellOptions = function() {
             }
         });
 
-        // Include Ki Strike, Spell Fusion sub-spells, and Curse sub-spells
         if (tooltipRegistry["ki_strike"]) addSpell("Ki Strike", "ki_strike");
         (tooltipRegistry["spell_fusion"]?.includes || []).forEach(k => {
             if (tooltipRegistry[k]) addSpell(tooltipRegistry[k].title, k);
@@ -1837,7 +1709,6 @@ window.getAllCastSpellOptions = function() {
         });
     }
 
-    // Include custom 6-XP Cast skills
     if (typeof window.getCustomSkills === "function") {
         window.getCustomSkills().forEach(cs => {
             if (cs && cs.actionType === "Cast" && cs.name) {
@@ -1846,7 +1717,6 @@ window.getAllCastSpellOptions = function() {
         });
     }
 
-    // Include custom Skill Tree Cast skills
     if (window.customSkillTreesRegistry) {
         Object.values(window.customSkillTreesRegistry).forEach(tree => {
             if (!tree || !Array.isArray(tree.skills)) return;
@@ -2199,7 +2069,6 @@ function renderCompactModBadges(groupId, title, badges) {
         return makeTag(badges[0]);
     }
 
-    // Flatten nested composite badges (e.g. skill_mastery_badge) so Mods (N) shows full descriptions
     const expandedIncludes = [];
     badges.forEach(b => {
         const entry = typeof tooltipRegistry !== "undefined" ? tooltipRegistry[b.tooltip] : null;
@@ -2230,15 +2099,11 @@ function renderCompactModBadges(groupId, title, badges) {
 
 function calculateSheet() {
 
-    // ── 1. VALIDATE RANK & REDRAW DOM CARDS INSTANTLY ──
     const rankInput = document.getElementById("char-rank-input-xp");
     const rankXp = rankInput ? parseInt(rankInput.value) || 0 : 0;
     
     if (typeof validateRankLock === "function") validateRankLock(rankXp);
     if (typeof renderRank3Cards === "function") renderRank3Cards();
-    // ───────────────────────────────────────────────────
-
-    // 2. Run state synchronization and update worn enchantments first
     syncAllDropdownCheckboxes();
     purgeDeactivatedStateChoices();
     if (typeof window.calculateWornEnchantmentsState === "function") {
@@ -2246,7 +2111,6 @@ function calculateSheet() {
     }
 
     if (typeof updateBiteAttackVirtues === "function") {
-        // Safe check
         updateBiteAttackVirtues();
     }    
 
@@ -2352,7 +2216,7 @@ function calculateSheet() {
         if (rBonus === "hel") hel += bAmt;
         if (rBonus === "str") str += bAmt;
     } else if (race === "Elf") {
-        let bAmt = 1; // Or adjust if the elf bonus is +1 or +2 based on your rules
+        let bAmt = 1;
         if (rBonus === "int") int += bAmt;
         else if (rBonus === "ver") ver += bAmt;
     }
@@ -2371,18 +2235,13 @@ function calculateSheet() {
         if (rPenalty === "act") act -= 1; if (rPenalty === "int") int -= 1; if (rPenalty === "ver") ver -= 1; if (rPenalty === "hel") hel -= 1; if (rPenalty === "str") str -= 1;
     }
 
-// 1. Update dynamic options for upbringing select box
     if (typeof updateUpbringingOptions === "function") updateUpbringingOptions();
-
-    // 2. Apply Sex Bonus
     const sexChoice = document.getElementById("sex-bonus-choice") ? document.getElementById("sex-bonus-choice").value : "none";
     if (sexChoice === "dex") dex += 1; 
     if (sexChoice === "hel") hel += 1; 
     if (sexChoice === "str") str += 1; 
     if (sexChoice === "act") act += 1; 
     if (sexChoice === "ver") ver += 1;
-
-    // 3. Apply Upbringing Bonus
     const upbringingChoice = document.getElementById("upbringing-bonus-choice") ? document.getElementById("upbringing-bonus-choice").value : "none";
     if (upbringingChoice === "dex") dex += 1;
     if (upbringingChoice === "hel") hel += 1;
@@ -2390,21 +2249,13 @@ function calculateSheet() {
     if (upbringingChoice === "act") act += 1;
     if (upbringingChoice === "int") int += 1;
     if (upbringingChoice === "ver") ver += 1;
-
-    // =========================================================
-    // 4. CALCULATE CAP BASED ON (ROLL + RACE + SEX + UPBRINGING)
-    // =========================================================
     const aspectKeys = ['dex', 'hel', 'str', 'act', 'int', 'ver'];
     const baseVal = { dex: 3 + rollDex, hel: 3 + rollHel, str: 3 + rollStr, act: 3 + rollAct, int: 3 + rollInt, ver: 3 + rollVer };
     const currentBase = { dex, hel, str, act, int, ver };
 
     aspectKeys.forEach(key => {
         const rollVal = parseInt(document.getElementById(`roll-${key}`).value) || 0;
-        
-        // Exact net bonuses/penalties including Sex, Racial, and Upbringing choices
         const netModifier = currentBase[key] - baseVal[key];
-        
-        // Max limit cap = 3 + Roll + Net Modifiers
         const maxAllowed = Math.max(0, 3 + rollVal + netModifier);
         const selectEl = document.getElementById(`xp-${key}`);
         if (!selectEl) return;
@@ -2433,8 +2284,7 @@ function calculateSheet() {
             selectEl.value = currentSelectedVal;
         }
     });
-
-    // 5. Retrieve investment values (now properly capped)
+	
     const invDex = parseInt(document.getElementById("xp-dex")?.value) || 0;
     const invHel = parseInt(document.getElementById("xp-hel")?.value) || 0;
     const invStr = parseInt(document.getElementById("xp-str")?.value) || 0;
@@ -2448,8 +2298,7 @@ function calculateSheet() {
     let finalAct = act + invAct; 
     let finalInt = int + invInt; 
     let finalVer = ver + invVer;
-
-    // --- WRITE UPDATED TOTAL ASPECTS TO DOM IMMEDIATELY ---
+	
     document.getElementById("total-dex").value = finalDex;
     document.getElementById("total-hel").value = finalHel;
     document.getElementById("total-str").value = finalStr;
@@ -2458,32 +2307,20 @@ function calculateSheet() {
     document.getElementById("total-ver").value = finalVer;
     document.getElementById("total-hap").value = hap;
 
-    // Now safe to apply skill and class bonuses (which read updated elements from DOM)
     if (typeof window.applyAllBonuses === "function") window.applyAllBonuses();
 
-    // ==========================================
-    // CALCULATE AND DISPLAY TRACKED Exp. BUDGET
-    // ==========================================
     let skillXpSpent = 0;
 
-    // Fetch live background choices and downcase values safely
     const mChoice = document.getElementById("char-milieu") ? document.getElementById("char-milieu").value.toLowerCase() : "";
     const sChoice = document.getElementById("char-setting") ? document.getElementById("char-setting").value.toLowerCase() : "";
     const uChoice = document.getElementById("char-upbringing") ? document.getElementById("char-upbringing").value.toLowerCase() : "";
 
-    // Global utility function to compute the EXACT number of cumulative free levels awarded to a tree
     window.getFreeLevelsCountForTree = function(treeKey) {
         let totalFree = 0;
-        
-        // Sum free levels from Milieu
         const milieuMap = backgroundFreeSkillsRegistry.milieu[mChoice] || {};
         if (milieuMap[treeKey]) totalFree += milieuMap[treeKey];
-        
-        // Sum free levels from Setting
         const settingMap = backgroundFreeSkillsRegistry.setting[sChoice] || {};
         if (settingMap[treeKey]) totalFree += settingMap[treeKey];
-        
-        // Sum free levels from Upbringing
         const upbringingMap = backgroundFreeSkillsRegistry.upbringing[uChoice] || {};
         if (upbringingMap[treeKey]) totalFree += upbringingMap[treeKey];
         
@@ -2499,8 +2336,6 @@ function calculateSheet() {
         const config = commonSkillLevelCaps[sanitizedKey] || { maxLevel: 5, costPerLevel: 6 };
         const costPerLevel = config.costPerLevel;
         const maxLevel = config.maxLevel;
-
-        // Fetch the absolute sum of free levels for this specific tree
         const freeLevelsCount = getFreeLevelsCountForTree(sanitizedKey);
         
         let maxPurchasableLevels = maxLevel === Infinity ? Infinity : (maxLevel - freeLevelsCount);
@@ -2549,14 +2384,10 @@ function calculateSheet() {
         }
 
         skillXpSpent += rawPoints;
-
-        // Calculate purchased levels from your clamped raw experience points spent
         let purchasedLevels = Math.floor(rawPoints / costPerLevel);
         
-        // Final combined level adds the cumulative free levels to the purchased levels
         let finalCalculatedLevel = isCustomBlocked ? 0 : (purchasedLevels + freeLevelsCount);
         
-        // Force the display to respect the absolute rulebook max cap 
         if (maxLevel !== Infinity && finalCalculatedLevel > maxLevel) {
             finalCalculatedLevel = maxLevel;
         }
@@ -2584,7 +2415,6 @@ function calculateSheet() {
                     hintDisplay.style.color = "#2e7d32";
                 }
             } else if (freeLevelsCount > 0) {
-                // Displays total free levels awarded by your character background combinations
                 hintDisplay.innerText = `Level ${finalCalculatedLevel} (${remainingToNext} Exp. to next / +${freeLevelsCount} Free)`;
                 hintDisplay.style.color = "#2e7d32"; 
             } else if (treeName === "Custom Skills") {
@@ -2596,7 +2426,6 @@ function calculateSheet() {
         }
     });
   
-    // Modular processor mapping function for Guild, Cast, and Rank 3+ tracks with strict Guild Controls
 const processSkillList = (skillArray, defaultCost, isGuildCastGroup) => {
     skillArray.forEach(treeName => {
         const sanitizedKey = treeName.toLowerCase();
@@ -2604,8 +2433,6 @@ const processSkillList = (skillArray, defaultCost, isGuildCastGroup) => {
         const helperId = "sk-hint-" + sanitizedKey.replace(/[^a-z0-9]/g, "-").replace(/-+/g, "-");
         const inputElement = document.getElementById(fieldId);
         const currentUpbringing = document.getElementById("char-upbringing") ? document.getElementById("char-upbringing").value.toLowerCase() : "";
-
-// Check if character race is a dragon
         const raceSelect = document.getElementById("char-race");
         const currentRace = raceSelect ? raceSelect.value.toLowerCase() : "";
         const isDragon = currentRace.includes("dragon");
@@ -2614,7 +2441,6 @@ const processSkillList = (skillArray, defaultCost, isGuildCastGroup) => {
         let isAccessPermitted = true;
         let accessDenialReason = "";
 
-        // Only enforce guild/upbringing restrictions if NOT a dragon and bypass is OFF
         if (isGuildCastGroup && !isDragon && !bypassActive) {
             if (guildControlAccessRegistry.collegeInitiateRequired.includes(sanitizedKey) && currentUpbringing !== "college initiate") {
                 if (sanitizedKey.startsWith("battle magic:")) {
@@ -2664,7 +2490,6 @@ const processSkillList = (skillArray, defaultCost, isGuildCastGroup) => {
 
         let rawPoints = inputElement ? parseInt(inputElement.value) || 0 : 0;
 
-        // Automatically clamp input value down if it exceeds the structural rules max cap
         if (rawPoints > maxPoints) {
             rawPoints = maxPoints;
             if (inputElement) inputElement.value = maxPoints;
@@ -2723,19 +2548,13 @@ const processSkillList = (skillArray, defaultCost, isGuildCastGroup) => {
       
     });
 };
-
-// =========================================================================
-// 🎯 SAFE FOCUS TRACKER (CRASH-PROOF FOR NUMERIC INPUTS)
-// =========================================================================
-// 1. Instantly record which input field the player is actively typing inside
+	
 const activeElementId = document.activeElement ? document.activeElement.id : null;
 
-// 2. Synchronize your custom layout structures
 if (typeof renderRank3Cards === 'function') {
     renderRank3Cards();
 }
 
-// 3. Re-evaluate your structural prerequisites and overlay locks
 if (typeof processSkillList === 'function') {
     processSkillList(specializedMagicGuildTrees, 6, true);
     processSkillList(restrictedPostCreationTrees, 12, false);
@@ -2745,21 +2564,14 @@ if (typeof pruneInactiveLanguageChoices === 'function') {
     pruneInactiveLanguageChoices();
 }
 
-// 4. Force focus restoration back into the field seamlessly
 if (activeElementId) {
     const elementToRestore = document.getElementById(activeElementId);
     if (elementToRestore) {
         elementToRestore.focus();
     }
 }
-
-        // ==========================================
-        // TRACK AND AUTO-UNLOCK BY OVERALL RANK INVESTMENT
-        // ==========================================
         const rankInputField = document.getElementById("char-rank-input-xp");
         const rankCardElement = rankInputField ? rankInputField.closest('.aspect-card') : null;
-        
-        // Calculate what has been spent on EVERYTHING ELSE besides Character Rank
         const baseInvDex = parseInt(document.getElementById("xp-dex").value) || 0;
         const baseInvHel = parseInt(document.getElementById("xp-hel").value) || 0;
         const baseInvStr = parseInt(document.getElementById("xp-str").value) || 0;
@@ -2773,10 +2585,9 @@ if (activeElementId) {
 
 const startingXp = (mChoice === "gentry") ? 108 : 120;
 
-let rankXpSpent = 0;
-        let currentCharacterRank = 1; // Declared here at parent scope
-
-        // Condition Check: Lock Rank if initial starting EXP pool hasn't been completely depleted
+		let rankXpSpent = 0;
+        let currentCharacterRank = 1;
+	
         if (nonRankXpSpent < startingXp) {
             rankXpSpent = 0;
             if (rankInputField) {
@@ -2793,7 +2604,6 @@ let rankXpSpent = 0;
                 rankHintDisplay.style.color = "#b82c2c";
             }
         } else {
-            // Unlocked state: Process rank calculations naturally
             if (rankInputField) rankInputField.disabled = false;
             if (rankCardElement) {
                 rankCardElement.style.opacity = "1";
@@ -2830,7 +2640,6 @@ let rankXpSpent = 0;
                 }
             }
 
-// Handle cascading Rank 3+ unlock dependencies automatically
             const rank3Checkbox = document.getElementById("rank3-unlock-checkbox");
             if (rank3Checkbox) {
                 const shouldBeUnlocked = currentCharacterRank >= 3;
@@ -2840,19 +2649,13 @@ let rankXpSpent = 0;
             }
         }
 
-// The unified budget summary combines attributes, skills, and rank experience sums cleanly
         const totalXpSpent = nonRankXpSpent + rankXpSpent;
-
-        // Lock creation roll inputs if starting Exp or more has been spent
         const shouldLockRolls = totalXpSpent >= startingXp;
         ["roll-dex", "roll-hel", "roll-str", "roll-act", "roll-int", "roll-ver"].forEach(id => {
             const el = document.getElementById(id);
             if (el) el.disabled = shouldLockRolls;
         });
-  
-    // ==========================================
-    // DYNAMIC EXP BUDGET TOTALS & VALIDATION FEEDBACK
-    // ==========================================
+	
     const xpAwardedField = document.getElementById("char-xp-awarded");
     const bonusXp = xpAwardedField ? parseInt(xpAwardedField.value) || 0 : 0;
     const maxBudgetLimit = startingXp + bonusXp;
@@ -2872,19 +2675,13 @@ let rankXpSpent = 0;
                 feedback.innerText = `(${maxBudgetLimit - totalXpSpent} remaining)`;
 	}
 }
-
-    // ==========================================
-    // REFRESH SKILL ROWS, THEN VALIDATE & APPLY P -> ET -> M
-    // ==========================================
+	
     if (typeof syncCustomSkillSlots === "function") syncCustomSkillSlots();
     if (typeof refreshCustomSkillRows === "function") refreshCustomSkillRows();
     if (typeof syncDynamicDropdownSelectionsToExtraTraining === "function") syncDynamicDropdownSelectionsToExtraTraining();
     if (typeof window.syncBackgroundSkillLabels === "function") window.syncBackgroundSkillLabels();
     if (typeof window.enforceExtraTrainingAndMasteryLimits === "function") window.enforceExtraTrainingAndMasteryLimits();
 
-    // ==========================================
-    // RENDER ACTIVE CARDS & WRITE-INS (AFTER VALIDATION/CLAMPING)
-    // ==========================================
     if (typeof renderDynamicActiveTreesFeed?.flush === "function") {
         renderDynamicActiveTreesFeed.flush();
     } else {
@@ -2895,9 +2692,6 @@ let rankXpSpent = 0;
         updatePnpWriteInCards();
     }
 
-    // ==========================================
-    // RENDER P&P HEADER DATA (TAB 2 SYNC)
-    // ==========================================
     const charNameInput = document.getElementById("char-name")?.value.trim();
     document.getElementById("pnp-display-name").innerText = charNameInput || "Outis";
 
@@ -2916,7 +2710,6 @@ document.getElementById("pnp-display-rank").innerText = `Rank ${currentCharacter
     
     const maxMap = characterChoicesState.activeWornEnchantments || {};
     
-    // Apply a +2 bonus to each save pool if the matching enchantment is equipped
     let renderDex = finalDex + (maxMap["skill"] || 0) * 2;
     let renderHel = finalHel + (maxMap["fortitude"] || 0) * 2; 
     let renderStr = finalStr + (maxMap["strength"] || 0) * 2;
@@ -2925,9 +2718,6 @@ document.getElementById("pnp-display-rank").innerText = `Rank ${currentCharacter
     let renderVer = finalVer + (maxMap["power"] || 0) * 2;
     let renderHap = hap + (maxMap["apotropaic"] || 0) * 2;
 
-    // ==========================================
-    // RENDER P&P SEVEN ASPECT OCTAGONS (TAB 2)
-    // ==========================================
     const formatSaveOctagon = (baseVal, aspectCode) => {
         const sMod = typeof window.getSaveCustomSkillMods === "function"
             ? window.getSaveCustomSkillMods(aspectCode)
@@ -2945,10 +2735,7 @@ document.getElementById("pnp-display-rank").innerText = `Rank ${currentCharacter
     document.getElementById("pnp-oct-int").innerText = formatSaveOctagon(renderInt, "int");
     document.getElementById("pnp-oct-ver").innerText = formatSaveOctagon(renderVer, "ver");
     document.getElementById("pnp-oct-hap").innerText = formatSaveOctagon(renderHap, "hap");
-    // ==========================================
-    // AUTOMATE QUICKNESS CHECKBOXES (TAB 2)
-    // ==========================================
-    // Quickness of Body is unlocked at Pugilism Level 2
+	
     const pugilXp = parseInt(document.getElementById("sk-xp-pugilism")?.value) || 0;
     const pugilLevel = Math.floor(pugilXp / 6);
     const qobCheckbox = document.getElementById("pnp-chk-qob");
@@ -2956,12 +2743,10 @@ document.getElementById("pnp-display-rank").innerText = `Rank ${currentCharacter
         qobCheckbox.checked = (pugilLevel >= 2);
     }
 
-    // Quickness of Mind is unlocked at Observation Level 3
     const obsXp = parseInt(document.getElementById("sk-xp-observation")?.value) || 0;
     const obsLevel = Math.floor(obsXp / 6);
     const qomCheckbox = document.getElementById("pnp-chk-qom");
 
-// Add +1 to obsLevel if the character's upbringing is Servant
     if (charUpbringing === "Servant") {
         obsLevel += 1;
     }
@@ -2970,15 +2755,11 @@ document.getElementById("pnp-display-rank").innerText = `Rank ${currentCharacter
         qomCheckbox.checked = (obsLevel >= 3);
     }
 
-    // Alertness is unlocked at Observation Level 7
     const alertCheckbox = document.getElementById("pnp-chk-alert");
     if (alertCheckbox) {
         alertCheckbox.checked = (obsLevel >= 7);
     }
 
-        // ==========================================
-        // RENDER VISUAL BREAKDOWN LABELS
-        // ==========================================
         let nDex = [], nHel = [], nStr = [], nAct = [], nInt = [], nVer = [], nHap = [];
         if (rData.dex !== 0) nDex.push(`Race: ${rData.dex > 0 ? '+' : ''}${rData.dex}`);
         if (rData.hel !== 0) nHel.push(`Race: ${rData.hel > 0 ? '+' : ''}${rData.hel}`);
@@ -3019,7 +2800,6 @@ document.getElementById("pnp-display-rank").innerText = `Rank ${currentCharacter
 
         if (sexChoice === "dex") nDex.push("Sex: +1"); if (sexChoice === "hel") nHel.push("Sex: +1"); if (sexChoice === "str") nStr.push("Sex: +1"); if (sexChoice === "act") nAct.push("Sex: +1"); if (sexChoice === "ver") nVer.push("Sex: +1");
         
-        // Upbringing Bonus Label
         if (upbringingChoice === "dex") nDex.push("Upbringing: +1");
         if (upbringingChoice === "hel") nHel.push("Upbringing: +1");
         if (upbringingChoice === "str") nStr.push("Upbringing: +1");
@@ -3029,9 +2809,6 @@ document.getElementById("pnp-display-rank").innerText = `Rank ${currentCharacter
 
         if (invDex > 0) nDex.push(`Exp.: +${invDex}`); if (invHel > 0) nHel.push(`Exp.: +${invHel}`); if (invStr > 0) nStr.push(`Exp.: +${invStr}`); if (invAct > 0) nAct.push(`Exp.: +${invAct}`); if (invInt > 0) nInt.push(`Exp.: +${invInt}`); if (invVer > 0) nVer.push(`Exp.: +${invVer}`);
 
-    // =========================================================================
-    // ⚔️ STEP 4: WEAPON PROFILE EVALUATOR & DICE POOL CALCULATORS
-    // =========================================================================
 const statsMap = { DEX: finalDex, STR: finalStr, INT: finalInt, ACT: finalAct, VER: finalVer, HEL: finalHel };
 const passiveMods = window.getPassiveCustomMods();
 
@@ -3056,8 +2833,7 @@ const passiveMods = window.getPassiveCustomMods();
         }
         return 0;
     };
-
-    // --- HELPER FUNCTION: RANGED WEAPONS TO AMMO TAG MATCHING ---
+	
     const getTargetAmmoTag = (itemTags) => {
         if (!itemTags) return null;
         if (itemTags.includes("arc_bow")) return "arrow";
@@ -3067,9 +2843,7 @@ const passiveMods = window.getPassiveCustomMods();
         return null;
     };
 
-// --- HELPER FUNCTION: COMPOSITE WEAPON + AMMO CALCULATOR ---
     const calculateCompositeProfile = (weaponData, weaponItem, ammoData, ammoItem) => {
-        // Define quality modifiers at the absolute top level of the function
         const qualityDeltas = { crude: -2, novice: -1, apprentice: 0, journeyman: 1, master: 2, grandmaster: 3 };
         const weaponSlotMods = window.getSlotCustomMods(weaponData);
         const ammoSlotMods = window.getSlotCustomMods(ammoData);
@@ -3090,27 +2864,22 @@ const passiveMods = window.getPassiveCustomMods();
         const isCastingProfile = (aspectStr === "VER + RANK" || aspectStr === "VER+RANK");
 
         if (!isCastingProfile) {
-            // Apply Bow Material dice bonuses
             if (weaponData.materialId === "yew_wood" && weaponItem.modTags.includes("arc_bow")) {
                 weaponDice += 1;
             }
 
-            // Apply Bow Quality dice modifiers
             weaponDice += qualityDeltas[weaponData.qualityId] || 0;
 
-            // Apply Bow Maker dice modifiers
             if (weaponData.makerId === "elven" && weaponItem.modTags.includes("shrewd")) weaponDice += 1;
             if (weaponData.makerId === "elven" && weaponItem.modTags.includes("arc_bow")) weaponDice += 2;
             if (weaponData.makerId === "sylvan" && weaponItem.modTags.includes("arc_bow")) weaponDice += 1;
 
-            // Apply Ammo Maker dice modifiers
             const ammoTag = getTargetAmmoTag(weaponItem.modTags);
             if (ammoData.makerId === "sylvan" && ammoTag && ammoItem.modTags.includes(ammoTag)) weaponDice += 1;
 
             weaponDice += weaponSlotMods.dice + ammoSlotMods.dice;
         }
 
-        // Apply global/combat skill modifiers
         if (typeof window.skillBonusRegistry === "object" && window.skillBonusRegistry.dice) {
             weaponItem.modTags.forEach(tag => {
                 const mappedKey = {
@@ -3123,7 +2892,6 @@ const passiveMods = window.getPassiveCustomMods();
         }
 
         if (!isCastingProfile) {
-            // Apply Racial Masteries
             if (race === "Dwarf" && weaponItem.modTags.includes("brutal")) weaponDice += 1;
             if (race === "Felivir" && weaponItem.modTags.includes("pugil")) weaponDice += 1;
             if (race === "Half-elf" && (weaponItem.modTags.includes("shrewd") || weaponItem.modTags.includes("arc_bow"))) weaponDice += 1;
@@ -3134,7 +2902,6 @@ const passiveMods = window.getPassiveCustomMods();
            if (race === "Vulpivir" && weaponItem.modTags.includes("crossbow")) weaponDice += 1;
         }
 
-        // --- ENCHANTMENT COMPOSITE MERGING LOGIC ---
         const weaponEnchants = [weaponData.enchantmentId, weaponData.enchantment2Id, weaponData.enchantment3Id].filter(e => e && e !== "None");
         const ammoEnchants = [ammoData.enchantmentId, ammoData.enchantment2Id, ammoData.enchantment3Id].filter(e => e && e !== "None");
 
@@ -3147,7 +2914,6 @@ const passiveMods = window.getPassiveCustomMods();
         const activeEnchants = [];
         const uniqueEnchants = new Set([...weaponEnchants, ...ammoEnchants]);
 
-        // Maximize overlapping enchantments rather than purely stacking them
         uniqueEnchants.forEach(e => {
             const count = Math.max(weaponCounts[e] || 0, ammoCounts[e] || 0);
             for (let i = 0; i < count; i++) {
@@ -3166,49 +2932,40 @@ const passiveMods = window.getPassiveCustomMods();
             : { dice: 0, diceLimit: 0, cc: 0, damage: 0, critEffects: [] };
         weaponDice += cstAtkMods.dice;
 
-        // Dice limits
         let maxWeaponLimit = 6 + weaponSlotMods.diceLimit + ammoSlotMods.diceLimit + cstAtkMods.diceLimit;
         if (!isCastingProfile && weaponData.qualityId === "grandmaster") maxWeaponLimit += 1;
         activeEnchants.forEach(enc => {
             if (enc === "surestrike") maxWeaponLimit += 1;
         });
 
-        // Flat damage calculations
         let baseDamage = parseBaseWeaponBonus(weaponItem.bonusDamageText);
         let flatBonus = baseDamage + weaponSlotMods.damage + ammoSlotMods.damage + passiveMods.damage + cstAtkMods.damage;
         if (!isCastingProfile) {
-            // Bow maker damage
             if (weaponData.makerId === "dwarven" && weaponItem.modTags.includes("crossbow")) flatBonus += 1;
 
-            // Ammo maker damage
             if (ammoData.makerId === "sylvan" && ammoItem.modTags.includes("arrow")) {
                 flatBonus += 3;
             }
 
-            // Bow Material Damage
             const getMaterialDamage = (matId) => {
                 const matDmg = { steel: 1, argent_steel: 1, ironwood: 1, star_glass: 2, drake_bone: 2, drake_hide: 2, wyrm_scale: 3, adamantine: 3, mythral: 4, dragon_bone: 4, dragon_hide: 4, orichalcum: 6 };
                 return matDmg[matId] || 0;
             };
             flatBonus += getMaterialDamage(weaponData.materialId);
 
-            // Ammo Material Damage
             flatBonus += getMaterialDamage(ammoData.materialId);
         }
 
-        // Composite Enchantment damage
         activeEnchants.forEach(enc => {
             if (enc === "painful") flatBonus += 3;
         });
 
-        // Overflow dice resolution
         let finalDice = weaponDice;
         if (finalDice > maxWeaponLimit) {
             flatBonus += (finalDice - maxWeaponLimit);
             finalDice = maxWeaponLimit;
         }
-
-        // Build descriptions & active elements
+		
         let displayDamageType = (weaponItem.damageType || "Thrust").toUpperCase();
         
         const elements = { flaming: "FIRE", freezing: "FROST", sapping: "MANA", shining: "LIGHT", sounding: "THUNDER", static: "LIGHTNING" };
@@ -3224,7 +2981,6 @@ const passiveMods = window.getPassiveCustomMods();
             displayDamageType += ` <span style="color: #1b6b55;">+${extraDice}d ${elem}</span>`;
         });
 
-        // Apply Ammo Quality to Range (each Quality level +/- modifies range increments by 12 hexes)
         let finalRange = weaponItem.range || "—";
         const ammoQDelta = qualityDeltas[ammoData.qualityId] || 0;
         if (ammoQDelta !== 0) {
@@ -3246,7 +3002,6 @@ const passiveMods = window.getPassiveCustomMods();
         };
     };
 
-// --- HELPER FUNCTION: WEAPON & SHIELD CRIT COUNT PARSER ---
 const hasKillingMachine = getSkillLvl("paragon-knight") >= 3 || getSkillLvl("restricted-evocatus") >= 2;
 
 const getWeaponCcDisplay = (damageTypeStr, makerId, materialId, itemTags, isCastingProfile = false, extraCritEffects = "", extraCcMod = 0) => {
@@ -3257,16 +3012,12 @@ const getWeaponCcDisplay = (damageTypeStr, makerId, materialId, itemTags, isCast
     let ccMod = extraCcMod;
     const safeTags = Array.isArray(itemTags) ? itemTags : [];
     
-    // 1. Darkfolk design applies +1cc universally
     if (makerId === "darkfolk" || makerId === "Darkfolk") ccMod += 1;
     
-    // 2. Jannic design applies +1cc specifically to Shrewd weapons
     if ((makerId === "jann" || makerId === "Jann") && safeTags.includes("shrewd")) ccMod += 1;
     
-    // 3. Obsidian material applies +1cc universally
     if (materialId === "obsidian" || materialId === "Obsidian") ccMod += 1;
 
-    // 4. Killing Machine applies +1cc to all non-casting weapon profiles
     if (hasKillingMachine && !isCastingProfile) ccMod += 1;
         
         const typeInfo = {
@@ -3281,7 +3032,6 @@ const getWeaponCcDisplay = (damageTypeStr, makerId, materialId, itemTags, isCast
 
         const str = damageTypeStr.toLowerCase();
         
-        // 1. Handle "AND" statements (e.g., "Bash & Thrust")
         if (str.includes("&")) {
             const types = str.split("&").map(s => s.trim()).filter(s => s);
             if (types.length === 0) return "";
@@ -3294,7 +3044,6 @@ const getWeaponCcDisplay = (damageTypeStr, makerId, materialId, itemTags, isCast
             const extraStr = extraCritEffects ? `; ${extraCritEffects}` : "";
             return `Crit Count: ${maxCc}${effectStr}${extraStr}`;
         } 
-        // 2. Handle "OR" statements (e.g., "Slash or Thrust" / "Bash, Crush, or Slash")
         else if (str.includes("or") || str.includes(",")) {
             const types = str.split(/,\s*or\s+|\s+or\s+|,/g).map(s => s.trim()).filter(s => s);
             if (types.length === 0) return "";
@@ -3302,19 +3051,15 @@ const getWeaponCcDisplay = (damageTypeStr, makerId, materialId, itemTags, isCast
             const infos = types.map(t => ({ t, info: getInfo(t) }));
             const uniqueCcs = [...new Set(infos.map(i => i.info.cc + ccMod))].sort((a,b) => a - b);
             
-            // --- NEW: Higher CC Parenthetical Labeling ---
             let ccStr = "";
             if (uniqueCcs.length === 1) {
-                // All options share the same CC
                 ccStr = uniqueCcs[0].toString();
             } else {
-                // They have different CCs (e.g., 2 and 3)
                 const minCc = uniqueCcs[0];
                 const ccParts = uniqueCcs.map(cc => {
                     if (cc === minCc) {
-                        return cc.toString(); // Leave lower CC unlabelled
+                        return cc.toString();
                     } else {
-                        // Label the higher CC with the type(s) that caused it
                         const typesWithCc = infos
                             .filter(i => (i.info.cc + ccMod) === cc)
                             .map(i => i.t.charAt(0).toUpperCase() + i.t.slice(1));
@@ -3326,7 +3071,6 @@ const getWeaponCcDisplay = (damageTypeStr, makerId, materialId, itemTags, isCast
             
             const effectStrs = infos.filter(i => i.info.effect).map(i => {
                 const capType = i.t.charAt(0).toUpperCase() + i.t.slice(1);
-                // Prevents redundancy like "Grapple (Grapple)"
                 return (i.info.effect.toLowerCase() === i.t.toLowerCase()) 
                     ? i.info.effect 
                     : `${i.info.effect} (${capType})`;
@@ -3336,7 +3080,6 @@ const getWeaponCcDisplay = (damageTypeStr, makerId, materialId, itemTags, isCast
             const extraStr = extraCritEffects ? `; ${extraCritEffects}` : "";
             return `Crit Count: ${ccStr}${effectStr}${extraStr}`;
         } 
-        // 3. Handle Standard Single Types
         else {
             const t = str.trim();
             const info = getInfo(t);
@@ -3347,7 +3090,6 @@ const getWeaponCcDisplay = (damageTypeStr, makerId, materialId, itemTags, isCast
         }
     };
 
-    // --- REWRITE WEAPON LOOPS ---
     for (let i = 0; i < 3; i++) {
         const weaponData = equip.weapons[i];
         const cardView = document.getElementById(`card-view-weapon-${i}`);
@@ -3378,9 +3120,6 @@ const getWeaponCcDisplay = (damageTypeStr, makerId, materialId, itemTags, isCast
 const modifiedWeaponQualities = getModifiedSpecialQualities(weaponData.itemId, weaponData.materialId, weaponData.makerId, weaponData.profileMaterials, weaponData);
         modifiedWeaponQualities.forEach(qKey => mods.push(modTip(qKey)));
 
-        // =========================================================
-        // NEW: REAL-TIME PROFICIENCY, EXTRA TRAINING & MASTERY LABELS
-        // =========================================================
         const getWeaponTreeLvl = (id) => {
             const el = document.getElementById("sk-xp-" + id);
             const pts = el ? (parseInt(el.value) || 0) : 0;
@@ -3437,7 +3176,6 @@ if (isMastery) {
         } else if (isProf) {
             mods.push(`<span data-tooltip="proficiency" style="cursor:help;">Proficiency</span>`);
         }
-        // =========================================================
 
         if (mods.length > 0) { 
             cardHtml += `<div style="font-size: 0.7rem; color: #7c6f64; margin-bottom: 4px; font-style: italic;">${mods.join(" | ")}</div>`; 
@@ -3453,7 +3191,6 @@ if (isMastery) {
             const profItem = prof.item;
             const profKey = prof.key;
             
-            // Prioritize profile-specific tags, fallback to parent weapon tags
             const activeTags = (profItem.modTags && profItem.modTags.length > 0) ? profItem.modTags : (weaponItem.modTags || []);
             const targetAmmoTag = getTargetAmmoTag(activeTags);
 
@@ -3466,7 +3203,6 @@ if (isMastery) {
                     if (gearSlot.itemId && gearSlot.itemId !== "None") {
                         const gearItem = itemRegistry[gearSlot.itemId];
                         if (gearItem && gearItem.modTags && gearItem.modTags.includes(targetAmmoTag)) {
-                            // Call composite calculator with the specific sub-profile data!
                             const comp = calculateCompositeProfile(weaponData, profItem, gearSlot, gearItem);
                             if (profiles.length > 1) {
                                 comp.name = `${profItem.name} + ${gearItem.name}`;
@@ -3480,7 +3216,6 @@ if (isMastery) {
             }
 
 if (targetAmmoTag && foundAmmoProfiles.length > 0) {
-                // RENDER LOADED RANGED PROFILES
                 foundAmmoProfiles.forEach(({comp, gearSlot}) => {
                     let ammoMods = [];
                     if (gearSlot.materialId !== "None") ammoMods.push(modTip(gearSlot.materialId));
@@ -3516,7 +3251,6 @@ if (targetAmmoTag && foundAmmoProfiles.length > 0) {
                     `;
                 });
             } else {
-                // RENDER MELEE OR UNLOADED PROFILES
                 let baseAspectValue = finalDex;
                 const aspectStr = (profItem.governingAspect || weaponItem.governingAspect || "DEX").toUpperCase().trim();
                 
@@ -3561,7 +3295,6 @@ if (targetAmmoTag && foundAmmoProfiles.length > 0) {
                     weaponDice += weaponSlotMods.dice;
                 }
 
-                // Safely collect all enchantments on the weapon to allow multiple stacks
                 const activeWeaponEnchants = [weaponData.enchantmentId, weaponData.enchantment2Id, weaponData.enchantment3Id].filter(e => e && e !== "None");
 
                 const cstAtkMods = (typeof window.getAttackCustomSkillMods === "function")
@@ -3679,9 +3412,6 @@ let cleanDmgType = (profItem.damageType || weaponItem.damageType || "—").toUpp
         if (cardView) cardView.innerHTML = cardHtml;
     }
 
-// =========================================================================
-// 🛡️ SHIELD PROFILE EVALUATOR & DICE POOL CALCULATORS
-// =========================================================================
     const shieldData = equip.shield;
     const shieldCardView = document.getElementById("card-view-shield");
 
@@ -3694,16 +3424,13 @@ let cleanDmgType = (profItem.damageType || weaponItem.damageType || "—").toUpp
             }
 
             let shieldHtml = "";
-            let shieldMods = []; // Declared here first to avoid reference errors
+            let shieldMods = [];
 
             const modifiedShieldQualities = getModifiedSpecialQualities(shieldData.itemId, shieldData.materialId, shieldData.makerId, shieldData.profileMaterials, shieldData);
             modifiedShieldQualities.forEach(qKey => {
                 shieldMods.push(modTip(qKey));
             });
 
-            // =========================================================
-            // NEW: REAL-TIME SHIELD BASH PROFICIENCY LABELS FOR SHIELDS
-            // =========================================================
             const getShieldTreeLvl = (id) => {
                 const el = document.getElementById("sk-xp-" + id);
                 const pts = el ? (parseInt(el.value) || 0) : 0;
@@ -3750,9 +3477,6 @@ if (isSbM) {
                     shieldHtml += `<div style="font-size: 0.7rem; color: #7c6f64; margin-bottom: 4px; font-style: italic;">${shieldMods.join(" | ")}</div>`;
                 }
 
-                // ==========================================
-                // OPTION A: Single Profile Shield
-                // ==========================================
                 if (shieldProfiles.length === 1) {
                     const profileItem = shieldProfiles[0].item;
                     const profileKey = shieldProfiles[0].key;
@@ -3852,9 +3576,6 @@ if (isSbM) {
                         </div>
                     `;
                 } 
-                // ==========================================
-                // OPTION B: Multi-Profile Shield
-                // ==========================================
                 else {
                     shieldProfiles.forEach((profile) => {
                         const profileItem = profile.item;
@@ -3965,7 +3686,6 @@ if (isSbM) {
                 }
                 shieldHtml += `</div>`;
             } else {
-                // Fallback render for shields without attack profiles (e.g. Pavise, or unconfigured newly selected custom shields)
                 if (shieldData.materialId !== "None") shieldMods.push(modTip(shieldData.materialId));
                 if (shieldData.makerId !== "None") shieldMods.push(modTip(shieldData.makerId));
                 if (shieldData.qualityId && shieldData.qualityId !== "None") shieldMods.push(modTip(shieldData.qualityId));
@@ -3992,32 +3712,25 @@ if (isSbM) {
             }
         }
     } else {
-        // Explicitly restore Empty Shield Slot placeholder upon deletion
         if (shieldCardView) {
             shieldCardView.innerHTML = '<div class="pnp-empty-line">Empty Shield Slot</div>';
         }
     }
 
-// =========================================================================
-    // 🐎 DYNAMIC CHARGE CALCULATIONS & MOUNT SHEET UPDATES
-    // =========================================================================
-// Dynamic Afoot Charge calculation based on racial size aspect
     const afootEl = document.getElementById("stat-charge-afoot");
     if (afootEl) {
         const rInfo = (typeof racialData !== "undefined" && racialData[race]) ? racialData[race] : { size: "B" };
         const sizeVal = rInfo.size || "B";
         
-        // Explicitly check for small frame / Size A to retain the charge penalty (+3)
         const isSmallFrame = (sizeVal.includes("A") || race === "Haubid" || race === "Vulpivir" || race === "Brownies" || race === "Faeries" || race === "Pixie");
 
-        // Slither limits afoot charge bonus to 1x hex size (e.g., Naga 3B -> +6)
         const raceSkills = (window.racialSkillsMap || {})[race] || [];
         const hasSlither = race === "Naga" || raceSkills.includes("slither");
 
         const multiplierMatch = sizeVal.match(/^\d+/);
         const multiplier = hasSlither ? 1 : (multiplierMatch ? parseInt(multiplierMatch[0]) : 1);
         
-        let baseRate = 6; // Default to Size B (+6 per hex)
+        let baseRate = 6;
         if (isSmallFrame) baseRate = 3;
         else if (sizeVal.includes("B")) baseRate = 6;
         else if (sizeVal.includes("C")) baseRate = 12;
@@ -4031,25 +3744,21 @@ if (isSbM) {
         afootEl.innerText = `+${totalCharge}`;
     }
 
-    // Mounted: Pulled dynamically from the configured beast's properties (replacing dropdown selector)
     const mount = characterChoicesState.mount;
     let mountedText = "—";
 
     if (mount && mount.isConfigured && mount.size !== "None") {
         const mountVal = mount.size;
         
-        // 1. Extract leading numerical multiplier (e.g. "2B" -> 2)
         const multiplierMatch = mountVal.match(/^\d+/);
         const multiplier = multiplierMatch ? parseInt(multiplierMatch[0]) : 1;
 
-        // 2. Base rate of the size letter
         let baseRate = 0;
         if (mountVal.includes("A")) baseRate = 3;
         else if (mountVal.includes("B")) baseRate = 6;
         else if (mountVal.includes("C")) baseRate = 12;
         else if (mountVal.includes("D")) baseRate = 24;
 
-        // 3. Compute final scaled rate
         mountedText = `+${multiplier * baseRate}`;
     }
 
@@ -4084,7 +3793,6 @@ const chargeContainer = document.getElementById("charge-badge-container");
         chargeContainer.innerHTML = renderCompactModBadges("charge", "Charge Modifiers", chargeList);
     }
 
-    // --- 🟢 DYNAMICALLY RENDER THE MOUNT MINI-SHEET PANEL ---
     if (typeof window.renderMountMiniSheet === "function") {
         window.renderMountMiniSheet();
     }
@@ -4100,9 +3808,6 @@ const chargeContainer = document.getElementById("charge-badge-container");
         document.getElementById("mod-note-ver").innerText = nVer.join(" | ");
         document.getElementById("mod-note-hap").innerText = nHap.join(" | ");
 
-    // ==========================================
-    // RENDER OUTPUT TOTALS & DIAGNOSTICS WITH SURPLUS OVERFLOW
-    // ==========================================
     document.getElementById("total-dex").value = finalDex;
     document.getElementById("total-hel").value = finalHel;
     document.getElementById("total-str").value = finalStr;
@@ -4110,20 +3815,14 @@ const chargeContainer = document.getElementById("charge-badge-container");
     document.getElementById("total-int").value = finalInt;
     document.getElementById("total-ver").value = finalVer;
     document.getElementById("total-hap").value = hap;
-
-// ==========================================
-    // RESOURCE POOLS MAX & REGEN CALCULATIONS (TAB 2)
-    // ==========================================
-    // Local helper to cap regeneration pools at 6d and convert overflow to a flat modifier
+	
     const formatRegenDicePool = (poolCount) => {
         return poolCount <= 6 ? `${poolCount}d` : `6d+${poolCount - 6}`;
     };
 
-    // Check if the "Vim, Vigor, & Vitality" background talent is selected
     const hasVimVigorVitality = Object.values(characterChoicesState.backgroundSelections || {}).includes("Vim, Vigor, & Vitality");
     const activeEnchants = characterChoicesState.activeWornEnchantments || {};
 
-    // Vitality: Base (3 * Hel + 2 * Str). "+6 Max" and "+1d Regen" if Vim, Vigor, & Vitality is trained.
     let maxVitality = (3 * finalHel) + (2 * finalStr);
     let vitRegenDice = finalHel;
 
@@ -4138,7 +3837,6 @@ const chargeContainer = document.getElementById("charge-badge-container");
     document.getElementById("stat-vitality").innerText = maxVitality;
     document.getElementById("stat-vitality-regen").innerText = formatRegenDicePool(vitRegenDice);
 
-    // Mana: Base (3 * Act + 2 * Ver). Regen is based on Acuity (Act) dice.
     let maxMana = (3 * finalAct) + (2 * finalVer);
 
     if (activeEnchants["mana"]) {
@@ -4148,12 +3846,7 @@ const chargeContainer = document.getElementById("charge-badge-container");
     document.getElementById("stat-mana").innerText = maxMana;
     document.getElementById("stat-mana-regen").innerText = formatRegenDicePool(finalAct);
 
-    // Luck Pool matches Hap
     document.getElementById("stat-luck").innerText = hap;
-
-// ========================================================================= 
-// 🛡️ STEP 3: AVOIDANCE & FLAT ARMOR CALCULATIONS (WITH SUB-DEFENSES) 
-// ========================================================================= 
 
 const hasIceArmorActive = Object.values(characterChoicesState.conjurationSkillSelections).includes("Ice Armor"); 
 
@@ -4162,7 +3855,6 @@ let baseAvoidDice = finalDex;
       baseAvoidDice += finalVer; 
     }
 
-// Helper to determine the non-stacking count of any enchantment across active slots in a given state
 function getMaxEnchant(enchId, includeArmor, includeShield) {
     let maxCount = 0;
     
@@ -4205,10 +3897,7 @@ const weaponCustomDr = (equip.weapons || []).reduce((sum, w) => {
 }, 0);
 baseAvoidDice += passiveMods.dice;
 baseDr += passiveMods.dr + weaponCustomDr;
-
-// --- COMMON HELPER LOOPS FOR STRUCTURAL VALIDATION ---
-
-// 1. Armor Calculations Helper Pass (Inside Step 3)
+	
 let armorDrMod = 0;
 let armorCc = 0;
 const armorSlotMods = (equip.armor && equip.armor.itemId !== "None")
@@ -4261,11 +3950,8 @@ if (equip.armor && equip.armor.itemId !== "None") {
         armorDrMod += 3;
     }
     armorDrMod += armorSlotMods.dr;
-
-    // Protection is calculated state-by-state using getMaxEnchant to prevent duplicate stacking
 }
 
-// 2. Shield Calculations Helper Pass
 let shieldAvoidDiceMod = 0;
 let shieldDrMod = 0;
 let shieldLimitDiceBonus = 0;
@@ -4282,7 +3968,6 @@ if (equip.shield && equip.shield.itemId !== "None") {
         shieldAvoidDiceMod += shieldDiceValue;
     }
 
-    // Streamlined Materials Lookups (Unified Suffix-less Schema)
     if (equip.shield.materialId === "orichalcum") shieldAvoidDiceMod += 1;
     if (equip.shield.materialId === "adamantine") shieldAvoidDiceMod += 1;
     if (equip.shield.materialId === "steel") shieldAvoidDiceMod += 2;
@@ -4298,7 +3983,6 @@ if (equip.shield && equip.shield.itemId !== "None") {
         shieldAvoidDiceMod += 1;
     }
 
-    // --- CONDITIONAL SHIELD QUALITY DICE MODIFIER ---
     if (shieldData.qualityId === "crude") {
         shieldAvoidDiceMod += -2;
     }
@@ -4340,12 +4024,8 @@ const hasEquippedArmor = !!(equip.armor && equip.armor.itemId !== "None");
 const hasEquippedShield = !!(equip.shield && equip.shield.itemId !== "None");
 const defUnifiedMod = typeof window.getDefenseCustomSkillMods === "function" ? window.getDefenseCustomSkillMods({ hasArmor: hasEquippedArmor, hasShield: hasEquippedShield }) : { dice: 0, diceLimit: 0, dr: 0 };
 
-// ------------------------------------------ 
-// State 1: Unarmored (No Armor, No Shield) 
-// ------------------------------------------ 
 let unarmoredAvoid = baseAvoidDice + defUnarmoredMod.dice; 
 let unarmoredDr = baseDr + defUnarmoredMod.dr + getMaxEnchant("protection", false, false) * 3; 
-// Dynamically scales the base ceiling from 6 to 7 if Enshadowed
 let maxUnarmoredLimit = 6 + enshadowedBonus + getMaxEnchant("defending", false, false) + passiveMods.diceLimit + defUnarmoredMod.diceLimit;
 
 if (unarmoredAvoid > maxUnarmoredLimit) { 
@@ -4354,9 +4034,6 @@ if (unarmoredAvoid > maxUnarmoredLimit) {
 } 
 document.getElementById("sub-def-unarmored").innerText = `${unarmoredAvoid}d+${unarmoredDr}`; 
 
-// ------------------------------------------ 
-// State 1.5: Unaware (Equipped Armor, No Shield, No Dexterity) 
-// ------------------------------------------ 
 let unawareAvoid = hasIceArmorActive ? finalVer : 0; 
 let unawareDr = baseDr + armorDrMod + defArmorOnlyMod.dr + getMaxEnchant("protection", true, false) * 3; 
 let maxUnawareLimit = 6 + enshadowedBonus + getMaxEnchant("defending", true, false) + armorSlotMods.diceLimit + passiveMods.diceLimit + defArmorOnlyMod.diceLimit;
@@ -4367,9 +4044,6 @@ if (unawareAvoid > maxUnawareLimit) {
 } 
 document.getElementById("sub-def-unaware").innerText = `${unawareAvoid}d+${unawareDr}`; 
 
-// ------------------------------------------ 
-// State 2: Armor Only (Equipped Armor, No Shield) 
-// ------------------------------------------ 
 let armorOnlyAvoid = baseAvoidDice + armorSlotMods.dice + defArmorOnlyMod.dice;
 let armorOnlyDr = baseDr + armorDrMod + defArmorOnlyMod.dr + getMaxEnchant("protection", true, false) * 3;
 let maxArmorOnlyLimit = 6 + enshadowedBonus + getMaxEnchant("defending", true, false) + armorSlotMods.diceLimit + passiveMods.diceLimit + defArmorOnlyMod.diceLimit;
@@ -4380,12 +4054,8 @@ if (armorOnlyAvoid > maxArmorOnlyLimit) {
 } 
 document.getElementById("sub-def-armor").innerText = `${armorOnlyAvoid}d+${armorOnlyDr}`;
 
-// ------------------------------------------ 
-// State 3: Shield Only (No Armor, Equipped Shield) 
-// ------------------------------------------ 
 let shieldOnlyAvoid = baseAvoidDice + shieldAvoidDiceMod + defShieldOnlyMod.dice; 
 let shieldOnlyDr = baseDr + shieldDrMod + defShieldOnlyMod.dr + getMaxEnchant("protection", false, true) * 3; 
-// Dynamically expands cap via stacked defending enchantments AND native Enshadowed trait
 let maxShieldOnlyLimit = 6 + shieldLimitDiceBonus + enshadowedBonus + passiveMods.diceLimit + defShieldOnlyMod.diceLimit;
 
 if (shieldOnlyAvoid > maxShieldOnlyLimit) { 
@@ -4394,9 +4064,6 @@ if (shieldOnlyAvoid > maxShieldOnlyLimit) {
 } 
 document.getElementById("sub-def-shield").innerText = `${shieldOnlyAvoid}d+${shieldOnlyDr}`; 
 
-// ------------------------------------------ 
-// State 4: Standard/Equipped Unified Defenses (The Two Big Octagons) 
-// ------------------------------------------ 
 let finalAvoidDice = baseAvoidDice + armorSlotMods.dice + shieldAvoidDiceMod + defUnifiedMod.dice;
 let finalArmorDR = baseDr + armorDrMod + shieldDrMod + defUnifiedMod.dr + getMaxEnchant("protection", true, true) * 3;
 const hasArcaneArmor = document.getElementById("chk-arcane-armor")?.checked || false;
@@ -4414,80 +4081,54 @@ if (hasSpatialAwareness) {
 
 let maxUnifiedLimit = 6 + armorSlotMods.diceLimit + shieldLimitDiceBonus + enshadowedBonus + passiveMods.diceLimit + defUnifiedMod.diceLimit;
 
-// Process uniform Unified dice overflow to DR conversion 
 if (finalAvoidDice > maxUnifiedLimit) { 
   const overflow = finalAvoidDice - maxUnifiedLimit; 
   finalArmorDR += overflow; 
   finalAvoidDice = maxUnifiedLimit; 
 }
 
-// Render unified values to top Octagons
 document.getElementById("stat-avoidance-calc").innerText = `${finalAvoidDice}d`;
 document.getElementById("stat-armor-calc").innerText = finalArmorDR;
 
-// =========================================================================
-// 🏃 STEP 6: MOVEMENT, POSITIONING, & ATHLETICS ENGINE
-// =========================================================================
-
-// 🔥 SHARED DICE POOL FORMATTER ENGINE
-// Caps all rolling pools at 6d and appends overflow as a flat modifier.
     function formatCappedDicePool(poolCount) {
       return poolCount <= 6 ? `${poolCount}d` : `6d+${poolCount - 6}`;
     }
-
-// 1. POSITIONING & INITIATIVE CALCULATIONS
-// Positioning rolls are governed cleanly by Acuity (Act)
+	
 document.getElementById("pnp-oct-position").innerText = formatCappedDicePool(finalAct);
 
-// Initiative Cap Calculations (Dexterity + Acuity)
 let totalInitDice = finalDex + finalAct;
 const initFlatBonus = window.getWornLociItemSet().has("charm_of_quickness") ? 2 : 0;
 const initDice = Math.min(6, totalInitDice);
 const initPlus = Math.max(0, totalInitDice - 6) + initFlatBonus;
 document.getElementById("pnp-oct-initiative").innerText = initPlus > 0 ? `${initDice}d+${initPlus}` : `${initDice}d`;
 
-// Mounted pace defaults to an em dash until a beast is selected
 document.getElementById("pnp-subpace-mounted").innerText = "—";
 
-
-// =========================================================================
-// 🎯 2. ATHLETICS SUB-ENGINE
-// =========================================================================
-
-// A. Fetch Player's Athleticism Skill Level Configuration
 const athleticismLvl = typeof getSkillLvl === "function" ? getSkillLvl("athleticism") : 0;
 
-// B. Calculate Base Structural Movement Pace from core rData.pace
-// 1/2 of master pace if Athleticism is Rank 3+, otherwise default to 1/4 pace (rounded down)
 const paceMultiplier = (athleticismLvl >= 3) ? 0.5 : 0.25;
 const baseMovementPace = Math.floor(rData.pace * paceMultiplier);
-
-// C. Initialize Paces directly from the unpenalized base move metrics
+	
 let balancePace = baseMovementPace;
 let climbPace   = baseMovementPace;
 let jumpPace    = baseMovementPace;
 let swimPace    = baseMovementPace;
 
-// D. Layer On Distinct Inherent Racial Pace Modifiers
-// "Elf & Vulpivir: +2 to Balance & Climb"
 if (race === "Elf" || race === "Vulpivir") {
   balancePace += 2;
   climbPace += 2;
 }
-// "Felivir: +3 to Balance, Climb, & Jump"
 else if (race === "Felivir") {
   balancePace += 3;
   climbPace += 3;
   jumpPace += 3;
 }
-
-// Clamp flat paces to a minimum baseline threshold floor of 0
+	
 balancePace = Math.max(0, balancePace);
 climbPace   = Math.max(0, climbPace);
 jumpPace    = Math.max(0, jumpPace);
 swimPace    = Math.max(0, swimPace);
 
-// E. Calculate Run Pace (Clean unpenalized baseline dynamic rolling dice pool)
 let runDice;
 
 if (race === "Elf" || race === "Vulpivir") {
@@ -4501,24 +4142,14 @@ if (race === "Half-orc") {
   runDice += 1;
 }
 
-
-// =========================================================================
-// 🖨️ 3. WRITE VALUES TO THE USER INTERFACE
-// =========================================================================
-
-// Update Primary Rolling Octagons via the Engine
 document.getElementById("pnp-oct-pace").innerText = rData.pace;
 document.getElementById("pnp-oct-run").innerText  = formatCappedDicePool(runDice);
 
-// Update Flat Subpace Values (Displays clean integer counts instead of 'd' dice notation strings)
 document.getElementById("pnp-subpace-balance").innerText = balancePace;
 document.getElementById("pnp-subpace-climb").innerText   = climbPace;
 document.getElementById("pnp-subpace-jump").innerText    = jumpPace;
 document.getElementById("pnp-subpace-swim").innerText    = swimPace;
-
-// =========================================================================
-        // E. Detect Mounted Status directly from the configured mount!
-        // =========================================================================
+	
         let mountedPaceDisplay = "—";
 
         if (mount && mount.isConfigured && mount.size !== "None") {
@@ -4530,9 +4161,6 @@ document.getElementById("pnp-subpace-swim").innerText    = swimPace;
             mountedPaceEl.innerText = mountedPaceDisplay;
         }
 
- // ==========================================
- // DYNAMIC CULTURE & FLUENCY CHOICES ENGINE
- // ==========================================
  const ethnosSelect = document.getElementById("char-ethnos");
  const currentEthnos = ethnosSelect ? ethnosSelect.value : "None";
  const nativeBox = document.getElementById("char-native-lang");
@@ -4551,7 +4179,6 @@ document.getElementById("pnp-subpace-swim").innerText    = swimPace;
      langData = ethnosLanguages[currentEthnos] || { native: currentEthnos, pidgins: [] };
      if (nativeBox) nativeBox.value = langData.native;
 
-     // 2. Validate Intellect threshold (Must be strictly greater than 2)
      const hasPidgins = Array.isArray(langData.pidgins) && langData.pidgins.length > 0;
      const finalInt = parseInt(document.getElementById("total-int")?.value) || 3;
 
@@ -4590,8 +4217,7 @@ document.getElementById("pnp-subpace-swim").innerText    = swimPace;
          }
      }
  }
-
- // 3. Build and format Tab 4 dynamic badges summary
+	
  const langContainer = document.getElementById("sages-languages-tab4-card");
  if (langContainer) {
      let earnedLanguagesCount = 0;
@@ -4607,33 +4233,29 @@ document.getElementById("pnp-subpace-swim").innerText    = swimPace;
      let masteredFluentTongues = [];
 
      if (langData) {
-         // A. Isolate the true cultural Native language
          const nativeLangName = langData.native || "None";
          if (nativeLangName !== "None") {
              primaryLanguagesList.push(`${nativeLangName} (Native)`);
              masteredFluentTongues.push(nativeLangName.toLowerCase().trim());
          }
 
-         // B. Check if a Pidgin language was upgraded via your separate tab tracker attribute dropdown
          const upgradedPidginValue = pidginSelect ? pidginSelect.value : "None";
          const upgradedFluentName = upgradedPidginValue !== "None" ? upgradedPidginValue.toLowerCase().replace("pidgin-", "").replace("pidgin", "").trim() : "None";
 
          if (upgradedFluentName !== "None") {
              const capFluentName = upgradedFluentName.charAt(0).toUpperCase() + upgradedFluentName.slice(1);
              sortedSecondaryLanguagesList.push(capFluentName);
-             masteredFluentTongues.push(upgradedFluentName); // Mark as fluent!
+             masteredFluentTongues.push(upgradedFluentName);
          }
      }
 
-     // C. Gather custom dialect picks from active Sages slots and add them to the fluent tracker early
      if (characterChoicesState.chosenLanguagesPool) {
          Object.values(characterChoicesState.chosenLanguagesPool).forEach(dialect => {
              if (dialect && dialect !== "None") {
                  const cleanDialect = dialect.toLowerCase().trim();
                  if (!masteredFluentTongues.includes(cleanDialect)) {
-                     masteredFluentTongues.push(cleanDialect); // Mark as fluent!
+                     masteredFluentTongues.push(cleanDialect);
                      
-                     // Capitalize the language name nicely for its secondary list entry
                      const capDialect = dialect.trim();
                      sortedSecondaryLanguagesList.push(capDialect);
                  }
@@ -4653,24 +4275,18 @@ document.getElementById("pnp-subpace-swim").innerText    = swimPace;
      });
 
      if (langData) {
-         // D. Process base pidgins and enforce our unique upgrade exclusion rule
          const basePidginsArray = langData.pidgins || [];
          basePidginsArray.forEach(p => {
              const cleanBaseName = p.toLowerCase().replace("pidgin-", "").replace("pidgin", "").trim();
              const capName = cleanBaseName.charAt(0).toUpperCase() + cleanBaseName.slice(1);
 
-             // 🎯 FIX THE REMOVAL: If this language has been marked as fully fluent elsewhere,
-             // skip rendering its base Pidgin string entirely to remove it from known languages!
              if (masteredFluentTongues.includes(cleanBaseName)) {
                  return; 
              } else {
-                 // If left completely untrained, keep its trailing pidgin string layout label active
                  sortedSecondaryLanguagesList.push(`${capName} Pidgin`);
              }
          });
      }
-
-    // E. Sort your non-native tongues alphabetically
      sortedSecondaryLanguagesList.sort((a, b) => a.localeCompare(b));
      const finalLanguagesMasterList = [...primaryLanguagesList, ...sortedSecondaryLanguagesList];
 
@@ -4712,7 +4328,6 @@ document.getElementById("pnp-subpace-swim").innerText    = swimPace;
          langContainer.style.display = "none";
      }
  }
-// Avoidance Modifiers (Salvation, Defending, Proficiency, ET, Mastery)
     const manualEtStates = characterChoicesState.extraTrainingSelections || {};
     const dropEtStates = Object.values(characterChoicesState.extraTrainingTalentSelections || {});
     const dropMStates = Object.values(characterChoicesState.masteryTalentSelections || {});
@@ -4720,7 +4335,6 @@ document.getElementById("pnp-subpace-swim").innerText    = swimPace;
     const activeRace = raceSelect ? raceSelect.value : (typeof race !== 'undefined' ? race : "Human");
     const racialSkillsList = (window.racialSkillsMap || {})[activeRace] || [];
     
-    // List of all races that inherently possess Divine Salvation
     const racesWithDivineSalvation = [
         "Anpu", "Aqrabu", "Camasotz", "Jorōgumo", "Kappa", "Kitsune", 
         "Leonthrope", "Nagaraja", "Orcanthrope", "Pneumon, Earth", 
@@ -4766,12 +4380,8 @@ if (hasAvoidM)       avoidList.push({ label: "Mastery", tooltip: "skill_mastery_
         badgeDiv.innerHTML = renderCompactModBadges("avoid", "Avoidance Modifiers", avoidList);
     }
 
-    // Regeneration Modifiers (Health, Mana)
-    
-    // 1. Check if the 'Regeneration' skill is active (Athleticism Level 5+)
     const hasRegenSkill = athleticismLvl >= 5;
 
-    // 2. Check if the 'Charm of the Hearth' is currently equipped in a slot
     const loci = characterChoicesState.wornLoci || {};
     const hasHearth = Object.values(loci).some(locus => 
         locus.enchant1 === "charm_of_the_hearth" || 
@@ -4787,12 +4397,10 @@ const vitRegenList = [];
     if (hasRegenSkill) vitRegenList.push({ label: "Regeneration", tooltip: "regeneration" });
     if (hasHearth) vitRegenList.push({ label: "Hearth", tooltip: "charm_of_the_hearth" });
 
-    // Output values into their distinct target fields
     document.getElementById("stat-vitality-regen").innerText = formatRegenDicePool(vitRegenDice);
     document.getElementById("stat-vitality-regen-badges").innerHTML =
         renderCompactModBadges("vit_regen", "Vitality Regen Modifiers", vitRegenList);
 
-    // 3. Check if the Elf 'Inexhaustible Mana' racial skill is active
     const hasInexhaustibleMana = race === "Elf";
 
     const manaRegenList = [];
@@ -4800,7 +4408,6 @@ const vitRegenList = [];
     if (hasInexhaustibleMana) manaRegenList.push({ label: "Inexhaustible", tooltip: "inexhaustible_mana" });
     if (hasHearth) manaRegenList.push({ label: "Hearth", tooltip: "charm_of_the_hearth" });
 
-    // Output values into their distinct target fields
     document.getElementById("stat-mana-regen").innerText = formatRegenDicePool(finalAct);
     document.getElementById("stat-mana-regen-badges").innerHTML =
         renderCompactModBadges("mana_regen", "Mana Regen Modifiers", manaRegenList);
@@ -4818,7 +4425,6 @@ const appendSaveSkillBadges = (list, code) => {
         }
     };
 
-    // Dexterity Save Modifiers
     const dexList = [];
     if (activeEnchants["skill"]) {
         dexList.push({ label: "Skill", tooltip: "enchant_skill" });
@@ -4826,7 +4432,6 @@ const appendSaveSkillBadges = (list, code) => {
     appendSaveSkillBadges(dexList, "dex");
     window.renderOctagonBadges("pnp-oct-dex", "save_dex", "Dexterity Save Modifiers", dexList);
 
-    // Health Save Modifiers
     const helList = [];
     const zweiInput = document.getElementById("sk-xp-mastery-zweih-nder") || document.getElementById("sk-xp-mastery-zweihänder");
     const zweiPts = zweiInput ? (parseInt(zweiInput.value) || 0) : 0;
@@ -4846,7 +4451,6 @@ const appendSaveSkillBadges = (list, code) => {
     appendSaveSkillBadges(helList, "hel");
     window.renderOctagonBadges("pnp-oct-hel", "save_hel", "Health Save Modifiers", helList);
 
-// Strength Save Modifiers
     const strList = [];
     if (activeEnchants["strength"]) {
         strList.push({ label: "Strength", tooltip: "enchant_strength" });
@@ -4854,7 +4458,6 @@ const appendSaveSkillBadges = (list, code) => {
     appendSaveSkillBadges(strList, "str");
     window.renderOctagonBadges("pnp-oct-str", "save_str", "Strength Save Modifiers", strList);
 
-    // Acuity Save Modifiers
     const actList = [];
     if (activeEnchants["awareness"]) {
         actList.push({ label: "Awareness", tooltip: "enchant_awareness" });
@@ -4865,7 +4468,6 @@ const appendSaveSkillBadges = (list, code) => {
     appendSaveSkillBadges(actList, "act");
     window.renderOctagonBadges("pnp-oct-act", "save_act", "Acuity Save Modifiers", actList);
 
-    // Intellect Save Modifiers
     const intList = [];
     if (activeEnchants["intellect"]) {
         intList.push({ label: "Intellect", tooltip: "enchant_intellect" });
@@ -4873,7 +4475,6 @@ const appendSaveSkillBadges = (list, code) => {
     appendSaveSkillBadges(intList, "int");
     window.renderOctagonBadges("pnp-oct-int", "save_int", "Intellect Save Modifiers", intList);
 
-    // Verve Save Modifiers
     const verList = [];
     if (activeEnchants["power"]) {
         verList.push({ label: "Power", tooltip: "enchant_power" });
@@ -4884,7 +4485,6 @@ const appendSaveSkillBadges = (list, code) => {
     appendSaveSkillBadges(verList, "ver");
     window.renderOctagonBadges("pnp-oct-ver", "save_ver", "Verve Save Modifiers", verList);
 
-    // Hap Save Modifiers
     const hapList = [];
     if (activeEnchants["apotropaic"]) {
         hapList.push({ label: "Apotropaic", tooltip: "enchant_apotropaic" });
@@ -4895,14 +4495,12 @@ const appendSaveSkillBadges = (list, code) => {
     appendSaveSkillBadges(hapList, "hap");
     window.renderOctagonBadges("pnp-oct-hap", "save_hap", "Hap Save Modifiers", hapList);
 
-    // DR Modifiers (Protection)
     const drList = [];
     if (activeEnchants["protection"]) {
         drList.push({ label: "Protection", tooltip: "enchant_protection" });
     }
     window.renderOctagonBadges("stat-armor-calc", "def_dr", "DR Modifiers", drList);
 
-    // Vitality & Mana Badges (Deathward Amulets)
     const vitBadges = wornItems.has("deathward_amulet_vitality")
         ? [{ label: "Deathward Amulet", tooltip: "deathward_amulet_vitality" }]
         : [];
@@ -4913,13 +4511,11 @@ const appendSaveSkillBadges = (list, code) => {
         : [];
     window.renderOctagonBadges("stat-mana", "pool_mana", "Mana Modifiers", manaBadges);
 
-    // Initiative Badges (Charm of Quickness)
     const initBadges = wornItems.has("charm_of_quickness")
         ? [{ label: "Charm of Quickness", tooltip: "charm_of_quickness" }]
         : [];
     window.renderOctagonBadges("pnp-oct-initiative", "move_init", "Initiative Modifiers", initBadges);
 
-    // Pace Badges (Feathered Cloak of Flight, Greaves of Sonambulism, Boots, Sandals)
     const paceBadges = [];
     if (wornItems.has("feathered_cloak_of_flight")) {
         paceBadges.push({ label: "Feathered Cloak of Flight", tooltip: "feathered_cloak_of_flight" });
@@ -4938,7 +4534,6 @@ const appendSaveSkillBadges = (list, code) => {
     }
     window.renderOctagonBadges("pnp-oct-pace", "move_pace", "Pace Modifiers", paceBadges);
 
-    // Belt Items Badge (Robes of the Pocket Meister)
     const beltBadges = wornItems.has("robes_of_the_pocket_meister")
         ? [{ label: "Robes of the Pocket Meister", tooltip: "robes_of_the_pocket_meister" }]
         : [];
@@ -4948,13 +4543,11 @@ const appendSaveSkillBadges = (list, code) => {
         beltBadgeDiv.style.maxWidth = "100%";
         beltBadgeDiv.style.justifyContent = "flex-start";
     }
-
-    // Update active resource card statuses
+	
     if (typeof window.updateResourceStatusDisplays === "function") {
         window.updateResourceStatusDisplays(finalHel, finalAct);
     }
 
-    // Update the internal engine state mapping active worn virtues and their multipliers
     if (typeof window.calculateWornEnchantmentsState === "function") {
         window.calculateWornEnchantmentsState();
     }
@@ -4963,7 +4556,6 @@ const appendSaveSkillBadges = (list, code) => {
     updateCreationCardTooltips();
     if (typeof updateExtraTrainingDicePools === "function") updateExtraTrainingDicePools();
 
-// Skills Overview Badges
     window.updateSkillsOverviewBadges(wornItems);
 
     if (typeof window.onSheetChanged === "function") {
@@ -4971,10 +4563,6 @@ const appendSaveSkillBadges = (list, code) => {
     }
 
 } // Closes calculateSheet
-
-// ==========================================
-// INITIALIZATION CARD BUILD ENGINE TEMPLATES
-// ==========================================
 
 function buildCreationCardSkillsDrawer(treeName) {
     if (!treeName || treeName === "Custom Skills") return "";
@@ -5136,7 +4724,6 @@ document.addEventListener("click", (e) => {
     }
 });
 
-// Automatically builds interactive numerical investment cards for the creation tab
 function generateOfficialSkillGridCards() {
     const activeGrid = document.getElementById("grid-active-creation-trees");
     if (!activeGrid) return;
@@ -5171,7 +4758,6 @@ activeHtml += `
     });
     activeGrid.innerHTML = activeHtml;
 
-    // 2. Render Guild & Cast Skills cards with dynamic Infinity safety boundaries
     const magicGrid = document.getElementById("grid-magic-guild-disciplines");
     if (!magicGrid) return;
     let magicHtml = "";
@@ -5184,7 +4770,7 @@ activeHtml += `
         if (config.isPackage) {
             maxPointsAllowed = config.progression[config.maxLevel];
         } else if (config.maxLevel === Infinity) {
-            maxPointsAllowed = 999; // Expands to support infinite point entries seamlessly
+            maxPointsAllowed = 999;
         } else {
             maxPointsAllowed = config.maxLevel * config.costPerLevel;
         }
@@ -5220,7 +4806,6 @@ function renderRank3Cards() {
     const restrictedGrid = document.getElementById("grid-restricted-paragon-paths");
     if (!restrictedGrid) return;
 
-    // Always read live from the DOM input box instead of waiting on calculated variables
     const rankInput = document.getElementById("char-rank-input-xp") || document.getElementById("rank-xp") || document.querySelector("input[id*='rank']");
     const rankXp = rankInput ? parseInt(rankInput.value) || 0 : 0;
 
@@ -5228,12 +4813,10 @@ function renderRank3Cards() {
     const isUnlocked = rankXp >= 18 || bypassActive;
     restrictedGrid.style.opacity = isUnlocked ? "1" : "0.6";
 
-    // TRACK STATE: Check if the grid's lock status matches the actual state to avoid rendering loops
     const currentUiState = restrictedGrid.getAttribute("data-unlocked-state");
     const targetUiState = isUnlocked ? "unlocked" : "locked";
 
     if (currentUiState !== targetUiState) {
-        // ONLY rewrite HTML when the global unlock threshold shifts
         let restrictedHtml = "";
         restrictedPostCreationTrees.forEach(tree => {
             const sanitizedKey = tree.toLowerCase();
@@ -5269,16 +4852,13 @@ if (isUnlocked) {
 
     updateCreationCardTooltips();
 
-    // SAFE VALUE SYNC: Update values directly if fields exist without tearing down the DOM nodes
     if (isUnlocked) {
         restrictedPostCreationTrees.forEach(tree => {
             const sanitizedKey = tree.toLowerCase();
             const fId = "sk-xp-" + sanitizedKey.replace(/[^a-z0-9]/g, "-").replace(/-+/g, "-");
             const inputField = document.getElementById(fId);
             
-            // Only push values to the field if it isn't the active element to protect cursor typing focus
             if (inputField && document.activeElement !== inputField) {
-                // Read from memory structures if tracked, or preserve value safely
                 if (typeof characterChoicesState !== 'undefined' && characterChoicesState.backgroundSelections[sanitizedKey]) {
                     inputField.value = characterChoicesState.backgroundSelections[sanitizedKey];
                 }
@@ -5288,13 +4868,8 @@ if (isUnlocked) {
 }
 
   function updateConjurorSpellFusions() {
-    // 1. Fetch the two active disciplines chosen by the player on Tab 4
     const activeDisciplines = characterChoicesState.conjurationDisciplines || [];
-    
-    // Clean up the names to lowercase to prevent matching bugs
     const learned = activeDisciplines.map(d => d.toLowerCase());
-
-    // 2. Define the full rulebook matrix of paired combinations
     const fusionMatrix = [
         { id: "fusion-caustic-fog", pairs: ["acid", "air"] },
         { id: "fusion-acid-earth",  pairs: ["acid", "earth"] },
@@ -5313,12 +4888,10 @@ if (isUnlocked) {
         { id: "fusion-quagmire",    pairs: ["umbra", "water"] }
     ];
 
-    // 3. Loop through every fusion element in your HTML and toggle visibility/styles
     fusionMatrix.forEach(fusion => {
         const element = document.getElementById(fusion.id);
         if (!element) return;
 
-        // Check if BOTH required elements are present in the player's choices
         const isEligible = fusion.pairs.every(reqDiscipline => learned.includes(reqDiscipline));
 
         if (isEligible) {
@@ -5326,7 +4899,6 @@ if (isUnlocked) {
             element.style.opacity = "1";
             element.classList.remove("fusion-locked");
         } else {
-            // Hide them completely, or dim them out depending on your layout preference
             element.style.display = "none"; 
             element.style.opacity = "0.2";
             element.classList.add("fusion-locked");
@@ -5339,7 +4911,6 @@ function toggleRank3Unlock(checked) {
     calculateSheet();
 }
 
-  // Global verification rule function allowing Tab 4 to see if a Guild or Cast skill tree's current level is locked out by controls
 window.isGuildAccessBlockedForLevel = function(treeKey, targetLevel) {
     if (typeof window.isPrerequisiteBypassActive === "function" && window.isPrerequisiteBypassActive()) {
         return false;
@@ -5350,7 +4921,6 @@ window.isGuildAccessBlockedForLevel = function(treeKey, targetLevel) {
         return !check.permitted && !String(check.reason || "").startsWith("Throttled by");
     }
 
-    // Dragons bypass all guild/upbringing skill blockade levels entirely
     const raceSelect = document.getElementById("char-race");
     const currentRace = raceSelect ? raceSelect.value.toLowerCase() : "";
     if (currentRace.includes("dragon")) return false;
@@ -5358,24 +4928,18 @@ window.isGuildAccessBlockedForLevel = function(treeKey, targetLevel) {
     const upbringingSelect = document.getElementById("char-upbringing");
     const currentAffiliation = upbringingSelect ? upbringingSelect.value.toLowerCase() : "";
 
-    // 1. Gated College Initiate Tracks
     if (guildControlAccessRegistry.collegeInitiateRequired.includes(treeKey) && currentAffiliation !== "college initiate") {
         if (treeKey.startsWith("battle magic:") && targetLevel > 2) return true;
         if (treeKey === "conjuration" && targetLevel > 4) return true;
         if (!treeKey.startsWith("battle magic:") && treeKey !== "conjuration") return true;
     }
-    // 2. Gated Sage Tracks
     if (treeKey === "guild: sages" && currentAffiliation !== "sage" && targetLevel > 16) return true;
-    // 3. Gated Temple Tracks
     if (treeKey === "guild: temple" && currentAffiliation !== "temple acolyte") return true;
-    // 4. Gated Troupe Tracks
     if (treeKey === "guild: troupe" && currentAffiliation !== "troupe neophyte") return true;
-    // 5. Gated Innate Sorcery Tracks
     if (treeKey === "innate sorcery" && (currentAffiliation === "college initiate" || currentAffiliation === "temple acolyte")) return true;
-    // 6. Gated Druidism Track
     if (treeKey === "druidism" && !window.hasDruidismAccess()) return true;
 
-    return false; // Access permitted smoothly
+    return false;
 };
 
 window.hasDruidismAccess = function() {
@@ -5385,12 +4949,10 @@ window.hasDruidismAccess = function() {
     return milieu === "tribal" || setting === "tribal" || setting === "wild" || upbringing === "wild";
 };
   
-  // Master engine checking if a character meets the strict rulebook prerequisites for Rank 3+ tracks
 window.verifyRank3PrerequisitesMet = function(advancedTreeKey) {
     if (typeof window.isPrerequisiteBypassActive === "function" && window.isPrerequisiteBypassActive()) {
         return true;
     }
-    // 1. All Rank 3+ tracks fundamentally require Character Rank 3+ via Section 6
     const rankInputField = document.getElementById("char-rank-input-xp");
     const rankXp = rankInputField ? parseInt(rankInputField.value) || 0 : 0;
     let currentCharacterRank = 1;
@@ -5402,7 +4964,6 @@ window.verifyRank3PrerequisitesMet = function(advancedTreeKey) {
 
     if (currentCharacterRank < 3) return false;
 
-    // Helper utility to read the true current level of any skill tree on Tab 1
     const getTreeLvl = (id, cost = 6) => {
         const dictKey = id.replace(/-/g, " ").replace("guild ", "guild: ");
         const f = document.getElementById("sk-xp-" + id);
@@ -5427,18 +4988,14 @@ window.verifyRank3PrerequisitesMet = function(advancedTreeKey) {
     const bThunder = getTreeLvl("battle-magic-thunder");
     const allBattleMagics = [bFire, bFrost, bLight, bLightning, bThunder];
 
-    // Evaluate exact prerequisite rules configurations cases
     switch (advancedTreeKey) {
-        // --- MASTERIES ---
         case "mastery: abjuror":
             return getTreeLvl("abjuration") >= 8;
         case "mastery: arcanist":
             return getTreeLvl("guild-esoteric") >= 6 && getTreeLvl("arcane-force") >= 5;
         case "mastery: battlemage":
-            // Must have at least TWO distinct Battle Magic fields at Level 5+
             let activeBattleFieldsCount = allBattleMagics.filter(lvl => lvl >= 5).length;
             return activeBattleFieldsCount >= 2;
-        // --- MASTERIES ---
         case "mastery: conjuror": {
             return getTreeLvl("conjuration") >= 12;
         }
@@ -5468,16 +5025,12 @@ window.verifyRank3PrerequisitesMet = function(advancedTreeKey) {
             return getTreeLvl("brutal-weapons") >= 5 || getTreeLvl("shrewd-weapons") >= 6;
         case "mastery: skill training":
             return getTreeLvl("skill-training") >= 1;
-
-        // --- OCCULT PATHS ---
         case "occult: manathrall":
             return getTreeLvl("innate-sorcery") >= 4;
         case "occult: necromancer":
             return getTreeLvl("zoomancy") >= 5 || getTreeLvl("summoning") >= 6;
                 case "occult: woodswitch":
             return getTreeLvl("bewitchment") >= 6;
-
-        // --- PARAGON PATHS ---
         case "paragon: arcane warrior":
             let spellValid = allBattleMagics.some(lvl => lvl >= 2);
             return getTreeLvl("abjuration") >= 1 && spellValid && getTreeLvl("illusion") >= 1;
@@ -5498,38 +5051,8 @@ window.verifyRank3PrerequisitesMet = function(advancedTreeKey) {
     }
 };
 
-/**
- * Main Extra Training Dice Pool Core Math Engine (Fully Integrated Naming)
- * Pulls direct from live HTML total element structures, handles weapon variants, 
- * and formats centered em dashes or standard 6d caps.
- */
-
-// ═══════════════════════════════════════════════════════════════════════════
-// DICE-POOL CONFIG  &  BONUS REGISTRIES
-// ───────────────────────────────────────────────────────────────────────────
-// Anything (skills, talents, items, GM rulings) can push numeric values into
-// these two registries, keyed by the skill's snake_case id ("run", "fire_sting",
-// "battle_magic_fire", "abjuration", etc.). updateExtraTrainingDicePools reads
-// them every refresh.
-//
-//   window.skillBonusRegistry.dice[<key>]   → extra DICE (counts toward the
-//                                              cap; overflow becomes "+N")
-//   window.skillBonusRegistry.damage[<key>] → extra "PLUS" damage only
-//                                              (never converts to a die)
-//
-// Example wiring you would add wherever the granting logic lives:
-//   if (professorActive) window.skillBonusRegistry.dice["lore_arcana"] += 2;
-//   if (specializationFireSting) window.skillBonusRegistry.damage["fire_sting"] += 1;
-//
-// To raise or lower the dice cap house-rule-wise, just change DICE_POOL_MAX:
-//   window.DICE_POOL_MAX = 7;     // bigger pool, more dice before overflow
-// ═══════════════════════════════════════════════════════════════════════════
 window.DICE_POOL_MAX = window.DICE_POOL_MAX || 6;
 window.skillBonusRegistry = window.skillBonusRegistry || { dice: {}, damage: {} };
-
-// Helper — clear the registry at the start of each full recalculation so
-// stale bonuses from de-selected skills don't linger. calculateSheet() calls
-// this implicitly via the wrapper just below.
 window.resetSkillBonusRegistry = function () {
     window.skillBonusRegistry.dice = {};
     window.skillBonusRegistry.damage = {};
@@ -5540,8 +5063,6 @@ window.resetSkillBonusRegistry = function () {
     window.skillBonusRegistry.badges = {};
 };
 
-// Helper — read current character Rank from the rank-XP input, using the
-// same tier bands the rest of the sheet uses.
 window.getCurrentCharacterRank = function () {
     const el = document.getElementById("char-rank-input-xp")
             || document.getElementById("rank-xp-input")
@@ -5559,7 +5080,6 @@ window.syncBackgroundSkillLabels = function() {
     if (!characterChoicesState.backgroundSubSkills) characterChoicesState.backgroundSubSkills = {};
     const bgLevel = typeof getTreeCurrentLevelByName === "function" ? getTreeCurrentLevelByName("Background") : 0;
 
-    // Clean out sub-skill entries for inactive or changed slots
     Object.keys(characterChoicesState.backgroundSubSkills).forEach(slotKey => {
         const slotNum = parseInt(slotKey, 10);
         if (slotKey === "troupe") {
@@ -5603,7 +5123,6 @@ window.onBackgroundSubSkillInput = function(slotNum, val) {
 };
 
 function updateExtraTrainingDicePools(specificSkillKey = null) {
-    // 1. Compile list of safe keys to update
     let keysToUpdate = [];
     if (specificSkillKey) {
         keysToUpdate.push(specificSkillKey);
@@ -5616,7 +5135,6 @@ function updateExtraTrainingDicePools(specificSkillKey = null) {
         });
     }
 
-    // 2. Pull live aspect totals from page header
     const stats = {
         "DEX": parseInt(document.getElementById("total-dex")?.value) || 0,
         "STR": parseInt(document.getElementById("total-str")?.value) || 0,
@@ -5627,7 +5145,6 @@ function updateExtraTrainingDicePools(specificSkillKey = null) {
     };
     const rank = (typeof window.getCurrentCharacterRank === "function") ? window.getCurrentCharacterRank() : 1;
 
-    // 3. Scan for Global Modifiers (Aim and Extra Damage traits)
     const hasAimActive = document.getElementById("trait-aim") ? document.getElementById("trait-aim").checked : false;
     let extraDamageBonus = 0;
     const extraDamageInput = document.getElementById("trait-extra-damage");
@@ -5636,15 +5153,13 @@ function updateExtraTrainingDicePools(specificSkillKey = null) {
             ? (extraDamageInput.checked ? 1 : 0)
             : parseInt(extraDamageInput.value) || 0;
     }
-
-    // 4. Read the dice cap from the configurable variable (default 6)
+	
     const CAP = (typeof window.DICE_POOL_MAX === "number") ? window.DICE_POOL_MAX : 6;
 
     keysToUpdate.forEach(skillKey => {
         const outputTarget = document.getElementById(`dice_output_${skillKey}`);
         if (!outputTarget) return;
 
-        // 5. Determine the base aspect score
         let aspectValue = 0;
         const parentRow = outputTarget.closest('.skill-row');
         const selectDropdown = parentRow ? parentRow.querySelector('.aspect-select') : null;
@@ -5657,7 +5172,7 @@ function updateExtraTrainingDicePools(specificSkillKey = null) {
             else if (selection === "ACT") aspectValue = stats.ACT;
             else if (selection === "VER") aspectValue = stats.VER;
             else if (selection === "HEL") aspectValue = stats.HEL;
-            else if (selection === "VER + RANK")      aspectValue = stats.VER + rank;          // NEW
+            else if (selection === "VER + RANK")      aspectValue = stats.VER + rank;
             else if (selection === "DEX + 1/2 DEX")   aspectValue = stats.DEX + Math.floor(stats.DEX / 2);
             else if (selection === "Dex + 1/2 STR")   aspectValue = stats.DEX + Math.floor(stats.STR / 2);
             else if (selection === "STR + 1/2 STR")   aspectValue = stats.STR + Math.floor(stats.STR / 2);
@@ -5665,8 +5180,7 @@ function updateExtraTrainingDicePools(specificSkillKey = null) {
             else if (selection === "1/2 (DEX + STR)") aspectValue = Math.floor((stats.DEX + stats.STR) / 2);
 } else {
             const staticTextNode = parentRow ? parentRow.querySelector('.aspect-static') : null;
-            
-            // 1. Recover the original baseline aspect from the database
+        
             let originalAspect = "STR";
             const cleanKey = skillKey.toLowerCase().replace(/[^a-z0-9]/g, '_');
             
@@ -5681,7 +5195,6 @@ function updateExtraTrainingDicePools(specificSkillKey = null) {
 
             let staticAspectString = originalAspect;
 
-            // 2. --- 🧠 DIRECT DOM RACE CHECK ---
             const dexOverrideSkills = ["balance", "charge", "climb", "jump", "run", "swim"];
             const raceSelect = document.getElementById("char-race");
             const activeRace = raceSelect ? raceSelect.value.toLowerCase().trim() : "none";
@@ -5691,7 +5204,6 @@ function updateExtraTrainingDicePools(specificSkillKey = null) {
                 staticAspectString = "DEX";
             }
 
-            // 3. Physically update the screen text
             if (staticTextNode) {
                 staticTextNode.textContent = staticAspectString;
             }
@@ -5705,7 +5217,6 @@ function updateExtraTrainingDicePools(specificSkillKey = null) {
             }
         }
 
-        // 6. If the aspect evaluates to 0, show em dash and return
         if (aspectValue === 0) {
             outputTarget.classList.add('centered-dash');
             outputTarget.textContent = "—";
@@ -5713,7 +5224,6 @@ function updateExtraTrainingDicePools(specificSkillKey = null) {
         }
         outputTarget.classList.remove('centered-dash');
 
-        // 7. Combine all modifiers and execute the configurable dice-cap system
         const reg = window.skillBonusRegistry || { dice: {}, damage: {}, diceLimit: {} };
         const skillBonusDice   = parseInt(reg.dice[skillKey])      || 0;
         const skillBonusDamage = parseInt(reg.damage[skillKey])    || 0;
@@ -5723,7 +5233,7 @@ function updateExtraTrainingDicePools(specificSkillKey = null) {
         let totalPlus      = extraDamageBonus + skillBonusDamage;
 
         if (totalDiceCount > skillDiceCap) {
-            totalPlus     += (totalDiceCount - skillDiceCap);   // overflow dice → plus
+            totalPlus     += (totalDiceCount - skillDiceCap);
             totalDiceCount = skillDiceCap;
         }
 
@@ -5768,7 +5278,7 @@ window.renderSpecialAbilitiesCard = function () {
         : [];
 
 if (skillKeys.length === 0 && castingItems.length === 0) {
-        container.innerHTML = "";   // hide entirely if no racial or item abilities
+        container.innerHTML = "";
         return;
     }
 
@@ -5800,27 +5310,6 @@ if (skillKeys.length === 0 && castingItems.length === 0) {
     `;
 };
 
-// ═══════════════════════════════════════════════════════════════════════════
-// RACIAL & SKILL BONUS WIRING
-// ───────────────────────────────────────────────────────────────────────────
-// Pushes +Xd / +Xdamage values into window.skillBonusRegistry so the
-// dice-pool engine picks them up. Called from calculateSheet() — see the
-// one-line hook below this block for where it gets invoked.
-//
-// Half-Orc, Haubid, and Vulpivir weapon affinities are CONDITIONAL on
-// equipped weapon type and will only appear on the Combat page (TBD).
-// They are intentionally NOT wired into the Extra Training dice column.
-//
-// To add a new bonus later, append an object to RACIAL_BONUSES_BY_RACE
-// or wire it inside applySkillGrantedBonuses() — both feed the same
-// registry and so play nicely with the cap, the overflow rule, etc.
-// ═══════════════════════════════════════════════════════════════════════════
-
-// Per-race lists of unconditional dice bonuses.
-// Each entry: { skills: [<skillKey>, …], amount: <integer> }
-// The amount is added to skillBonusRegistry.dice — overflow past
-// DICE_POOL_MAX automatically becomes a +N modifier.
-
 window.RACIAL_BONUSES_BY_RACE = {
     "Human":      [],
     "Canivir":    [],
@@ -5828,7 +5317,7 @@ window.RACIAL_BONUSES_BY_RACE = {
         { skills: ["brutal_weapons"], amount: 1 },
     ],
     "Elf": [
-        { skills: ["battle_magic__darkness","battle_magic__fire","battle_magic__frost","battle_magic__light","battle_magic__lightning","battle_magic__thunder"], amount: 1 }, // Weapon Affinity (Battle Magic)
+        { skills: ["battle_magic__darkness","battle_magic__fire","battle_magic__frost","battle_magic__light","battle_magic__lightning","battle_magic__thunder"], amount: 1 },
     ],
     "Felivir": [
         { skills: ["pugil_weapons"], amount: 1 },
@@ -5852,11 +5341,10 @@ window.RACIAL_BONUSES_BY_RACE = {
         { skills: ["hide","sneak"], amount: 1 },
     ],
     "Derro": [
-        { skills: ["brutal_weapons"], amount: 1 }, // Brutal Weapons Affinity
+        { skills: ["brutal_weapons"], amount: 1 },
     ]
 };
 
-// Reads current race, applies that race's unconditional dice bonuses.
 window.applyRacialBonuses = function () {
     const raceSel = document.getElementById("char-race");
     const raceVal = raceSel ? raceSel.value : "";
@@ -5869,16 +5357,6 @@ window.applyRacialBonuses = function () {
     });
 };
 
-// Per-weapon-tree bonuses unlocked by tree LEVELS — Aim (extra die) and
-// Extra Damage stack on top of the base aspect-derived dice pool.
-//
-//   Arc-bows         Lvl 2 → +1d (Aim), Lvl 4 → +1d more (Aim stacks)
-//   Brutal Weapons   Lvl 2 → +1 dmg (Extra Damage), Lvl 4 → +1 dmg more (stacks)
-//   Shrewd Weapons   Lvl 2 → +1d (Accuracy / Aim equivalent)
-//                    Lvl 5 → +1 dmg (Extra Damage)
-//
-// Future weapons / materials / makers / enchantments push into the same
-// registry and so stack naturally with everything above.
 window.applyWeaponClassBonuses = function () {
     window.skillBonusRegistry = window.skillBonusRegistry || { dice: {}, damage: {} };
     const reg = window.skillBonusRegistry;
@@ -5895,31 +5373,26 @@ window.applyWeaponClassBonuses = function () {
         return Math.floor(pts / cost) + free;
     }
 
-    // ── Arc-bows: +1d at Lvl 2 (12 Exp), +1d at Lvl 4 (24 Exp) ───────────
     const arc = treeLvl("arc-bows");
     let arcDice = 0;
     if (arc >= 2) arcDice += 1;
     if (arc >= 4) arcDice += 1;
     if (arcDice) reg.dice["arc_bows"] = (reg.dice["arc_bows"] || 0) + arcDice;
 
-    // ── Brutal Weapons: +1 dmg at Lvl 2 (12 Exp), +1 dmg at Lvl 4 (24 Exp) ──
     const brut = treeLvl("brutal-weapons");
     let brutDmg = 0;
     if (brut >= 2) brutDmg += 1;
     if (brut >= 4) brutDmg += 1;
     if (brutDmg) reg.damage["brutal_weapons"] = (reg.damage["brutal_weapons"] || 0) + brutDmg;
 
-    // ── Shrewd Weapons: +1d at Lvl 2 (12 Exp), +1 dmg at Lvl 4 (24 Exp) ───
     const shr = treeLvl("shrewd-weapons");
     if (shr >= 2) reg.dice["shrewd_weapons"]   = (reg.dice["shrewd_weapons"]   || 0) + 1;
     if (shr >= 4) reg.damage["shrewd_weapons"] = (reg.damage["shrewd_weapons"] || 0) + 1;
 };
 
-// Helper function to resolve the current aspect active on a skill
 function getEffectiveAspect(skillKey) {
     const cleanKey = skillKey.toLowerCase().replace(/[^a-z0-9]/g, '_');
     
-    // Racial physical athleticism overrides to DEX
     const dexOverrideSkills = ["balance", "charge", "climb", "jump", "run", "swim"];
     const raceSelect = document.getElementById("char-race");
     const activeRace = raceSelect ? raceSelect.value.toLowerCase().trim() : "none";
@@ -5929,29 +5402,25 @@ function getEffectiveAspect(skillKey) {
         return "DEX";
     }
 
-    // Check if the user selected an aspect in the dropdown
     if (characterChoicesState.extraTrainingSelections[cleanKey] && characterChoicesState.extraTrainingSelections[cleanKey].aspect) {
         return characterChoicesState.extraTrainingSelections[cleanKey].aspect;
     }
 
-    // Find static non-cast skill aspects
     const nonCast = nonCastSkillsData.find(s => s.name.toLowerCase().replace(/[^a-z0-9]/g, '_') === cleanKey);
     if (nonCast) {
         if (nonCast.aspect && nonCast.aspect !== "Var.") {
             return nonCast.aspect;
         }
         if (Array.isArray(nonCast.aspects)) {
-            return nonCast.aspects[0]; // Fallback default
+            return nonCast.aspects[0];
         }
     }
     
-    // Find static cast skill aspects
     const cast = castSkillsData.find(s => s.name.toLowerCase().replace(/[^a-z0-9]/g, '_') === cleanKey);
     if (cast) {
         return cast.aspect || "VER";
     }
 
-    // Fallback to DOM row static aspect for custom skills & custom skill tree overview rows
     const domRow = document.querySelector(`input[data-skill="${skillKey}"]`)?.closest('.skill-row')
                 || document.querySelector(`input[data-skill="${cleanKey}"]`)?.closest('.skill-row');
     if (domRow) {
@@ -6007,7 +5476,6 @@ window.applySkillGrantedBonuses = function () {
         }
     });
 
-    // ── Scholar: +2d to chosen Lore(s)
     if (characterChoicesState.scholarTargets) {
         Object.values(characterChoicesState.scholarTargets).forEach(lore => {
             if (lore && lore !== "None") {
@@ -6017,7 +5485,6 @@ window.applySkillGrantedBonuses = function () {
         });
     }
 
-    // ── Professor: +2d to chosen Lore(s)
     if (characterChoicesState.professorTargets) {
         Object.values(characterChoicesState.professorTargets).forEach(lore => {
             if (lore && lore !== "None") {
@@ -6027,7 +5494,6 @@ window.applySkillGrantedBonuses = function () {
         });
     }
 
-    // ── Custom Skill Tree Modifiers (Skills)
     const activeCustomSkills = (typeof window.getActiveCustomTreeSkills === "function") ? window.getActiveCustomTreeSkills() : [];
     if (activeCustomSkills.length > 0 && typeof window.getSkillOverviewTargetOptions === "function") {
         bonusReg.diceLimit = bonusReg.diceLimit || {};
@@ -6071,11 +5537,6 @@ window.applyAllBonuses = function () {
 };
 
     const reg = (typeof tooltipRegistry !== "undefined") ? tooltipRegistry : {};
-
-/**
- * Mastery Talent Automation Controller
- * Synchronizes core mastery choices to the modular Extra Training "M" checkboxes.
- */
 
 window.resolveSkillRowByNameOrKey = function(skillNameOrKey) {
     if (!skillNameOrKey || skillNameOrKey === "None") return null;
@@ -6139,10 +5600,6 @@ function syncMasteryTalentsToBoxes() {
   }
 }  
   
-        /**
- * Dynamic Selection Automation Controller
- * Re-evaluates open-choice dropdown lists to check the matching Extra Training "P" slots.
- */
 function syncDynamicDropdownSelectionsToExtraTraining() {
   const dynamicCheckboxes = document.querySelectorAll('.extra-training-box input[data-type="p"]');
   dynamicCheckboxes.forEach(cb => {
@@ -6156,17 +5613,15 @@ function syncDynamicDropdownSelectionsToExtraTraining() {
     }
   });
 
-  // 2. PARSE INTERLOCUTION SLOTS
   if (characterChoicesState.interlocutionSelections) {
     Object.values(characterChoicesState.interlocutionSelections).forEach(rawSelection => {
       if (!rawSelection || rawSelection === "None") return;
 
-      // Handle dual label mapping quirks from list strings smoothly
       let normalizedName = rawSelection;
 
       if (rawSelection === "Coerce & Intimidate") {
         toggleExtraTrainingProficiencyBox("Coerce", true);
-        toggleExtraTrainingProficiencyBox("Intimidate", true); // checks both independent subsets simultaneously
+        toggleExtraTrainingProficiencyBox("Intimidate", true);
         return;
       }
       if (rawSelection === "Interrogate & Torture") {
@@ -6179,22 +5634,18 @@ function syncDynamicDropdownSelectionsToExtraTraining() {
     });
   }
 
-// 3. PARSE GUILD: SAGES SLOTS
   if (characterChoicesState.sagesSelections) {
     Object.values(characterChoicesState.sagesSelections).forEach(rawSelection => {
-      // Ignore utility selections so they don't trigger phantom proficiency checks
       if (!rawSelection || rawSelection === "None" || rawSelection === "New Language" || rawSelection === "Scholar" || rawSelection === "Professor") return;
 
       toggleExtraTrainingProficiencyBox(rawSelection, true);
     });
   }
 
-  // 4. PARSE BACKGROUND SLOTS
   if (characterChoicesState.backgroundSelections) {
     Object.values(characterChoicesState.backgroundSelections).forEach(rawSelection => {
       if (!rawSelection || rawSelection === "None" || rawSelection === "Vim, Vigor, & Vitality") return;
 
-      // Un-bundle multi-word sheet descriptors to locate their discrete layout rows
       if (rawSelection === "Butcher & Grow Crops") {
         toggleExtraTrainingProficiencyBox("Butcher", true);
         toggleExtraTrainingProficiencyBox("Grow Crops", true);
@@ -6202,7 +5653,7 @@ function syncDynamicDropdownSelectionsToExtraTraining() {
       }
       if (rawSelection === "Hunt & Forage") {
         toggleExtraTrainingProficiencyBox("Hunt", true);
-        toggleExtraTrainingProficiencyBox("Forage", true); // checks both independent subsets simultaneously
+        toggleExtraTrainingProficiencyBox("Forage", true);
         return;
       }
       if (rawSelection === "Use & Make Rope") {
@@ -6211,33 +5662,21 @@ function syncDynamicDropdownSelectionsToExtraTraining() {
         return;
       }
       
-      // Default string fallback matching
       toggleExtraTrainingProficiencyBox(rawSelection, true);
     });
   }
 }
   
- /**
- * Global Helper Node Operator (Corrected Global Scope)
- * Normalizes any human skill text string to match the HTML container data keys.
- */
 function toggleExtraTrainingProficiencyBox(skillNameString, shouldCheck) {
   const safeKey = skillNameString.toLowerCase().replace(/[^a-z0-9]/g, '_');
   const targetBox = document.querySelector(`input[data-skill="${safeKey}"][data-type="p"]`);
   
   if (targetBox) {
     targetBox.checked = shouldCheck;
-    
-    // 🔥 CRUCIAL OPEN CHOICE LOCKING LOGIC:
-    // If a skill is actively selected in an open slot, lock it down so the user can't manually uncheck it.
     targetBox.disabled = shouldCheck;
   }
 }
   
-  /**
- * 1. Restrict Option Generation for the Extra Training Talent Dropdowns
- * Use this to restrict your talent select items strictly to the allowed list.
- */
 function populateFilteredExtraTrainingOptions(currentSelectedValue = "None") {
   let optionsHtml = `<option value="None">None / Select Skill</option>`;
   const eligibleNames = [];
@@ -6299,8 +5738,6 @@ function syncExtraTrainingTalentsToBoxes() {
   }
 }
 
-// Automatically loops, tracks active trees across all sections,
-// sorts them alphabetically from A to Z, and constructs your Tab 4 dashboard cards with inner choice lists
 function renderDynamicActiveTreesFeed() {
     const targetColumn = document.getElementById("active-unlocked-skills-column");
     if (!targetColumn) return;
@@ -6311,7 +5748,6 @@ function renderDynamicActiveTreesFeed() {
 
     let activeTreesList = [];
 
-    // Helper processor function to scan arrays and gather active tree records
     const collectActiveTrees = (skillArray, groupCostFlag) => {
   skillArray.forEach(treeName => {
     if (treeName === "Custom Skills") return;
@@ -6350,13 +5786,10 @@ function renderDynamicActiveTreesFeed() {
         level: finalLvl
       });
 
-      // Fires immediately whenever an active tree level is verified or changes!
       if (typeof syncTreeAllocationToExtraTraining === "function") {
         syncTreeAllocationToExtraTraining(sanitizedKey, finalLvl);
       }
     } else {
-      // 📍 OPTIONAL SAFETY LAYER: 
-      // If a player refunds points back to Level 0, forcefully notify the engine to unlock/uncheck the "P" boxes!
       if (typeof syncTreeAllocationToExtraTraining === "function") {
         syncTreeAllocationToExtraTraining(sanitizedKey, 0);
       }
@@ -6364,7 +5797,6 @@ function renderDynamicActiveTreesFeed() {
   });
 };
 
-    // Gather active entries from all 3 core structural categories
     collectActiveTrees(creationSkillTrees, "common");
     collectActiveTrees(specializedMagicGuildTrees, "guildcast");
     collectActiveTrees(restrictedPostCreationTrees, "rank3");
@@ -6377,17 +5809,14 @@ function renderDynamicActiveTreesFeed() {
         let interactiveControlsHtml = "";
       
         if (tree.key === "background") {
-            // Compile a dynamic array of ALL skills granted for free by current selections
             let mandatedFreeSkillsList = [];
             
-            // Setting Elements checks (Standardized 'Use & Make Rope' casing)
             if (sChoice === "coastal") mandatedFreeSkillsList.push("Fish", "Sail Boat", "Use & Make Rope");
             if (sChoice === "rural") mandatedFreeSkillsList.push("Butcher & Grow Crops", "Drive Cart", "Handle Domestic Animal", "Survival", "Use & Make Rope");
             if (sChoice === "tribal") mandatedFreeSkillsList.push("Fish", "Handle Wild Animal", "Hunt & Forage", "Survival");
             if (sChoice === "urban") mandatedFreeSkillsList.push("Street Smarts");
             if (sChoice === "wild") mandatedFreeSkillsList.push("Hunt");
             
-            // Upbringing Elements checks
             if (uChoice === "laborer") mandatedFreeSkillsList.push("Vim, Vigor, & Vitality");
             if (uChoice === "artisan") mandatedFreeSkillsList.push("Craft");
             if (uChoice === "merchant") mandatedFreeSkillsList.push("Appraise");
@@ -6395,10 +5824,8 @@ function renderDynamicActiveTreesFeed() {
             if (uChoice === "sage") mandatedFreeSkillsList.push("Research");
             if (uChoice === "tradesman") mandatedFreeSkillsList.push("Trade");
 
-            // Build a temporary set of automatic unlocks to verify unique choices clearly
             let automatedLockedSet = [];
 
-            // Pass 1: Draw the free locked skills and register their slots safely
             for (let i = 0; i < tree.level; i++) {
                 const slotNum = i + 1;
                 if (i < mandatedFreeSkillsList.length) {
@@ -6427,7 +5854,6 @@ function renderDynamicActiveTreesFeed() {
                 }
             }
 
-            // Pass 2: Draw the interactive open choice slots
             for (let i = 0; i < tree.level; i++) {
                 const slotNum = i + 1;
                 if (i >= mandatedFreeSkillsList.length) {
@@ -6482,13 +5908,9 @@ function renderDynamicActiveTreesFeed() {
             }
         }
       
-      // =========================================================================
-      // 🎯 INTERLOCUTION DUAL-PASS DROPDOWN & MANDATORY FREE CHOICE ENGINE
-      // =========================================================================
 else if (tree.key === "interlocution") {
     let mandatedInterlocutionFreeList = [];
     
-    // 1. Evaluate your background registry to extract automatic free unlocks
     if (mChoice === "gentry") mandatedInterlocutionFreeList.push("Etiquette");
     if (uChoice === "merchant") mandatedInterlocutionFreeList.push("Haggle");
     if (uChoice === "military") mandatedInterlocutionFreeList.push("Coerce & Intimidate");
@@ -6499,13 +5921,11 @@ else if (tree.key === "interlocution") {
 
     let automatedInterlocutionLockedSet = [];
 
-    // PASS 1: Render the locked, background-granted free milestones up at the peak
     for (let i = 0; i < tree.level; i++) {
         const slotNum = i + 1;
         if (i < mandatedInterlocutionFreeList.length) {
             const forcedSkillName = mandatedInterlocutionFreeList[i];
             
-            // Save state mirror synchronization
             characterChoicesState.interlocutionSelections[slotNum] = forcedSkillName;
             automatedInterlocutionLockedSet.push(forcedSkillName);
 
@@ -6517,7 +5937,6 @@ else if (tree.key === "interlocution") {
         }
     }
 
-    // PASS 2: Draw interactive option selectors for your manually purchased level ranks
     for (let i = 0; i < tree.level; i++) {
         const slotNum = i + 1;
         if (i >= mandatedInterlocutionFreeList.length) {
@@ -6527,14 +5946,12 @@ else if (tree.key === "interlocution") {
             availableInterlocutionSkillsList.forEach(interSkill => {
                 let isTakenElsewhere = false;
                 
-                // Cross-deduplicate against your other manual drop-down fields
                 for (let s = (mandatedInterlocutionFreeList.length + 1); s <= tree.level; s++) {
                     if (s !== slotNum && characterChoicesState.interlocutionSelections[s] === interSkill) {
                         isTakenElsewhere = true;
                     }
                 }
 
-                // Cross-deduplicate against your automatic free background locks
                 if (automatedInterlocutionLockedSet.includes(interSkill)) {
                     isTakenElsewhere = true;
                 }
@@ -6555,13 +5972,9 @@ else if (tree.key === "interlocution") {
     }
 }
       
-// ==========================================
-// 4. BRANCHING LOGIC: DIVINATION + LEVEL 5 CLAIRVOYANCE SELECTION
-// ==========================================
 else if (tree.key === "divination") {
     let methodologySelectorsHtml = "";
 
-    // 1. Generate twin dropdown selectors ONLY if the player reaches Level 5+
     if (tree.level >= 5) {
         let optionsHtmlA = `<option value="None">Gift 1</option>`;
         let optionsHtmlB = `<option value="None">Gift 2</option>`;
@@ -6570,7 +5983,6 @@ else if (tree.key === "divination") {
         const chosenMethodB = characterChoicesState.divinationSelections?.['method-2'] || "None";
 
         availableClairvoyanceMethodsList.forEach(method => {
-            // Cross-deduplicate so Method 1 and Method 2 can never match the same pick
             if (chosenMethodB !== method || chosenMethodA === method) {
                 optionsHtmlA += `<option value="${method}" ${chosenMethodA === method ? 'selected' : ''}>${method}</option>`;
             }
@@ -6579,7 +5991,6 @@ else if (tree.key === "divination") {
             }
         });
 
-        // Construct the interactive panel banner layout
         methodologySelectorsHtml = `
         <div style="display: flex; flex-direction: column; gap: 4px; width: 100%;">
             <div style="display: flex; align-items: center; justify-content: space-between; gap: 6px;">
@@ -6596,7 +6007,6 @@ else if (tree.key === "divination") {
             </div>
         </div>`;
 
-        // Inject the controls banner at the peak of your active card container
         interactiveControlsHtml = `
         <div style="display: flex; flex-direction: column; font-size: 0.85rem; background: #eae6df; padding: 8px 10px; border-radius: 4px; margin-bottom: 8px; color: #5c1d1d;">
             <strong style="margin-bottom: 6px;">Clairvoyance Methodology:</strong>
@@ -6604,7 +6014,6 @@ else if (tree.key === "divination") {
         </div>`;
     }
 
-    // 2. Explicitly synchronized with your official 5-level rulebook array order
     let divinationSkillsBase = [
         "Detect Magic",
         "Detect Thoughts",
@@ -6613,14 +6022,11 @@ else if (tree.key === "divination") {
         "Clairvoyance"
     ];
 
-    // 3. Render Output Loops Pass
     for (let i = 0; i < tree.level; i++) {
         if (divinationSkillsBase[i]) {
             if (divinationSkillsBase[i] === "Clairvoyance") {
-                // Render main Clairvoyance skill
                 itemsListHtml += `<li style="margin-bottom: 4px; font-size: 0.88rem; color: #4e3e33; font-weight: 500; list-style-type: square;"><span style="color: #7d3c1b; font-weight: bold; font-size: 0.75rem; margin-right: 4px;">[Lvl 5]</span> Clairvoyance</li>`;
                 
-                // Append selected sub-skills (methods) dynamically underneath
                 const currentMethod1 = characterChoicesState.divinationSelections?.['method-1'] || "None";
                 const currentMethod2 = characterChoicesState.divinationSelections?.['method-2'] || "None";
                 
@@ -6636,21 +6042,13 @@ else if (tree.key === "divination") {
         }
     }
 }
-      
-      // =========================================================================
-      // 🎯 VISUAL STYLING: STEALTH BACKGROUND FREE MILESTONE UNIFORMITY
-      // =========================================================================
 else if (tree.key === "stealth") {
-    // 1. Pull the absolute array of skills safely
     const stealthEntry = skillAbilitiesRegistry["stealth"];
     const stealthSkillsPool = Array.isArray(stealthEntry) ? stealthEntry : (stealthEntry?.levels || []);
-    
-    // 2. Fetch the exact count of free background ranks granted to this tree
     const freeLevelsCount = (typeof getFreeLevelsCountForTree === "function") ? getFreeLevelsCountForTree("stealth") : 0;
 
     for (let i = 0; i < tree.level; i++) {
         if (stealthSkillsPool[i]) {
-            // If the current slot index is less than the free level count, apply the green look!
             if (i < freeLevelsCount) {
                 itemsListHtml += `
                 <li style="margin-bottom: 8px; list-style-type: none; display: flex; align-items: center; gap: 8px;">
@@ -6658,16 +6056,11 @@ else if (tree.key === "stealth") {
                     <span style="font-size: 0.9rem; color: #2e7d32; font-weight: bold; padding: 2px 0;">${stealthSkillsPool[i]}</span>
                 </li>`;
             } else {
-                // Otherwise, print it using your standard standard layout card style
                 itemsListHtml += `<li style="margin-bottom: 4px; font-size: 0.88rem; color: #4e3e33; font-weight: 500; list-style-type: square;"><span style="color: #7d3c1b; font-weight: bold; font-size: 0.75rem; margin-right: 4px;">[Lvl ${i + 1}]</span> ${stealthSkillsPool[i]}</li>`;
             }
         }
     }
 }
-
-// =========================================================================
-// 🎯 VISUAL STYLING: DEFENSE BACKGROUND FREE MILESTONE UNIFORMITY
-// =========================================================================
 else if (tree.key === "defense") {
     const defenseEntry = skillAbilitiesRegistry["defense"];
     const defenseSkillsPool = Array.isArray(defenseEntry) ? defenseEntry : (defenseEntry?.levels || []);
@@ -6687,12 +6080,7 @@ else if (tree.key === "defense") {
         }
     }
 }
-      
-// ==========================================
-// 2. BRANCHING LOGIC: GUILD TEMPLE + DEITY & LANGUAGE AUTOMATION
-// ==========================================
 else if (tree.key === "guild: temple") {
-        // A. DIETY DROPDOWN BUILDER (Existing Feature)
         let deityOptions = ["Day", "Night", "Ver", "Aestas", "Autumnus", "Hiems", "Sea Lord", "Fire God", "Earth Goddess", "Wind Goddess", "Shadow King"];
         let selectHtml = `<select onchange="characterChoicesState.patronDeity = this.value; calculateSheet();" style="flex: 1; height: 24px; min-width: 0; max-width: 140px; padding: 0 4px; font-size: 0.8rem; border: 1px solid #decdaf; border-radius: 3px; background: #fff; margin-left: 8px;">`;
         selectHtml += `<option value="None">Choose Deity...</option>`;
@@ -6701,13 +6089,11 @@ else if (tree.key === "guild: temple") {
         });
         selectHtml += `</select>`;
 
-        // B. DYNAMIC LANGUAGE DROPDOWN BUILDER (Matching Your Deity Style)
         let languageSelectHtml = `<select onchange="if(!characterChoicesState.chosenLanguagesPool) characterChoicesState.chosenLanguagesPool={}; characterChoicesState.chosenLanguagesPool['temple-slot'] = this.value; calculateSheet();" style="flex: 1; height: 24px; min-width: 0; max-width: 140px; padding: 0 4px; font-size: 0.8rem; border: 1px solid #decdaf; border-radius: 3px; background: #fff; margin-left: 8px;">`;
         languageSelectHtml += `<option value="None">Choose Language</option>`;
         
         const currentChosenDialect = characterChoicesState.chosenLanguagesPool?.['temple-slot'] || "None";
         
-        // Gather languages the character knows natively to exclude them
         let fullyFluentLanguages = [];
         const currentEthnos = document.getElementById("char-ethnos") ? document.getElementById("char-ethnos").value : "None";
         const ethnosData = typeof ethnosLanguages !== 'undefined' ? ethnosLanguages[currentEthnos] : null;
@@ -6717,7 +6103,7 @@ else if (tree.key === "guild: temple") {
 
         availableLanguagesPool.forEach(lang => {
             const standardizedLangName = lang.toLowerCase().trim();
-            if (fullyFluentLanguages.includes(standardizedLangName)) return; // Hide native
+            if (fullyFluentLanguages.includes(standardizedLangName)) return;
 
             const isTakenElsewhere = Object.entries(characterChoicesState.chosenLanguagesPool || {}).some(
                 ([idx, v]) => idx !== 'temple-slot' && v === lang
@@ -6729,7 +6115,6 @@ else if (tree.key === "guild: temple") {
         });
         languageSelectHtml += `</select>`;
         
-        // Injects both banner panel prompts right at the peak of the card container layout
         interactiveControlsHtml = `
         <div style="display: flex; align-items: center; justify-content: space-between; font-size: 0.85rem; background: #eae6df; padding: 6px 10px; border-radius: 4px; margin-bottom: 5px; color: #5c1d1d;">
             <strong style="white-space: nowrap;">Acolyte Language:</strong> ${languageSelectHtml}
@@ -6763,7 +6148,6 @@ let customWrathTooltipKey = "";
         };
         templeSkillsBase[4] = wrathMapping[characterChoicesState.patronDeity] || "Divine Wrath";
 
-        // Dynamic update of the tooltip registry's includes array
         const deityTooltipKeys = {
             "Day": "blinding_presence",
             "Night": "pall_of_darkness",
@@ -6782,7 +6166,6 @@ let customWrathTooltipKey = "";
             tooltipRegistry["guild_temple_5"].includes = [targetKey];
         }
     } else {
-        // Reset to show all spells if no patron deity is currently selected
         if (typeof tooltipRegistry !== "undefined" && tooltipRegistry["guild_temple_5"]) {
             tooltipRegistry["guild_temple_5"].includes = [
                 "blinding_presence", "pall_of_darkness", "true_lightning", "pillar_of_flame", 
@@ -6806,7 +6189,6 @@ let customWrathTooltipKey = "";
     
     const currentChosenDialect = characterChoicesState.chosenLanguagesPool?.['esoteric-slot'] || "None";
     
-    // Gather languages the character knows natively or upgraded at creation to exclude them
     let fullyFluentLanguages = [];
     const currentEthnos = document.getElementById("char-ethnos") ? document.getElementById("char-ethnos").value : "None";
     const ethnosData = typeof ethnosLanguages !== 'undefined' ? ethnosLanguages[currentEthnos] : null;
@@ -6819,12 +6201,10 @@ let customWrathTooltipKey = "";
         const pidginSelect = document.getElementById("char-pidgin-select");
         const upgradedPidginValue = pidginSelect ? pidginSelect.value : "None";
         if (upgradedPidginValue !== "None") {
-            // Converts strings like "Imperial Pidgin" or "Pidgin-Imperial" to a clean "imperial" check
             const cleanUpgradedName = upgradedPidginValue.toLowerCase().replace("pidgin-", "").replace("pidgin", "").trim();
             fullyFluentLanguages.push(cleanUpgradedName);
         }
     }
-    // Update the availableLanguagesPool loop inside your Esoteric card block:
     availableLanguagesPool.forEach(lang => {
         const standardizedLangName = lang.toLowerCase().trim();
         if (fullyFluentLanguages.includes(standardizedLangName)) return;
@@ -6861,9 +6241,6 @@ let customWrathTooltipKey = "";
         }
     }
 }
-        // ==========================================
-        // 3. BRANCHING LOGIC: MASTERY DEIFIC BOON AUTOMATION
-        // ==========================================
         else if (tree.key === "mastery: deific boon") {
             let boonName = "Deific Boon";
             let customBoonTooltipKey = "";
@@ -6894,15 +6271,12 @@ let customWrathTooltipKey = "";
         else if (tree.key === "conjuration") {
             const baseConj = ["Conjured Light", "Sustenance", "Cobweb", "Darkness"];
             
-            // Print the first 4 baseline sequential level slots natively
             const printLimit = Math.min(tree.level, 4);
             for (let i = 0; i < printLimit; i++) {
                 itemsListHtml += `<li style="margin-bottom: 4px; font-size: 0.88rem; color: #4e3e33; font-weight: 500; list-style-type: square;"><span style="color: #7d3c1b; font-weight: bold; font-size: 0.75rem; margin-right: 4px;">[Lvl ${i + 1}]</span> ${baseConj[i]}</li>`;
             }
 
-            // ACTIVATE CHOSEN INTERACTIVE PATHS FROM LEVEL 5+
             if (tree.level >= 5) {
-                // Ensure array bounds exist safely
                 if (!Array.isArray(characterChoicesState.conjurationDisciplines)) {
                     characterChoicesState.conjurationDisciplines = ["None", "None"];
                 }
@@ -6910,21 +6284,19 @@ let customWrathTooltipKey = "";
                 const disc1 = characterChoicesState.conjurationDisciplines[0] || "None";
                 const disc2 = characterChoicesState.conjurationDisciplines[1] || "None";
 
-                // Build Dropdown Selector for Discipline #1
                 let drop1Html = `<select onchange="characterChoicesState.conjurationDisciplines[0] = this.value; if(typeof calculateSheet === 'function') calculateSheet();" style="flex: 1; height: 24px; min-width: 0; max-width: 110px; padding: 0 4px; font-size: 0.8rem; border: 1px solid #decdaf; border-radius: 3px; background: #fff;">`;
                 drop1Html += `<option value="None">Element 1...</option>`;
                 availableConjurationDisciplines.forEach(elem => {
-                    if (elem !== disc2) { // Prevent selecting the exact same element in both slots
+                    if (elem !== disc2) {
                         drop1Html += `<option value="${elem}" ${disc1 === elem ? 'selected' : ''}>${elem}</option>`;
                     }
                 });
                 drop1Html += `</select>`;
 
-                // Build Dropdown Selector for Discipline #2
                 let drop2Html = `<select onchange="characterChoicesState.conjurationDisciplines[1] = this.value; if(typeof calculateSheet === 'function') calculateSheet();" style="flex: 1; height: 24px; min-width: 0; max-width: 110px; padding: 0 4px; font-size: 0.8rem; border: 1px solid #decdaf; border-radius: 3px; background: #fff;">`;
                 drop2Html += `<option value="None">Element 2...</option>`;
                 availableConjurationDisciplines.forEach(elem => {
-                    if (elem !== disc1) { // Prevent selecting the exact same element in both slots
+                    if (elem !== disc1) {
                         drop2Html += `<option value="${elem}" ${disc2 === elem ? 'selected' : ''}>${elem}</option>`;
                     }
                 });
@@ -6939,12 +6311,10 @@ let customWrathTooltipKey = "";
                     </div>
                 `;
 
-                // Compile a unified dynamic choice roster of all spells inside BOTH chosen domains
                 let accessibleSpellsPool = [];
                 if (disc1 !== "None" && availableConjurationSubSkills[disc1]) accessibleSpellsPool.push(...availableConjurationSubSkills[disc1]);
                 if (disc2 !== "None" && availableConjurationSubSkills[disc2]) accessibleSpellsPool.push(...availableConjurationSubSkills[disc2]);
 
-                // Generate open-choice dropdown list selectors matching your advanced investment levels
                 for (let i = 4; i < tree.level; i++) {
                     const slotNum = i + 1;
                     const currentSpellChoice = characterChoicesState.conjurationSkillSelections[slotNum] || "None";
@@ -6953,7 +6323,6 @@ let customWrathTooltipKey = "";
                     
                     if (accessibleSpellsPool.length > 0) {
                         accessibleSpellsPool.forEach(spellName => {
-                            // Filter out spelling profiles to guarantee unique choices across active slots
                             let isTakenElsewhere = false;
                             for (let s = 5; s <= tree.level; s++) {
                                 if (s !== slotNum && characterChoicesState.conjurationSkillSelections[s] === spellName) {
@@ -6980,9 +6349,6 @@ let customWrathTooltipKey = "";
             }
         }
 
-        // ==========================================
-        // 5. BRANCHING LOGIC: MASTERY BATTLEMAGE SPELLSTORMS
-        // ==========================================
         else if (tree.key === "mastery: battlemage") {
             let activeStorms = [];
             const checkLvl = (id) => {
@@ -7021,20 +6387,12 @@ let customWrathTooltipKey = "";
             }
         }
 
-// ==========================================
-// 6. BRANCHING LOGIC: MASTERY CONJUROR MULTI-SPELL FUSION AUTOMATION
-// ==========================================
 else if (tree.key === "mastery: conjuror") {
     let activeFusionsList = [];
     const dList = characterChoicesState.conjurationDisciplines || ["None", "None"];
-    
-    // Clean and sanitize the two global choices to ignore casing bugs
     const elementA = dList[0] ? dList[0].trim() : "None";
     const elementB = dList[1] ? dList[1].trim() : "None";
-
-    // 1. Establish an absolute paired combination rulebook map
     const pairKey = [elementA, elementB].sort().join(" & ");
-
     const combinationMatrix = {
         "Acid & Air": "Caustic Fog",
         "Acid & Earth": "Stonefist [Modified]",
@@ -7053,12 +6411,10 @@ else if (tree.key === "mastery: conjuror") {
         "Umbra & Water": "Quagmire"
     };
 
-    // 2. Check if the character's two selected elements form a valid paired fusion path
     if (combinationMatrix[pairKey]) {
         activeFusionsList.push(combinationMatrix[pairKey]);
     }
 
-    // 3. Output the dynamic filtered strings back to the accordion template
     let activeFusionText = activeFusionsList.length > 0 
         ? ` ${activeFusionsList[0]}` 
         : "Spell Fusion (Choose your conjuration disciplines)";
@@ -7094,7 +6450,6 @@ else if (tree.key === "guild: sages") {
     if (!characterChoicesState.scholarTargets) characterChoicesState.scholarTargets = {};
     if (!characterChoicesState.professorTargets) characterChoicesState.professorTargets = {};
 
-    // 1. Gather all currently proficient lore skills
     let proficientLores = [];
     availableSagesLoresList.forEach(lore => {
         if (lore === "New Language") return;
@@ -7104,14 +6459,12 @@ else if (tree.key === "guild: sages") {
         let isProf = (pBox && pBox.checked) || 
                      (characterChoicesState.extraTrainingSelections && characterChoicesState.extraTrainingSelections[safeKey]?.p);
                      
-        // Also consider it proficient if it's selected as a base lore in ANY Sages slot
         if (!isProf) {
             isProf = Object.values(characterChoicesState.sagesSelections).includes(lore);
         }
         if (isProf) proficientLores.push(lore);
     });
 
-    // 2. Gather currently selected Scholar and Professor targets
     let activeScholarTargets = [];
     let activeProfessorTargets = [];
     
@@ -7125,18 +6478,15 @@ else if (tree.key === "guild: sages") {
         }
     });
 
-    // Loop through every single attained level slot dynamically to Infinity
     for (let i = 0; i < tree.level; i++) {
         const slotNum = i + 1;
         const currentSelection = characterChoicesState.sagesSelections[slotNum] || "None";
         
-        // Find available Scholar targets for THIS slot
         let availableScholarTargets = proficientLores.filter(lore => {
             const takenElsewhere = activeScholarTargets.some(st => st.slot !== slotNum && st.lore === lore);
             return !takenElsewhere;
         });
 
-        // Find available Professor targets for THIS slot (must be an active Scholar target)
         let availableProfessorTargets = activeScholarTargets.map(st => st.lore).filter(lore => {
             const takenElsewhere = activeProfessorTargets.some(pt => pt.slot !== slotNum && pt.lore === lore);
             return !takenElsewhere;
@@ -7144,7 +6494,6 @@ else if (tree.key === "guild: sages") {
         
         let selectOptionsHtml = `<option value="None">Choose Skill</option>`;
         
-        // Always append the core baseline knowledge lores and language selectors
         availableSagesLoresList.forEach(loreItem => {
             if (loreItem === "New Language") {
                 selectOptionsHtml += `<option value="${loreItem}" ${currentSelection === loreItem ? 'selected' : ''}>${loreItem}</option>`;
@@ -7159,17 +6508,14 @@ else if (tree.key === "guild: sages") {
             }
         });
 
-        // Add Scholar option if there are targets OR if it's currently selected
         if (availableScholarTargets.length > 0 || currentSelection === "Scholar") {
             selectOptionsHtml += `<option value="Scholar" ${currentSelection === "Scholar" ? 'selected' : ''}>Scholar</option>`;
         }
         
-        // Add Professor option if there are targets OR if it's currently selected
         if (availableProfessorTargets.length > 0 || currentSelection === "Professor") {
             selectOptionsHtml += `<option value="Professor" ${currentSelection === "Professor" ? 'selected' : ''}>Professor</option>`;
         }
 
-        // Render the selection input node card row frame
         let labelStyle = "color: #7d3c1b; font-weight: bold;";
         let labelTag = `[Lvl ${slotNum}]`;
         let secondarySelectorHtml = "";
@@ -7221,8 +6567,7 @@ else if (tree.key === "guild: sages") {
         } else if (currentSelection === "New Language") {
             labelStyle = "color: #d97706; font-weight: bold;";
             labelTag = `[Language]`;
-            
-            // 1. Gather ONLY languages that are already fully native or fluent
+			
             let fullyFluentLanguages = [];
             const currentEthnos = document.getElementById("char-ethnos") ? document.getElementById("char-ethnos").value : "None";
             const ethnosData = typeof ethnosLanguages !== 'undefined' ? ethnosLanguages[currentEthnos] : null;
@@ -7238,7 +6583,6 @@ else if (tree.key === "guild: sages") {
                 }
             }
 
-            // 2. Build options list allowing unknown tongues AND base Pidgins to stay selectable
             let dialectOptionsHtml = `<option value="None">Choose Language</option>`;
             const currentChosenDialect = characterChoicesState.chosenLanguagesPool?.[slotNum] || "None";
 
@@ -7264,7 +6608,6 @@ else if (tree.key === "guild: sages") {
             </div>`;
         }
 
-        // Output the combined list items cleanly back to the Sages card layout frame
         itemsListHtml += `
         <li style="margin-bottom: 10px; list-style-type: none;">
             <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
@@ -7277,15 +6620,10 @@ else if (tree.key === "guild: sages") {
         </li>`;
     }
 }
-      
-  // =========================================================================
-  // 7. STANDARD SEQUENTIAL FALLBACK RENDERER & MANUAL EXTRA TRAINING / MASTERY
-  // =========================================================================
   else {
     const treeEntry = skillAbilitiesRegistry[tree.key];
     const unlockedPoolNames = Array.isArray(treeEntry) ? treeEntry : (treeEntry?.levels || []);
 
-    // 🔥 PATH A: MANUAL EXTRA TRAINING PROMPT & SUMMARY
     if (tree.key === "skill training") {
       const checkedEtSkills = [];
       document.querySelectorAll('#nonCastSkillsContainer .skill-row, #castSkillsContainer .skill-row').forEach(row => {
@@ -7313,7 +6651,6 @@ else if (tree.key === "guild: sages") {
           </li>`;
       }
     }
-    // 🔥 PATH B: MANUAL MASTERY PROMPT & SUMMARY
     else if (tree.key === "mastery: skill training" || tree.key === "skill mastery") {
       const checkedMSkills = [];
       document.querySelectorAll('#nonCastSkillsContainer .skill-row, #castSkillsContainer .skill-row').forEach(row => {
@@ -7341,7 +6678,6 @@ else if (tree.key === "guild: sages") {
           </li>`;
       }
     }
-// 🔥 PATH C: STANDARD SEQUENTIAL SKILL PROGRESSION TIER BLOCKS
  else {
    const freeLevelsCount = (typeof getFreeLevelsCountForTree === "function") ? getFreeLevelsCountForTree(tree.key) : 0;
    for (let i = 0; i < tree.level; i++) {
@@ -7382,7 +6718,6 @@ else if (tree.key === "guild: sages") {
          if (robustNameMatch && robustNameMatch[1]) {
            resolvedStaticName = robustNameMatch[1].replace(/\[[^\]]+\]/g, '').trim();
          } else {
-           // Direct text fallback scraper captures structural lines cleanly if tags vary
            let stripTags = rawHtmlDescriptionString.replace(/<[^>]*>/g, '').trim();
            stripTags = stripTags.replace(/^action\s*type:[^D]+description:\s*/i, '');
            const fallbackSplit = stripTags.split(':');
@@ -7402,7 +6737,6 @@ else if (tree.key === "guild: sages") {
  }
   }
 
-  // Append the newly compiled tree card template configuration into our main build accumulator
   compiledHtml += `
     <div class="aspect-card" style="border-left: 5px solid #7d3c1b; background: #faf7f2; padding: 14px; border-radius: 4px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); margin-bottom: 12px; display: flex; flex-direction: column; gap: 6px;">
       <div style="display: flex; justify-content: space-between; align-items: center; padding-bottom: 5px; margin-bottom: 2px;">
@@ -7417,7 +6751,6 @@ else if (tree.key === "guild: sages") {
   `;
 });
 
-  // Update DOM containers with newly assembled component cards
   if (compiledHtml === "") {
     targetColumn.innerHTML = `
       <div class="aspect-card" style="text-align: center; color: #7c6f64; background: #eae6df; padding: 15px; border: 1px dashed #bdae93; border-radius: 4px;">
@@ -7564,37 +6897,30 @@ function attachExtraTrainingListeners() {
     const container = document.getElementById(id);
     if (!container) return;
 
-    // Monitor changes within the skill row container nodes
     container.addEventListener('change', (event) => {
       const target = event.target;
       
-      // 1. HANDLE MANUAL EXTRA TRAINING & MASTERY CHECKBOX SAVING
       if (target.tagName === 'INPUT' && target.type === 'checkbox') {
         const skillKey = target.dataset.skill;
-        const typeKey = target.dataset.type; // 'p', 'et', or 'm'
+        const typeKey = target.dataset.type;
         
-        // Initialize the tracking object for this skill if missing
         if (!characterChoicesState.extraTrainingSelections[skillKey]) {
           characterChoicesState.extraTrainingSelections[skillKey] = {
             p: false, et: false, m: false, aspect: ""
           };
         }
         
-        // Store the state value directly to global memory
         characterChoicesState.extraTrainingSelections[skillKey][typeKey] = target.checked;
 
-        // Immediately enforce P -> ET -> M dependency and caps before debounced sheet recalc
         if (typeof window.enforceExtraTrainingAndMasteryLimits === "function") {
           window.enforceExtraTrainingAndMasteryLimits();
         }
         
-        // Trigger a complete debounced recalculation of the sheet
         if (typeof calculateSheet === "function") {
           calculateSheet();
         }
       }
 
-      // 2. HANDLE CENTERED ASPECT SELECT DROPDOWN SAVING
       if (target.tagName === 'SELECT' && target.classList.contains('aspect-select')) {
         const parentRow = target.closest('.skill-row');
         const representativeCheckbox = parentRow ? parentRow.querySelector('input[type="checkbox"]') : null;
@@ -7608,10 +6934,8 @@ function attachExtraTrainingListeners() {
           };
         }
 
-        // Save selected variable choice string to global memory
         characterChoicesState.extraTrainingSelections[skillKey].aspect = target.value;
 
-        // Trigger a complete debounced recalculation of the sheet
         if (typeof calculateSheet === "function") {
           calculateSheet();
         }
@@ -7620,19 +6944,15 @@ function attachExtraTrainingListeners() {
   });
 }
   
-// Updated Execution Hook to fix the auto-checking sync timing bug 
 document.addEventListener("DOMContentLoaded", () => { 
-  // 1. Build and append the Extra Training UI boxes to the DOM first 
   renderExtraTrainingList(nonCastSkillsData, 'nonCastSkillsContainer'); 
   renderExtraTrainingList(castSkillsData, 'castSkillsContainer'); 
 
-  // 2. Attach our real-time state tracking and saving event listeners 
   if (typeof attachExtraTrainingListeners === "function") { 
     attachExtraTrainingListeners(); 
   } 
 
 
-  // REFRESH THE EXTRA TRAINING DROP-DOWNS IMMEDIATELY ON LOAD HERE! 
   if (typeof renderDynamicActiveTreesFeed === "function") { 
     renderDynamicActiveTreesFeed(); 
   } else if (typeof updateTalentDropdownElementsUI === "function") { 
@@ -7644,13 +6964,11 @@ document.addEventListener("DOMContentLoaded", () => {
     if (element) {
       element.addEventListener('change', () => {
         if (typeof updateExtraTrainingDicePools === "function") {
-          updateExtraTrainingDicePools(); // Instantly rewrite all skill math totals on the fly!
+          updateExtraTrainingDicePools();
         }
       });
     }
   });
-  // =========================================================================
-
 });
 
 (function () {
@@ -8429,7 +7747,6 @@ function onMouseOver(ev) {
         const key = getKey(trig);
         if (!key) return;
 
-        // Off mode (-1): skip hover tooltips (double-click windows still work)
         if (hoverDelayMs < 0) return;
 
         lastMouseX = ev.clientX;
@@ -12800,7 +12117,6 @@ function loadCharacter(id) {
     if (char) {
         importCharacterData(char.data);
         
-        // Update the save/export name input to match the loaded character's name
         const nameInput = document.getElementById("save-char-name");
         if (nameInput) {
             nameInput.value = char.name;
@@ -13963,7 +13279,6 @@ window.applyCompendiumTemplates = function(baseCreature, templates) {
     const isSquishy = c.abilities.some(a => /squishy/i.test(a));
     const isInept = c.abilities.some(a => /inept/i.test(a));
 
-    // 1. Grim: double Health, Strength, and Dexterity (+ derived Vitality & Avoidance)
     if (isGrim) {
         if (typeof c.aspects.hel === "number") {
             deltaHel = c.aspects.hel;
@@ -13986,7 +13301,6 @@ window.applyCompendiumTemplates = function(baseCreature, templates) {
         }
     }
 
-    // 2. Wise: double Acuity, Intellect, and Verve (+ derived Mana)
     if (t.wise) {
         if (typeof c.aspects.act === "number") {
             deltaAct = c.aspects.act;
@@ -14005,7 +13319,6 @@ window.applyCompendiumTemplates = function(baseCreature, templates) {
         }
     }
 
-    // 3. Undead Templates (mutually exclusive: Zombie, Skeletal, Spectral, Vampiric)
     if (t.vampiric) {
         const effectiveHel = typeof c.aspects.hel === "number" ? c.aspects.hel : 0;
         delete c.aspects.hel;
@@ -14110,7 +13423,6 @@ window.applyCompendiumTemplates = function(baseCreature, templates) {
         pushUnique(c.resistances, "Bash");
     }
 
-    // Scale attacks when Grim / Wise / Vampiric alters aspects (Spectral replaces attacks below)
     if (!t.spectral && (deltaDex || deltaStr || deltaAct || deltaVer)) {
         c.attacks = c.attacks.map(atkStr => {
             const colonIdx = atkStr.indexOf(":");
@@ -14143,7 +13455,6 @@ window.applyCompendiumTemplates = function(baseCreature, templates) {
         });
     }
 
-    // 4. Spectral: removes Health, Strength, and Vitality; replaces attacks with Touch (DEX) + Mind Rot: 2d; Disease Immunity
     if (t.spectral) {
         delete c.aspects.hel;
         delete c.aspects.str;
@@ -14665,7 +13976,6 @@ window.renderCompendiumMiniSheet = function(creatureName, index = 0) {
     });
 };
 
-// Global Actions & Instance Handlers
 window.addCompendiumInspector = function() {
     characterChoicesState.compendiumInspectorCards.push({
         id: `inspector-${Date.now()}`,
@@ -14748,7 +14058,6 @@ window.updateInspectorInstanceNotes = function(cardIndex, instIndex, val) {
         card.instances[instIndex].notes = val;
     }
 };
-// Optional category descriptors mapping registry
 
 
 function generateCompendiumTab() {
@@ -14761,7 +14070,6 @@ function generateCompendiumTab() {
     Object.entries(registry).forEach(([categoryName, creatures]) => {
         let itemsHtml = "";
 
-        // Check for an optional category descriptor and convert \n to <br>
         const rawDesc = compendiumCategoryDescriptions[categoryName] || "";
         const categoryDesc = rawDesc.replace(/\n/g, "<br>");
 
@@ -14772,7 +14080,6 @@ function generateCompendiumTab() {
                 const aspectStr = c.aspects ? `Dex: ${c.aspects.dex || '—'}, Hel: ${c.aspects.hel || '—'}, Str: ${c.aspects.str || '—'}, Act: ${c.aspects.act || '—'}, Int: ${c.aspects.int || '—'}, Ver: ${c.aspects.ver || '—'}` : '';
                 const attacksStr = c.attacks && c.attacks.length > 0 ? `<strong>Attacks:</strong> ${c.attacks.join(" | ")}` : '';
                 
-                // Format description text block safely
                 const descStr = c.description ? `<div style="font-size: 0.83rem; color: #4a3f35; font-style: italic; margin-bottom: 4px; line-height: 1.4; border-left: 2px solid #decdaf; padding-left: 6px; white-space: pre-line;">${escapeHtml(c.description)}</div>` : '';
 
                 let abilitiesStr = '';
@@ -15064,16 +14371,12 @@ window.updateSkillEncounterDisplay = function(regionName) {
     majorList.innerHTML = formatList(data.major);
 };
 
-// Consolidated startup hook
 document.addEventListener("DOMContentLoaded", () => {
     generateCompendiumTab();
     setTimeout(renderCompendiumInspectorUI, 200);
     setTimeout(renderEncounterChartsUI, 300);
 });
 
-// =========================================================================
-// 🧮 GRAND BAZAAR CALCULATOR STATE PERSISTENCE HELPERS
-// =========================================================================
 
 function saveCalculatorStateToMemory() {
     if (!characterChoicesState.calculator) {
@@ -15193,10 +14496,6 @@ function restoreCalculatorStateFromMemory() {
     });
 }
 
-// =========================================================================
-// 🛒 GRAND BAZAAR CART SYSTEM
-// =========================================================================
-
 if (!characterChoicesState.bazaarCart) {
     characterChoicesState.bazaarCart = [];
 }
@@ -15270,7 +14569,6 @@ function formatDesignedItemName(slotId) {
         baseName = formatItemBaseName(itemRegistry[itemId].name);
     }
 
-    // Quality (omit "apprentice" since it represents standard work)
     const qualEl = document.getElementById(`build-select-quality-${slotId}`);
     const qualId = qualEl ? qualEl.value : "apprentice";
     let qualPart = "";
@@ -15278,7 +14576,6 @@ function formatDesignedItemName(slotId) {
         qualPart = qualityRegistry[qualId].name;
     }
 
-    // Maker
     const makerEl = document.getElementById(`build-select-maker-${slotId}`);
     const makerId = makerEl ? makerEl.value : "None";
     let makerPart = "";
@@ -15289,7 +14586,6 @@ function formatDesignedItemName(slotId) {
         }
     }
 
-    // Material (single or multi-component)
     let matPrefixPart = "";
     let matSuffixPart = "";
     const subMatSelects = document.querySelectorAll(`#builder-${slotId} .sub-profile-material-select`);
@@ -15321,7 +14617,6 @@ function formatDesignedItemName(slotId) {
 
     let fullName = [qualPart, makerPart, matPrefixPart, baseName, matSuffixPart].filter(Boolean).join(" ");
 
-    // Virtues (respect Star-Glass & Goblin restrictions, and apply x2/x3 for repeats)
     let isStarGlass = false;
     const globalMat = document.getElementById(`build-select-material-${slotId}`);
     if (globalMat && globalMat.value === "star_glass") isStarGlass = true;
@@ -15381,7 +14676,6 @@ function addOrStackCartItem(name, unitPrice, qtyToAdd) {
     const qty = Math.max(1, parseInt(qtyToAdd, 10) || 1);
     const uPrice = Math.max(0, parseInt(unitPrice, 10) || 0);
 
-    // Stack onto existing un-overridden matching item in default destination (0)
     const existing = characterChoicesState.bazaarCart.find(it =>
         it.name === name &&
         !it.manualPrice &&
@@ -15436,7 +14730,7 @@ window.addBazaarListItemToCart = function(itemKey, liElement, event) {
     const qty = qtyInput ? Math.max(1, parseInt(qtyInput.value, 10) || 1) : 1;
 
     addOrStackCartItem(name, unitPrice, qty);
-    if (qtyInput) qtyInput.value = 1; // Reset to 1 to prevent accidental bulk clicks
+    if (qtyInput) qtyInput.value = 1;
 
     const label = qty > 1 ? `${name} (x${qty})` : name;
     window.renderBazaarCartBar(`Added "${label}"`);
@@ -15889,7 +15183,6 @@ window.executeBazaarPurchase = function() {
         return;
     }
 
-    // Deduct Laria from chosen inventories
     invs.forEach(inv => {
         const amt = parseInt(payment[inv.index], 10) || 0;
         if (amt > 0 && inv.lariaInput) {
@@ -15897,7 +15190,6 @@ window.executeBazaarPurchase = function() {
         }
     });
 
-    // Group and sum quantities per target inventory
     const grouped = { 0: [], 1: [], 2: [], 3: [] };
     const groupMaps = { 0: {}, 1: {}, 2: {}, 3: {} };
 
@@ -15912,7 +15204,6 @@ window.executeBazaarPurchase = function() {
         map[item.name].count += qty;
     });
 
-    // Merge with existing matching lines or write into the first free line
     Object.entries(grouped).forEach(([idxStr, itemEntries]) => {
         if (itemEntries.length === 0) return;
         const inv = invs[parseInt(idxStr, 10)];
@@ -15961,7 +15252,6 @@ window.executeBazaarPurchase = function() {
         }
     });
 
-// Auto-increment Accoutrements when "Belt Accoutrement" is purchased to "On Person" (index 0)
     const boughtAccoutrements = cart
         .filter(it => it.name === "Belt Accoutrement" && (it.targetInventory ?? 0) === 0)
         .reduce((sum, it) => sum + Math.max(1, parseInt(it.qty, 10) || 1), 0);
@@ -16177,7 +15467,6 @@ window.applySelectedCatalogMount = function() {
     if (typeof calculateSheet === "function") calculateSheet();
 };
 
-// Initialize Pets array inside characterChoicesState if missing
 if (!characterChoicesState.pets) {
     characterChoicesState.pets = [];
 }
@@ -16292,7 +15581,6 @@ window.togglePetBuilder = function(index) {
 
     document.getElementById(`pet-setup-name-${index}`).value = rawName;
     
-    // Populate dynamic attack rows
     attacks.forEach(atk => {
         window.addPetBuilderAttackRow(index, atk.name, atk.roll);
     });
@@ -16304,7 +15592,6 @@ window.savePet = function(index) {
     const size = document.getElementById(`pet-setup-size-${index}`).value.trim() || "A";
     const nameVal = document.getElementById(`pet-setup-name-${index}`).value.trim();
 
-    // Gather dynamic attacks
     const attackRows = document.querySelectorAll(`#pet-attacks-container-${index} .pet-attack-row`);
     const attacks = [];
     attackRows.forEach(row => {
@@ -16693,7 +15980,6 @@ function toggleSettingsMenu(event) {
     dropdown.style.display = isVisible ? "none" : "block";
 }
 
-// Close the dropdown automatically if the user clicks outside of it
 document.addEventListener("click", (e) => {
     const dropdown = document.getElementById("sheet-settings-dropdown");
     if (dropdown && dropdown.style.display === "block") {
@@ -16704,15 +15990,12 @@ document.addEventListener("click", (e) => {
 });
 
 function switchTheme(themeName) {
-    // 1. Remove all possible theme classes
     document.body.classList.remove('theme-aizenfestung', 'theme-barrowlands', 'theme-bel-agor', 'theme-bel-inaba', 'theme-cordillera', 'theme-crystalline', 'theme-fey-hegemony', 'theme-daar-gate', 'theme-desolation', 'theme-frosinlands', 'theme-gloaming', 'theme-great-slough', 'theme-great-forest', 'theme-lost-kingdom', 'theme-magmatic-sea', 'theme-marci-murus', 'theme-medina', 'theme-hidden-vale', 'theme-imperial-road', 'theme-kassan', 'theme-oobar', 'theme-orkipelago', 'theme-overworld', 'theme-paladinic', 'theme-river-gate', 'theme-rose-gold', 'theme-sculpted-darkness', 'theme-thallokarros', 'theme-umbral-sea', 'theme-verdant-strait');
     
-    // 2. Add the selected theme class if it's not the default
     if (themeName && themeName !== 'default') {
         document.body.classList.add(`theme-${themeName}`);
     }
     
-    // 3. Save preference
     localStorage.setItem('cscs_theme', themeName);
 }
 
@@ -16766,10 +16049,6 @@ document.addEventListener("DOMContentLoaded", () => {
     const blurEnabled = localStorage.getItem('cscs_bg_blur') === '1';
     setBgBlurEnabled(blurEnabled);
 });
-
-// =========================================================================
-// 🛠️ GRAND BAZAAR: UNIFIED CUSTOM ITEM / REGISTRY CREATOR
-// =========================================================================
 
 window.toggleCustomItemCreator = function(forceOpen) {
     const panel = document.getElementById("custom-item-creator-panel");
@@ -17263,7 +16542,6 @@ window.renderCustomItemCreatorForm = function(regType, existingData = null, edit
             `;
         }
     } else {
-        // Modifier registries: material, maker, quality, enchantment, special_quality
         const commonAllowedTags = [
             "any", "weapon", "armor", "shield", "jewelry",
             "metal_weapon", "wood_weapon", "hide_weapon", "bone_weapon", "small_blade", "arc_bow", "crossbow", "ranged", "shrewd", "brutal", "weapon_2h", "ammo", "arrow", "bolt",
@@ -17372,7 +16650,6 @@ window.saveCustomRegistryEntry = function(regType, editingKey = "None") {
 
         const checkedTags = Array.from(document.querySelectorAll("#custom-creator-form .creator-tag-checkbox:checked")).map(cb => cb.value);
 
-        // Clean up any old sub-profiles if overwriting
         if (isEditing && itemRegistry[key] && Array.isArray(itemRegistry[key].includes)) {
             itemRegistry[key].includes.forEach(subK => delete itemRegistry[subK]);
         }
@@ -17564,9 +16841,6 @@ if (typeof window.onCustomRegistryEntryDeleted === "function") {
     window.toggleCustomItemCreator(false);
 };
 
-// =========================================================================
-// 🌳 CUSTOM SKILL TREES & SKILLS CREATOR ENGINE
-// =========================================================================
 window.customSkillTreesRegistry = window.customSkillTreesRegistry || {};
 
 window.getSkillOverviewTargetOptions = function() {
@@ -17839,13 +17113,11 @@ window.formatCustomTreeRequirements = function(tree) {
 };
 
 window.rebuildCustomSkillTreesInRegistries = function(opts = {}) {
-    // 1. Snapshot current XP values across all creation trees
     const xpSnapshot = {};
     document.querySelectorAll("input[id^='sk-xp-']").forEach(el => {
         xpSnapshot[el.id] = el.value;
     });
 
-    // 2. Purge previous custom skill tree registrations
     const purgeArray = (arr) => {
         for (let i = arr.length - 1; i >= 0; i--) {
             const key = arr[i].toLowerCase();
@@ -17874,7 +17146,6 @@ window.rebuildCustomSkillTreesInRegistries = function(opts = {}) {
         if (masterTreeAutoCheckMap[k]?.isCustomTree) delete masterTreeAutoCheckMap[k];
     });
 
-    // 3. Re-register all custom skill trees alphabetically
     const insertAlphabetically = (arr, name, startIdx = 0, endIdx = arr.length) => {
         let idx = startIdx;
         while (idx < endIdx && arr[idx].localeCompare(name, undefined, { sensitivity: "base" }) <= 0) {
@@ -17934,7 +17205,6 @@ window.rebuildCustomSkillTreesInRegistries = function(opts = {}) {
         };
     });
 
-    // 4. Rebuild creation grid & restore XP values
     if (typeof generateOfficialSkillGridCards === "function") {
         generateOfficialSkillGridCards();
     }
@@ -17948,7 +17218,6 @@ window.rebuildCustomSkillTreesInRegistries = function(opts = {}) {
     if (!opts.skipSheetRecalc && typeof calculateSheet === "function") calculateSheet();
 };
 
-// Render Custom Tree skills marked for Skills Overview (Non-Cast / Cast)
 window.refreshCustomTreeOverviewRows = function() {
     document.querySelectorAll(".skill-row.custom-tree-skill-row").forEach(el => el.remove());
 
@@ -18034,9 +17303,6 @@ window.refreshCustomTreeOverviewRows = function() {
     if (typeof updateExtraTrainingDicePools === "function") updateExtraTrainingDicePools();
 };
 
-// =========================================================================
-// 🛠️ CUSTOM SKILL TREE CREATOR MODAL/PANEL UI
-// =========================================================================
 let _cstDraft = null;
 
 function createEmptySkillDraft(idx = 0) {
@@ -18272,8 +17538,7 @@ function renderModifierTargetsHtml(mod) {
             </div>
         `;
     }
-
-    // attacks
+	
     const atkType = mod.attackMatchType || "all";
     const selected = Array.isArray(mod.attackTargets) ? mod.attackTargets : [];
     let choices = [];
@@ -18758,7 +18023,6 @@ window.saveCustomSkillTree = function() {
         return;
     }
 
-    // Preserve invested XP if the tree was renamed
     const oldTree = window.customSkillTreesRegistry[_cstDraft.id];
     if (oldTree && oldTree.name && oldTree.name !== _cstDraft.name) {
         const oldInputId = "sk-xp-" + oldTree.name.toLowerCase().replace(/[^a-z0-9]/g, "-").replace(/-+/g, "-");
@@ -18812,9 +18076,6 @@ window.deleteCustomSkillTree = function(treeId) {
     window.toggleCustomSkillTreeCreator(false);
 };
 
-// =========================================================================
-// 🐉 CUSTOM CREATURES ENGINE (COMPENDIUM + ENCOUNTER CHARTS)
-// =========================================================================
 window.customCreaturesRegistry = window.customCreaturesRegistry || {};
 window._builtinCompendiumCategories = window._builtinCompendiumCategories || Object.keys(compendiumRegistry);
 window._injectedCustomEncounters = window._injectedCustomEncounters || [];
@@ -19147,7 +18408,6 @@ window.removeCcEncounterRow = function(idx) {
 window._customRaceSkillKeys = window._customRaceSkillKeys || new Set();
 
 window.rebuildCustomCreaturesInRegistries = function(opts = {}) {
-    // 1. Remove previously injected custom creatures & empty custom categories
     Object.keys(compendiumRegistry).forEach(cat => {
         if (!Array.isArray(compendiumRegistry[cat])) return;
         compendiumRegistry[cat] = compendiumRegistry[cat].filter(c => !c.isCustomCreature);
@@ -19157,7 +18417,6 @@ window.rebuildCustomCreaturesInRegistries = function(opts = {}) {
         }
     });
 
-    // Purge previously injected custom Anthropoid races
     if (typeof racialData !== "undefined") {
         Object.keys(racialData).forEach(rKey => {
             if (racialData[rKey]?.isCustomRace) delete racialData[rKey];
@@ -19173,7 +18432,6 @@ window.rebuildCustomCreaturesInRegistries = function(opts = {}) {
         raceSelectEl.querySelectorAll("option.custom-anthropoid-race-opt").forEach(o => o.remove());
     }
 
-    // 2. Restore base + custom encounter charts before re-injecting custom creatures
     if (typeof window.rebuildCustomEncounterChartsInRegistries === "function") {
         window.rebuildCustomEncounterChartsInRegistries({ skipCreatureSync: true, skipUiRefresh: true });
     } else {
@@ -19186,12 +18444,10 @@ window.rebuildCustomCreaturesInRegistries = function(opts = {}) {
         window._injectedCustomEncounters = [];
     }
 
-    // 3. Remove previously injected custom mount Bazaar items
     Object.keys(itemRegistry).forEach(k => {
         if (k.startsWith("beast_custom_")) delete itemRegistry[k];
     });
 
-    // 4. Insert all custom creatures alphabetically into their category & encounter charts
     const customCreatures = Object.values(window.customCreaturesRegistry || {})
         .filter(c => c && c.name)
         .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
@@ -19231,7 +18487,6 @@ window.rebuildCustomCreaturesInRegistries = function(opts = {}) {
         if (insertIdx === -1) catList.push(creatureObj);
         else catList.splice(insertIdx, 0, creatureObj);
 
-        // Encounter charts insertion (alphabetical)
         (c.encounters || []).forEach(enc => {
             if (!enc || !enc.region || !encounterChartsRegistry[enc.region]) return;
             const tierList = encounterChartsRegistry[enc.region][enc.tier];
@@ -19243,7 +18498,6 @@ window.rebuildCustomCreaturesInRegistries = function(opts = {}) {
             window._injectedCustomEncounters.push({ region: enc.region, tier: enc.tier, name: c.name });
         });
 
-        // Optional Mount Bazaar registration
         if (c.isMount) {
             itemRegistry[`beast_custom_${c.id}`] = {
                 name: c.name,
@@ -19253,9 +18507,8 @@ window.rebuildCustomCreaturesInRegistries = function(opts = {}) {
             };
         }
 
-        // Register custom Anthropoids into the Race dropdown, racialData, and racialSkillsMap
         if ((c.category || "").toLowerCase() === "anthropoid") {
-            const COMPENDIUM_BASELINE = 5; // Matches all built-in LM races in racialData (change to 3 if desired)
+            const COMPENDIUM_BASELINE = 5;
             const calcMod = (val) => (typeof val === "number" && !isNaN(val))
                 ? Math.max(-2, val - COMPENDIUM_BASELINE)
                 : 0;
@@ -19331,7 +18584,6 @@ window.rebuildCustomCreaturesInRegistries = function(opts = {}) {
 
     if (opts.skipUiRefresh) return;
 
-    // 5. Refresh Compendium UI while preserving expanded categories and selected encounter region
     const accordion = document.querySelector("#tab-compendium .compendium-accordion");
     if (accordion) {
         const openHeaders = new Set();
@@ -19408,10 +18660,6 @@ window.deleteCustomCreature = function(creatureId) {
     window.toggleCustomCreatureCreator(false);
 };
 
-
-// =========================================================================
-// 📜 HOUSE RULES ENGINE (SUBDIVIDABLE & REORGANIZABLE)
-// =========================================================================
 window.houseRulesData = window.houseRulesData || [];
 let _hrDraft = null;
 
@@ -19678,9 +18926,6 @@ window.renderHouseRulesAccordion = function() {
     }).join("");
 };
 
-// =========================================================================
-// 🌍 CUSTOM ETHNOS & LANGUAGES CREATOR ENGINE
-// =========================================================================
 window.customEthnosRegistry = window.customEthnosRegistry || {};
 window._builtinEthnosKeys = window._builtinEthnosKeys || Object.keys(ethnosLanguages);
 window._builtinLanguagesPool = window._builtinLanguagesPool || [...availableLanguagesPool];
@@ -19847,7 +19092,6 @@ window.renderCustomEthnosCreatorForm = function(editingId = null) {
 };
 
 window.rebuildCustomEthnosInRegistries = function(opts = {}) {
-    // 1. Restore built-in ethnosLanguages & availableLanguagesPool cleanly
     Object.keys(ethnosLanguages).forEach(k => {
         if (!window._builtinEthnosKeys.includes(k) || ethnosLanguages[k]?.isCustomEthnos) {
             delete ethnosLanguages[k];
@@ -19856,7 +19100,6 @@ window.rebuildCustomEthnosInRegistries = function(opts = {}) {
     availableLanguagesPool.length = 0;
     window._builtinLanguagesPool.forEach(l => availableLanguagesPool.push(l));
 
-    // 2. Purge previously injected #char-ethnos options while preserving selection
     const ethnosSelect = document.getElementById("char-ethnos");
     const prevEthnosVal = ethnosSelect ? ethnosSelect.value : "";
     if (ethnosSelect) {
@@ -19871,7 +19114,6 @@ window.rebuildCustomEthnosInRegistries = function(opts = {}) {
         }
     };
 
-    // 3. Register all custom ethnos alphabetically
     const customList = Object.values(window.customEthnosRegistry || {})
         .filter(e => e && e.name)
         .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
@@ -19929,7 +19171,6 @@ window.rebuildCustomEthnosInRegistries = function(opts = {}) {
         ethnosSelect.value = prevEthnosVal;
     }
 
-    // Force #char-pidgin-select to rebuild on next calculateSheet() in case pidgins changed
     const pidginSelect = document.getElementById("char-pidgin-select");
     if (pidginSelect) {
         pidginSelect.dataset.lastLangTracking = "";
@@ -19995,7 +19236,6 @@ window.saveCustomEthnos = function() {
 
     window.rebuildCustomEthnosInRegistries({ skipSheetRecalc: true });
 
-    // If the edited ethnos was currently selected under its old name, keep it selected
     const ethnosSelect = document.getElementById("char-ethnos");
     if (ethnosSelect && (prevName === ethnosSelect.value || ethnosSelect.value === "None")) {
         ethnosSelect.value = name;
@@ -20026,9 +19266,6 @@ window.deleteCustomEthnos = function(ethnosId) {
     window.toggleCustomEthnosCreator(false);
 };
 
-// =========================================================================
-// 🗺️ CUSTOM & EDITABLE ENCOUNTER CHARTS ENGINE (SKILL + COMBAT)
-// =========================================================================
 window._builtinCombatChartsSnapshot = window._builtinCombatChartsSnapshot || JSON.parse(JSON.stringify(encounterChartsRegistry));
 window._builtinSkillChartsSnapshot = window._builtinSkillChartsSnapshot || JSON.parse(JSON.stringify(skillEncounterChartsRegistry));
 window.customEncounterChartsRegistry = window.customEncounterChartsRegistry || {};
@@ -20072,7 +19309,6 @@ window.refreshEncounterRegionDropdown = function(preferredRegion = null) {
 };
 
 window.rebuildCustomEncounterChartsInRegistries = function(opts = {}) {
-    // 1. Restore built-in combat & skill charts from snapshots
     Object.keys(encounterChartsRegistry).forEach(k => delete encounterChartsRegistry[k]);
     Object.entries(window._builtinCombatChartsSnapshot).forEach(([region, tiers]) => {
         encounterChartsRegistry[region] = JSON.parse(JSON.stringify(tiers));
@@ -20085,7 +19321,6 @@ window.rebuildCustomEncounterChartsInRegistries = function(opts = {}) {
 
     window._injectedCustomEncounters = [];
 
-    // 2. Apply custom charts & edited region overrides
     Object.values(window.customEncounterChartsRegistry || {}).forEach(chart => {
         if (!chart || !chart.regionName) return;
         const rName = chart.regionName;
@@ -20102,7 +19337,6 @@ window.rebuildCustomEncounterChartsInRegistries = function(opts = {}) {
         };
     });
 
-    // 3. Re-inject custom creatures' encounter placements unless caller handles it
     if (!opts.skipCreatureSync && window.customCreaturesRegistry) {
         Object.values(window.customCreaturesRegistry).forEach(c => {
             if (!c || !c.name) return;
@@ -20496,9 +19730,6 @@ window.deleteCustomEncounterChart = function(regionName) {
     }
 };
 
-// =========================================================================
-// ✨ CUSTOM DEITIES CREATOR ENGINE (DIVINE WRATH, BONUS SPELLS, DEIFIC BOON)
-// =========================================================================
 window.customDeitiesRegistry = window.customDeitiesRegistry || {};
 window._builtinDeityNames = window._builtinDeityNames || [
     "None / Secular", "Day", "Night", "Ver", "Aestas", "Autumnus", "Hiems",
@@ -20910,14 +20141,12 @@ window.removeCdBoonExtra = function(idx) {
 };
 
 window.rebuildCustomDeitiesInRegistries = function(opts = {}) {
-    // 1. Purge previous custom deity tooltip entries
     if (typeof tooltipRegistry !== "undefined") {
         Object.keys(tooltipRegistry).forEach(k => {
             if (tooltipRegistry[k]?.isCustomDeityTooltip) delete tooltipRegistry[k];
         });
     }
 
-    // 2. Purge previously injected #char-deity options while preserving selection
     const deitySelect = document.getElementById("char-deity");
     const prevDeity = deitySelect ? deitySelect.value : (characterChoicesState.patronDeity || "None");
     if (deitySelect) {
@@ -20929,7 +20158,6 @@ window.rebuildCustomDeitiesInRegistries = function(opts = {}) {
         .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
 
     customList.forEach(d => {
-        // Register custom Bonus Spells in tooltipRegistry
         const bsNames = [];
         (d.bonusSpells || []).forEach((bs, idx) => {
             const info = window.resolveCustomDeityBonusSpellInfo(d, bs, idx);
@@ -20945,7 +20173,6 @@ window.rebuildCustomDeitiesInRegistries = function(opts = {}) {
             }
         });
 
-        // Register custom Divine Wrath in tooltipRegistry
         if (typeof tooltipRegistry !== "undefined" && d.wrath?.name) {
             const wrathExtras = [...(d.wrath.extras || []).filter(e => e && (e.label || e.text))];
             if (bsNames.length > 0) {
@@ -20960,7 +20187,6 @@ window.rebuildCustomDeitiesInRegistries = function(opts = {}) {
             };
         }
 
-        // Register custom Deific Boon in tooltipRegistry
         if (typeof tooltipRegistry !== "undefined" && d.deificBoon?.mode !== "existing" && d.deificBoon?.name) {
             tooltipRegistry[`cd_${d.id}_boon`] = {
                 title: d.deificBoon.name,
@@ -20971,7 +20197,6 @@ window.rebuildCustomDeitiesInRegistries = function(opts = {}) {
             };
         }
 
-        // Insert alphabetically into #char-deity (after "None / Secular")
         if (deitySelect && !Array.from(deitySelect.options).some(o => o.value === d.name)) {
             const opt = document.createElement("option");
             opt.value = d.name;
