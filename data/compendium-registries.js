@@ -506,7 +506,7 @@ const compendiumRegistry = {
         { 
             name: "Keck [Bloodbeak]", 
             description: "Bloodbeaks are a small, viscous, breed of keck which stand about the size of a Haubid. They hunt in flocks, swarming a single target, ripping at it with their razor sharp beaks. A featherless and blind cousin of the bloodbeak are much the same except they live throughout the sculpted darkness. The attacks of the bloodbeak are ineffective against heavily armored foes.",
-            size: "B", 
+            size: "3A", 
             pace: "32", 
             vit: 15, 
             mana: 8, 
@@ -518,13 +518,13 @@ const compendiumRegistry = {
         { 
             name: "Keck [Terror Bird]", 
             description: "Terror birds are the largest breed of keck which roam wild the hill country north of the Great Slough. They stand twice the size of a full-grown man and their bite can crush plate armor. Though they often hunt alone, they have been known to form packs of 3–6 to take down more formidable foes.",
-            size: "C", 
+            size: "3B", 
             pace: "26", 
             vit: 50, 
             mana: 17, 
             avoid: "6d+1", 
             aspects: { dex: 7, hel: 10, str: 10, act: 5, int: 1, ver: 1 }, 
-            attacks: ["Bite: 6d+2; Crush", "Trample: 6d+6; Crush"], 
+            attacks: ["Bite: 6d+2; Crush", "Trample: 6d+12; Crush"], 
             abilities: [] 
         },
         { 
@@ -568,7 +568,7 @@ const compendiumRegistry = {
         { 
             name: "Lion, Mountain", 
             description: "Mountain lions are the large cats of the mountains and Hill Country.",
-            size: "2B", 
+            size: "3B", 
             pace: "37", 
             vit: 35, 
             mana: 25, 
@@ -580,7 +580,7 @@ const compendiumRegistry = {
         { 
             name: "Pony", 
             description: "Smaller and hardier than their full-sized kin, ponies are commonly used as draft and riding animals in rugged terrain where larger mounts struggle.",
-            size: "2B", 
+            size: "5A", 
             pace: "26", 
             vit: 38, 
             mana: 16, 
