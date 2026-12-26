@@ -155,7 +155,7 @@ creatureArt: {
        "Unicorn": { file: "Unicorn.png", overflow: true },
        "Urox": { file: "Urox.png", overflow: true },
        "Urox [Juggernaut]": { file: "Juggernaut.png", overflow: true },
-       "Wasp, Giant": { file: "GiantWasp.png", overflow: true },
+       "Wasp, Giant": { file: "GiantWasp.png", scale: 0.60, y: -2, overflow: true },
        "Wolf": { file: "Wolf.png", overflow: true },
        "Wolf, Frost": { file: "FrostWolf.png", overflow: true },
        "Wolf, Glow": { file: "GlowWolf.png", overflow: true }
