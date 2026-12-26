@@ -146,7 +146,7 @@ creatureArt: {
        "Quadricorn": { file: "Quadricorn.png", overflow: true },
        "Quadricorn, Glow": { file: "GlowQuadricorn.png", overflow: true },
        "Rat": { file: "Rat.png", scale: 0.8, overflow: true },
-       "Rat, Giant": { file: "GiantRat.png", scale: 130, y: 10, overflow: true },
+       "Rat, Giant": { file: "GiantRat.png", scale: 1.3, y: 10, overflow: true },
        "Raven": { file: "Raven.png", overflow: true },
        "Raven, Giant": { file: "GiantRaven.png", overflow: true },
        "Shadowcat": { file: "Shadowcat.png", overflow: true },
