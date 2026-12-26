@@ -504,7 +504,7 @@ const compendiumRegistry = {
             abilities: [] 
         },
         { 
-            name: "Keck, Bloodbeak", 
+            name: "Keck [Bloodbeak]", 
             description: "Bloodbeaks are a small, viscous, breed of keck which stand about the size of a Haubid. They hunt in flocks, swarming a single target, ripping at it with their razor sharp beaks. A featherless and blind cousin of the bloodbeak are much the same except they live throughout the sculpted darkness. The attacks of the bloodbeak are ineffective against heavily armored foes.",
             size: "B", 
             pace: "32", 
@@ -2915,7 +2915,7 @@ const encounterChartsRegistry = {
         major: ["Badgerknight", "Dragon, Argent", "Drake, White", "Ettin", "Giant, Frost", "Roc", "Troll, Frost", "Undine", "Urox [Juggernaut]", "Wight", "Wyrm, Frost-", "Wyrm, Glow-"]
     },
     "Cordillera": {
-        minor: ["Beetle, Fire", "Blood Hornet", "Boar", "Eagle, Screeching", "Hawk, Fire", "Keck", "Keck, Bloodbeak", "Kobold", "Phoenix", "Rat, Giant", "Raven, Wise", "Sheep", "Snake, Constrictor [Rat Snake]", "Snake, Venomous [Diamondback]", "Wasps, Giant"],
+        minor: ["Beetle, Fire", "Blood Hornet", "Boar", "Eagle, Screeching", "Hawk, Fire", "Keck", "Keck [Bloodbeak]", "Kobold", "Phoenix", "Rat, Giant", "Raven, Wise", "Sheep", "Snake, Constrictor [Rat Snake]", "Snake, Venomous [Diamondback]", "Wasps, Giant"],
         moderate: ["Bear [Black]", "Bear, Sun", "Eagle, Giant", "Felivir [Bobcat]", "Gnole", "Goblin", "Gryphon", "Hawk, Giant", "Hellhound", "Hyena", "Jorōgumo", "Keck [Terror Bird]", "Leonthrope", "Lion, Mountain", "Raven, Giant", "Scorpionfolk [Striped Bark Scorpion]", "Spider, Giant", "Tarantula, Giant", "Weftlings [Brown Recluse]", "Werebat", "Werewolf", "Wolf"],
         major: ["Anpu", "Aqrabu", "Badgerknight [Roaming]", "Basilisk", "Chimera", "Djinn", "Dragon, Gules", "Drake, Red", "Ettin", "Giant, Fire", "Giant, Hill", "Ogre", "Oldra", "Oni-hiryū", "Roc", "Thura", "Troll", "Wight", "Wyrm, Cloud-", "Wyrm, Fire-", "Wyvern"]
     },
@@ -2995,7 +2995,7 @@ const encounterChartsRegistry = {
         major: ["Aqrabu", "Badgerknight", "Basilisk", "Dragon, Vert", "Drake, Green", "Ettin", "Nagaraja", "Troll", "Wyrm, Cloud-"]
     },
     "Great Slough and its swamp": {
-        minor: ["Blood Hornet", "Boar", "Brownies", "Crab, Lightning", "Dryad", "Hawk, Fire", "Keck", "Keck, Bloodbeak", "Naiad", "Pixie", "Rat, Giant", "Raven, Wise", "Serpent Vine", "Snake, Constrictor [Anaconda]", "Stalkweed", "Wasps, Giant", "Weeping Willow"],
+        minor: ["Blood Hornet", "Boar", "Brownies", "Crab, Lightning", "Dryad", "Hawk, Fire", "Keck", "Keck [Bloodbeak]", "Naiad", "Pixie", "Rat, Giant", "Raven, Wise", "Serpent Vine", "Snake, Constrictor [Anaconda]", "Stalkweed", "Wasps, Giant", "Weeping Willow"],
         moderate: ["Antlion", "Bear [Black]", "Boar-croc", "Centaur", "Crocodile [Saltwater]", "Ent", "Faeries", "Felivir [Jaguar]", "Fishfolk", "Jaguar", "Jorōgumo", "Kappa", "Keck [Terror Bird]", "Leonthrope", "Lizardfolk [Crocodile]", "Naga [Anaconda]", "Orc", "Polyps", "Shadowcat", "Spider, Giant", "Weftlings [Fishing Spider]", "Werewolf"],
         major: ["Badgerknight", "Basilisk", "Dragon, Sable", "Drake, Black", "Ettin", "Hydra", "Nagaraja", "Troll", "Undine", "Wyrm [Sarpa]", "Wyrm, Glow-"]
     },
@@ -3005,7 +3005,7 @@ const encounterChartsRegistry = {
         major: ["Aether-Wraith", "Aether-Wraith, Transcendent", "Chimera", "Doppelgänger", "Doppelgänger, Transcendent", "Egregore", "Egregore, Transcendent", "Aqrabu", "Badgerknight", "Dragon, Gules", "Drake, Red", "Thura", "Troll", "Wyrm, Fire-"]
     },
     "Hill Country": {
-        minor: ["Beetle, Fire", "Blood Hornet", "Boar", "Hawk, Fire", "Horse [Mustang]", "Pony", "Keck", "Keck, Bloodbeak", "Kobold", "Phoenix", "Rat, Giant", "Raven, Wise", "Sheep", "Snake, Constrictor [Rat Snake]", "Snake, Venomous [Diamondback]", "Wasps, Giant"],
+        minor: ["Beetle, Fire", "Blood Hornet", "Boar", "Hawk, Fire", "Horse [Mustang]", "Pony", "Keck", "Keck [Bloodbeak]", "Kobold", "Phoenix", "Rat, Giant", "Raven, Wise", "Sheep", "Snake, Constrictor [Rat Snake]", "Snake, Venomous [Diamondback]", "Wasps, Giant"],
         moderate: ["Bear [Black]", "Bear, Sun", "Canivir [Coyote]", "Eagle, Giant", "Felivir [Cougar]", "Gnole", "Goblin", "Hawk, Giant", "Hellhound", "Hyena", "Jorōgumo", "Keck [Terror Bird]", "Leonthrope", "Lion, Mountain", "Naga [Diamondback]", "Raven, Giant", "Scorpionfolk [Striped Bark Scorpion]", "Spider, Giant", "Tarantula, Giant", "Weftlings [Brown Tarantula]", "Werebat", "Werewolf", "Wolf"],
         major: ["Anpu", "Aqrabu", "Badgerknight [Roaming]", "Basilisk", "Chimera", "Dragon, Gules", "Dragon, Vert", "Drake, Green", "Drake, Red", "Ettin", "Giant, Hill", "Nagaraja", "Ogre", "Oldra", "Oni-hiryū", "Troll", "Wight", "Wyrm, Cloud-", "Wyrm, Fire-", "Wyvern"]
     },
@@ -3020,7 +3020,7 @@ const encounterChartsRegistry = {
         major: ["Aether-Wraith", "Aether-Wraith, Transcendent", "Doppelgänger", "Doppelgänger, Transcendent", "Egregore", "Egregore, Transcendent", "Pneumon"]
     },
     "Imperial rolling plains": {
-        minor: ["Beetle, Fire", "Blood Hornet", "Boar", "Brownies", "Dryad", "Hawk, Fire", "Horse [Shire Horse]", "Pony", "Keck", "Keck, Bloodbeak", "Kobold", "Naiad", "Pixie", "Rat, Giant", "Raven, Wise", "Serpent Vine", "Sheep", "Snake, Constrictor [King Snake]", "Snake, Venomous [Coral Snake]", "Urox", "Wasps, Giant", "Weeping Willow"],
+        minor: ["Beetle, Fire", "Blood Hornet", "Boar", "Brownies", "Dryad", "Hawk, Fire", "Horse [Shire Horse]", "Pony", "Keck", "Keck [Bloodbeak]", "Kobold", "Naiad", "Pixie", "Rat, Giant", "Raven, Wise", "Serpent Vine", "Sheep", "Snake, Constrictor [King Snake]", "Snake, Venomous [Coral Snake]", "Urox", "Wasps, Giant", "Weeping Willow"],
         moderate: ["Antlion", "Bear [Black]", "Bear, Sun", "Canivir [Coyote]", "Centaur", "Ent", "Faeries", "Felivir [Bobcat]", "Goblin", "Jorōgumo", "Keck [Terror Bird]", "Leonthrope", "Naga [Coral Snake]", "Urox [Juggernaut]", "Weftlings [Crab Spider]", "Werebat", "Wererat", "Werewolf", "Wolf"],
         major: ["Aether-Wraith", "Aether-Wraith, Transcendent", "Doppelgänger", "Doppelgänger, Transcendent", "Badgerknight", "Basilisk", "Dragon, Vert", "Drake, Green", "Nagaraja", "Troll", "Wight", "Wyrm, Cloud-"]
     },
