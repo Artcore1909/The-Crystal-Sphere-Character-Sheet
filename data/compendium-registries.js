@@ -643,7 +643,7 @@ const compendiumRegistry = {
             vit: 8, 
             mana: 19, 
             avoid: "4d", 
-            aspects: { dex: 4, hel: 2, str: 1, act: 5, int: 4, ver: 2 }, 
+            aspects: { dex: 4, hel: 2, str: 1, act: 5, int: 3, ver: 2 }, 
             attacks: ["Bite: 2d", "Talon: 1d"], 
             abilities: ["Keen Vision"] 
         },
