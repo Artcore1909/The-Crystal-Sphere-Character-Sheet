@@ -624,16 +624,28 @@ const compendiumRegistry = {
             abilities: ["Constrict", "Devour"] 
         },
         { 
-            name: "Rat, Giant", 
-            description: "A single giant rat is a formidable foe for an unarmed haubid, but is otherwise a nuisance only. However, when driven by hunger, fire, magic, or some other force majeure, swarms of giant rats plague the imperial countryside eating all crops, livestock, and even the denizens of small farmsteads. When attacking, giant rats become frenzied and swarm a single foe ignoring all threats until their victim is dead then, if undisturbed, will feast until all that is left is bone.",
+            name: "Rat", 
+            description: "A useful pet for eating cheese?",
             size: "A", 
             pace: "10", 
             vit: 1, 
             mana: 1, 
             avoid: "6d", 
-            aspects: { dex: 6, hel: 2, str: 2, act: 2, int: 2, ver: 2 }, 
-            attacks: ["Bite: 4d"], 
+            aspects: { dex: 6, hel: 1, str: 1, act: 2, int: 2, ver: 1 }, 
+            attacks: ["Bite: 3d"], 
             abilities: ["Elusive", "Filthy: TN 2 Health save", "Squishy", "Inept"] 
+        },
+        { 
+            name: "Rat, Giant", 
+            description: "A single giant rat is a formidable foe for an unarmed haubid, but is otherwise a nuisance only. However, when driven by hunger, fire, magic, or some other force majeure, swarms of giant rats plague the imperial countryside eating all crops, livestock, and even the denizens of small farmsteads. When attacking, giant rats become frenzied and swarm a single foe ignoring all threats until their victim is dead then, if undisturbed, will feast until all that is left is bone.",
+            size: "2A", 
+            pace: "10", 
+            vit: 16, 
+            mana: 1, 
+            avoid: "6d", 
+            aspects: { dex: 6, hel: 2, str: 5, act: 2, int: 2, ver: 2 }, 
+            attacks: ["Bite: 5d"], 
+            abilities: ["Elusive", "Filthy: TN 2 Health save", "Inept"] 
         },
         { 
             name: "Raven", 
