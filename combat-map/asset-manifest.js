@@ -23,7 +23,7 @@ window.COMBAT_MAP_ASSETS = {
     hexArt: [
        { name: "Badgerknight", file: "Badgerknight.png" },
        { name: "Bear", file: "Bear.png" },
-       { name: "Blood Hornet", file: "Bloodhornet.png" },
+       { name: "Blood Hornet", file: "BloodHornet.png" },
        { name: "Boar", file: "Boar.png" },
        { name: "Boar-croc", file: "BoarCroc.png" },
        { name: "Camel", file: "Camel.png" },
