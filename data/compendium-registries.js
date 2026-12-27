@@ -712,7 +712,7 @@ const compendiumRegistry = {
         { 
             name: "Snake, Constrictor", 
             description: "Constrictors are non-venomous snakes that first latch on with a bite attack, and then wrap themselves around their target to squeeze the life from it before swallowing it whole. They are primarily nocturnal and attack by ambush.",
-            size: "B", 
+            size: "A", 
             pace: "7", 
             vit: 19, 
             mana: 17, 
@@ -724,7 +724,7 @@ const compendiumRegistry = {
         { 
             name: "Snake, Venomous", 
             description: "Snakes will only strike when cornered, provoked, or defending their nest. The only real danger from this creature is stumbling upon it. The attack of a snake is ineffective against suits.",
-            size: "B", 
+            size: "A", 
             pace: "7", 
             vit: 1, 
             mana: 1, 
