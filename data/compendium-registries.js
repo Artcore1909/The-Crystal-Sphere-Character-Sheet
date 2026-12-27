@@ -712,38 +712,38 @@ const compendiumRegistry = {
         { 
             name: "Snake, Constrictor", 
             description: "Constrictors are non-venomous snakes that first latch on with a bite attack, and then wrap themselves around their target to squeeze the life from it before swallowing it whole. They are primarily nocturnal and attack by ambush.",
-            size: "16A", 
+            size: "B", 
             pace: "7", 
             vit: 19, 
             mana: 17, 
             avoid: "6d+4", 
             aspects: { dex: 10, hel: 3, str: 5, act: 5, int: 1, ver: 1 }, 
             attacks: ["Bite: 6d+4; Crush", "Constrict: 5d"], 
-            abilities: ["Constrict", "Devour"] 
+            abilities: ["Constrict", "Devour", "Slither"] 
         },
         { 
             name: "Snake, Venomous", 
             description: "Snakes will only strike when cornered, provoked, or defending their nest. The only real danger from this creature is stumbling upon it. The attack of a snake is ineffective against suits.",
-            size: "4A", 
+            size: "B", 
             pace: "7", 
             vit: 1, 
             mana: 1, 
             avoid: "6d", 
             aspects: { dex: 6, hel: 1, str: 1, act: 5, int: 1, ver: 1 }, 
             attacks: ["Bite: 6d; Envenom", "Venom: 2d; Pain"], 
-            abilities: ["Deadly Bite", "Squishy", "Inept", "Venom: TN 4 Health save"] 
+            abilities: ["Deadly Bite", "Squishy", "Inept", "Slither", "Venom: TN 4 Health save"] 
         },
         { 
             name: "Snake, Venomous [King Cobra]", 
             description: "Snakes will only strike when cornered, provoked, or defending their nest. The only real danger from this creature is stumbling upon it. The attack of a snake is ineffective against suits.",
-            size: "8A", 
+            size: "B", 
             pace: "7", 
             vit: 1, 
             mana: 1, 
             avoid: "6d", 
             aspects: { dex: 6, hel: 1, str: 1, act: 5, int: 1, ver: 1 }, 
             attacks: ["Bite: 6d; Envenom", "Venom: 2d; Pain"], 
-            abilities: ["Deadly Bite", "Squishy", "Inept", "Venom: TN 4 Health save"] 
+            abilities: ["Deadly Bite", "Squishy", "Inept", "Slither", "Venom: TN 4 Health save"] 
         },
         { 
             name: "Spider, Giant", 
