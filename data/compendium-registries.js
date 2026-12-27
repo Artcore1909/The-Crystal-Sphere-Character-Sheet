@@ -1774,7 +1774,7 @@ const compendiumRegistry = {
         {
             name: "Wyrm, Cloud-",
             description: "Cloudwyrms are typically located in the mountains, forests, or plains of the Empire and within the eastern and western Moon Veil Mountains.",
-            size: "16C",
+            size: "3D",
             pace: "8 burrow; 8 land",
             vit: 98,
             mana: 98,
@@ -1787,7 +1787,7 @@ const compendiumRegistry = {
         {
             name: "Wyrm, Fire-",
             description: "Firewyrms are typically located in the mountains, forests, or plains. How they react to people is hard to predict and has to be determined by the LM on a case by case basis.",
-            size: "16C",
+            size: "3D",
             pace: "8 burrow; 26 land",
             vit: 92,
             mana: 92,
@@ -1801,7 +1801,7 @@ const compendiumRegistry = {
         {
             name: "Wyrm, Frost-",
             description: "Frostwyrms are found in the Frosinlands and in the northern Frosinlands. How they react to people is hard to predict and has to be determined by the LM on a case-by-case basis.",
-            size: "16C",
+            size: "3D",
             pace: "8 burrow; 26 land",
             vit: 110,
             mana: 80,
@@ -1815,7 +1815,7 @@ const compendiumRegistry = {
         {
             name: "Wyrm, Glow-",
             description: "Wyrms are a special type of flightless dragon with a long serpentine body and six legs. Glowwyrms come in two varieties–desert dwelling or sea dwelling.",
-            size: "16C",
+            size: "3D",
             pace: "8 burrow; 26 land",
             vit: 80,
             mana: 110,
@@ -1828,7 +1828,7 @@ const compendiumRegistry = {
         {
             name: "Wyrm [Sarpa]",
             description: "Sarpa are typically located in the swamps such as that of the Great Slough or the deltas of the Kassani and Daar rivers. They can also be encountered in the Sculpted Darkness, rivers, or open water, but their burrows are always in swamps, fens, bogs, or quagmires.",
-            size: "16C",
+            size: "3D",
             pace: "8 burrow; 26 land",
             vit: 98,
             mana: 92,
