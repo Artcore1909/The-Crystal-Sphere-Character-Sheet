@@ -1853,13 +1853,13 @@ const compendiumRegistry = {
         {
             name: "Oni-hiryū",
             description: "Oni-hiryū are wyverns bred to an enormous size to accomodate their massive riders.",
-            size: "2C",
+            size: "3C",
             pace: "37 fly; 9 land",
             vit: 75,
             mana: 22,
             avoid: "6d+4",
             aspects: { dex: 10, hel: 15, str: 15, act: 6, int: 2, ver: 2 },
-            attacks: ["Bite: 6d+6; Crush & Envenom", "Talon: 6d+30; Crush", "Venom: 5d; Pain"],
+            attacks: ["Bite: 6d+6; Crush & Envenom", "Talon: 6d+42; Crush", "Venom: 5d; Pain"],
             abilities: ["Deadly Bite", "Dive (charge) Only", "Venom: TN 7 Health save"]
         }
     ],
