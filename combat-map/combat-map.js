@@ -2771,12 +2771,11 @@ function snapDegToHexEdge(rad) {
             ? resolveCreatureArtConfig(...(opts.artCandidates || [name]))
             : null;
 
-        const effectiveParts = hasPersonalArt ? savedParts : (fallbackArt?.parts || []);
-        const effectiveGroupArt = hasPersonalArt ? savedGroupArt : (fallbackArt?.groupArt || null);
+        const effectiveParts = opts.artOverride ? [] : (hasPersonalArt ? savedParts : (fallbackArt?.parts || []));
+        const effectiveGroupArt = opts.artOverride || (hasPersonalArt ? savedGroupArt : (fallbackArt?.groupArt || null));
         const singleHexFallback = (count === 1 && !effectiveParts[0] && effectiveGroupArt)
             ? effectiveGroupArt
             : null;
-
         const offsetX = opts.offsetX || 0;
         const offsetY = opts.offsetY || 0;
         const catLower = String(opts.creatureCategory || "").toLowerCase();
@@ -3013,6 +3012,90 @@ function findMyCharacterHexes() {
         }
     }
 
+    const HYDRA_ONES = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen"];
+    const HYDRA_TENS = ["", "", "Twenty", "Thirty", "Forty", "Fifty", "Sixty", "Seventy", "Eighty", "Ninety"];
+
+    function numberToHydraWord(n) {
+        if (n >= 1 && n < 20) return HYDRA_ONES[n];
+        if (n >= 20 && n < 100) return `${HYDRA_TENS[Math.floor(n / 10)]}${HYDRA_ONES[n % 10]}`;
+        return String(n);
+    }
+
+    function findExistingHydraArtSrc(numIndex) {
+        const wordKey = normalizeCreatureArtKey(`Hydra${numberToHydraWord(numIndex)}`);
+        const numKey = normalizeCreatureArtKey(`Hydra${numIndex}`);
+        const matchesKey = (str) => {
+            const k = normalizeCreatureArtKey(str);
+            return k === wordKey || k === numKey;
+        };
+
+        const hexArtList = window.COMBAT_MAP_ASSETS?.hexArt || [];
+        const folderMatch = hexArtList.find(a => matchesKey(a.name) || matchesKey(extractAssetFilename(a.file)));
+        if (folderMatch?.file) return normalizeAssetPath("hex-art", folderMatch.file);
+
+        const imported = getUserArtPrefs().importedArt || [];
+        const uploadedMatch = imported.find(a => matchesKey(a.name));
+        if (uploadedMatch?.src) return uploadedMatch.src;
+
+        return null;
+    }
+
+    function getHydraTokenArt(numIndex, overflow = true) {
+        const n = Math.max(1, Math.round(numIndex));
+        for (let k = n; k >= 1; k--) {
+            const existingSrc = findExistingHydraArtSrc(k);
+            if (existingSrc) {
+                return { src: existingSrc, scale: 1, x: 0, y: 0, rotDeg: 0, overflow };
+            }
+            if (k <= 12) {
+                const src = normalizeAssetPath("hex-art", `Hydra${numberToHydraWord(k)}.png`);
+                return { src, scale: 1, x: 0, y: 0, rotDeg: 0, overflow };
+            }
+        }
+        return { src: normalizeAssetPath("hex-art", "HydraOne.png"), scale: 1, x: 0, y: 0, rotDeg: 0, overflow };
+    }
+
+    function isHydraHeadCreature(...names) {
+        return names.some(n => {
+            const s = String(n || "").toLowerCase();
+            return s.includes("hydra") && s.includes("head");
+        });
+    }
+
+    function isHydraBodyCreature(...names) {
+        return names.some(n => {
+            const s = String(n || "")
+                .replace(/^(?:(?:dire|grim|wise|zombie|skeletal|spectral|vampiric|revenant)\s+)+/i, "")
+                .replace(/\[body\]/gi, "")
+                .trim()
+                .toLowerCase();
+            return /^hydra\b/i.test(s) && !isHydraHeadCreature(n);
+        });
+    }
+
+    function resolveHydraArtOverride(candidateNames, inspectorSlots = null) {
+        if (isHydraHeadCreature(...candidateNames)) {
+            return getHydraTokenArt(1, false);
+        }
+        if (isHydraBodyCreature(...candidateNames)) {
+            if (Array.isArray(inspectorSlots)) {
+                const headCount = inspectorSlots
+                    .filter(s => isHydraHeadCreature(s.creature?.name, s.rawName))
+                    .reduce((sum, s) => sum + (s.instances?.length || 0), 0);
+                if (headCount >= 1) {
+                    return getHydraTokenArt(headCount, true);
+                }
+            }
+            let maxAvail = 12;
+            while (maxAvail < 99 && findExistingHydraArtSrc(maxAvail + 1)) {
+                maxAvail++;
+            }
+            const randIdx = Math.floor(Math.random() * maxAvail) + 1;
+            return getHydraTokenArt(randIdx, true);
+        }
+        return null;
+    }
+   
     function spawnCompendiumCreature(creatureName) {
         if (!creatureName || creatureName === "None") return;
         const comp = getSheetBridge()?.compendium || {};
@@ -3029,9 +3112,11 @@ function findMyCharacterHexes() {
         });
         if (!found) return;
         const notes = `VIT: ${found.vit} | Mana: ${found.mana} | Pace: ${found.pace} | Avoid: ${found.avoid}`;
+        const hydraOverride = resolveHydraArtOverride([found.name]);
         spawnCreatureGroup(found.name, found.size || "B", notes, "transparent", {
             creatureCategory: foundCat,
-            artCandidates: [found.name]
+            artCandidates: [found.name],
+            ...(hydraOverride ? { artOverride: hydraOverride } : {})
         });
     }
 
@@ -3075,10 +3160,12 @@ function findMyCharacterHexes() {
             `Avoid: ${c.avoid || "—"}`
         ];
         if (inst.notes && inst.notes.trim()) parts.push(`Notes: ${inst.notes.trim()}`);
+        const hydraOverride = resolveHydraArtOverride([c.name, slot.rawName], slots);
         spawnCreatureGroup(label, c.size || "B", parts.join(" | "), "transparent", {
             offsetX,
             creatureCategory: c.category || findCompendiumCategory(slot.rawName, c.name) || "",
-            artCandidates: [c.name, slot.rawName]
+            artCandidates: [c.name, slot.rawName],
+            ...(hydraOverride ? { artOverride: hydraOverride } : {})
         });
     }
 
