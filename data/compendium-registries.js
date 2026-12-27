@@ -1547,13 +1547,13 @@ const compendiumRegistry = {
         { 
             name: "Chimera [Body]", 
             description: "Chimeras have the head and forepaws of a lion, the head and rear of a goat, and the head of a venomous snake in lieu of a tail.",
-            size: "2B", 
+            size: "3B", 
             pace: "37", 
             vit: 60, 
             mana: 22, 
             avoid: "6d+8; cc4", 
             aspects: { dex: 10, hel: 12, str: 12, act: 6, int: 2, ver: 2 }, 
-            attacks: ["Claw: 6d+5; Bash, Crush, or Slash", "Trample: 6d+6; Bash"],
+            attacks: ["Claw: 6d+5; Bash, Crush, or Slash", "Trample: 6d+12; Bash"],
             abilities: ["Light Hide"]
         },
         { 
