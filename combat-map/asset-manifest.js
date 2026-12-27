@@ -29,6 +29,7 @@ window.COMBAT_MAP_ASSETS = {
        { name: "Boar-croc", file: "BoarCroc.png" },
        { name: "Camel", file: "Camel.png" },
        { name: "Cat", file: "Cat.png" },
+       { name: "Cloudwyrm", file: "Cloudwyrm.png" },
        { name: "Crocodile", file: "Crocodile.png" },
        { name: "Dog", file: "Dog.png" },
        { name: "Eagle", file: "Eagle.png" },
@@ -36,6 +37,8 @@ window.COMBAT_MAP_ASSETS = {
        { name: "Fire Hawk", file: "FireHawk.png" },
        { name: "Fire Lion", file: "FireLion.png" },
        { name: "Frost Wolf", file: "FrostWolf.png" },
+       { name: "Firewyrm", file: "Firewyrm.png" },
+       { name: "Frostwyrm", file: "Frostwyrm.png" },
        { name: "Giant Eagle", file: "GiantEagle.png" },
        { name: "Giant Hawk", file: "GiantHawk.png" },
        { name: "Giant Raven", file: "GiantRaven.png" },
@@ -49,6 +52,7 @@ window.COMBAT_MAP_ASSETS = {
        { name: "Glow Lion", file: "GlowLion.png" },
        { name: "Glow Quadricorn", file: "GlowQuadricorn.png" },
        { name: "Glow Wolf", file: "GlowWolf.png" },
+       { name: "Glowwyrm", file: "Glowwyrm.png" },
        { name: "Gnole", file: "GnoleWarrior.png" },
        { name: "Goblin", file: "GoblinSpear.png" },
        { name: "Gorilla", file: "Gorilla.png" },
@@ -86,6 +90,7 @@ window.COMBAT_MAP_ASSETS = {
        { name: "Quadricorn", file: "Quadricorn.png" },
        { name: "Rat", file: "Rat.png" },
        { name: "Raven", file: "Raven.png" },
+       { name: "Sarpa", file: "Sarpa.png" },
        { name: "Screeching Eagle", file: "ScreechingEagle.png" },
        { name: "Shadowcat", file: "Shadowcat.png" },
        { name: "Six-paw Hyena", file: "SixpawHyena.png" },
@@ -170,6 +175,11 @@ creatureArt: {
        "Wasp, Giant": { file: "GiantWasp.png", scale: 0.60, y: -2, overflow: true },
        "Wolf": { file: "Wolf.png", overflow: true },
        "Wolf, Frost": { file: "FrostWolf.png", overflow: true },
-       "Wolf, Glow": { file: "GlowWolf.png", overflow: true }
+       "Wolf, Glow": { file: "GlowWolf.png", overflow: true },
+       "Wyrm, Cloud-": { file: "Cloudwyrm.png", overflow: true },
+       "Wyrm, Fire-": { file: "Firewyrm.png", overflow: true },
+       "Wyrm, Frost-": { file: "Frostwyrm.png", overflow: true },
+       "Wyrm, Glow-": { file: "Glowwyrm.png", overflow: true },
+       "Wyrm [Sarpa]": { file: "Sarpa.png", overflow: true }
     }
 };
