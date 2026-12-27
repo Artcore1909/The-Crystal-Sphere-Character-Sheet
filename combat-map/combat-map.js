@@ -3040,19 +3040,19 @@ function findMyCharacterHexes() {
         return null;
     }
 
-    function getHydraTokenArt(numIndex, overflow = true) {
+    function getHydraTokenArt(numIndex, overflow = true, scale = 1, y = 0) {
         const n = Math.max(1, Math.round(numIndex));
         for (let k = n; k >= 1; k--) {
             const existingSrc = findExistingHydraArtSrc(k);
             if (existingSrc) {
-                return { src: existingSrc, scale: 1, x: 0, y: 0, rotDeg: 0, overflow };
+                return { src: existingSrc, scale, x: 0, y, rotDeg: 0, overflow };
             }
             if (k <= 12) {
                 const src = normalizeAssetPath("hex-art", `Hydra${numberToHydraWord(k)}.png`);
-                return { src, scale: 1, x: 0, y: 0, rotDeg: 0, overflow };
+                return { src, scale, x: 0, y, rotDeg: 0, overflow };
             }
         }
-        return { src: normalizeAssetPath("hex-art", "HydraOne.png"), scale: 1, x: 0, y: 0, rotDeg: 0, overflow };
+        return { src: normalizeAssetPath("hex-art", "HydraOne.png"), scale, x: 0, y, rotDeg: 0, overflow };
     }
 
     function isHydraHeadCreature(...names) {
@@ -3075,7 +3075,7 @@ function findMyCharacterHexes() {
 
     function resolveHydraArtOverride(candidateNames, inspectorSlots = null) {
         if (isHydraHeadCreature(...candidateNames)) {
-            return getHydraTokenArt(1, false);
+            return getHydraTokenArt(1, false, 2.3, 90);
         }
         if (isHydraBodyCreature(...candidateNames)) {
             if (Array.isArray(inspectorSlots)) {
