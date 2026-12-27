@@ -138,6 +138,7 @@ creatureArt: {
        // },
        "Antlion": { file: "Antlion.png", overflow: true },
        "Badgerknight": { file: "Badgerknight.png", overflow: true },
+       "Basilisk": { file: "Basilisk.png", scale: 0.55, overflow: true },
        "Bear": { file: "Bear.png", overflow: true },
        "Bear, Glow": { file: "GlowBear.png", overflow: true },
        "Bear, Sun": { file: "SunBear.png", overflow: true },
