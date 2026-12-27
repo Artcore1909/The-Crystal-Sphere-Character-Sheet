@@ -3095,6 +3095,10 @@ function findMyCharacterHexes() {
         }
         return null;
     }
+
+   function isMultiHeadPart(...names) {
+        return names.some(n => /\[[^\]]*head\]/i.test(String(n || "")));
+    }
    
     function spawnCompendiumCreature(creatureName) {
         if (!creatureName || creatureName === "None") return;
@@ -3178,8 +3182,15 @@ function findMyCharacterHexes() {
         flushAllCoalescedUndo();
         activeSpawnBatch = { objects: [], groups: [] };
         try {
+            const hasHydraBody = slots.some(s => isHydraBodyCreature(s.creature?.name, s.rawName));
+            const slotsToSpawn = slots.filter(s => {
+                if (isMultiHeadPart(s.creature?.name, s.rawName) || s.creature?.isHeadPart) return false;
+                if (hasHydraBody && isHydraHeadCreature(s.creature?.name, s.rawName)) return false;
+                return true;
+            });
+
             let cursorX = 0;
-            slots.forEach(slot => {
+            slotsToSpawn.forEach(slot => {
                 const { baseSize } = parseSheetSizeCode(slot.creature.size || "B");
                 const r = BASE_R * (SIZE_MULT[baseSize] || 1);
                 slot.instances.forEach((_, instIdx) => {
