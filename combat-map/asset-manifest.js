@@ -15,6 +15,7 @@ window.COMBAT_MAP_ASSETS = {
        { name: "Grasslands", file: "Grasslands.jpg" },
        { name: "Grassy Field", file: "GrassyField.jpg" },
        { name: "Grassy Field 2", file: "GrassyField2.jpg" },
+       { name: "Imperial Plains 1", file: "ImperialPlains_1.jpg" },
        { name: "River", file: "River.jpg" },
        { name: "Roadside Camp", file: "RoadsideCamp.jpg" },
        { name: "Snowscape", file: "Snowscape.jpg" },
