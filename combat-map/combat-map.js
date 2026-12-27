@@ -2721,6 +2721,7 @@ function snapDegToHexEdge(rad) {
             hidden: !!opts.hidden,
             ownerUid: opts.ownerUid || currentUid,
             ownerName: opts.ownerName || currentName,
+            creatureCategory: opts.creatureCategory || null,
             spawnMeta: opts.spawnMeta || null
         };
         scene.objects.push(obj);
@@ -2778,7 +2779,23 @@ function snapDegToHexEdge(rad) {
 
         const offsetX = opts.offsetX || 0;
         const offsetY = opts.offsetY || 0;
-        const baseZ = getNextZ();
+        const catLower = String(opts.creatureCategory || "").toLowerCase();
+        const isAnimalOrBeast = catLower === "animal" || catLower === "beast" || opts.role === "mount";
+        const span = fallbackArt?.serpentine ? count : 1;
+        let baseZ = getNextZ();
+
+        if (isAnimalOrBeast) {
+            const anthropoidZs = scene.objects
+                .filter(o => o.creatureCategory === "Anthropoid" || o.spawnMeta?.role === "character")
+                .map(o => o.zIndex || 0);
+            if (anthropoidZs.length > 0) {
+                const minAnthroZ = Math.min(...anthropoidZs);
+                if (baseZ + span - 1 >= minAnthroZ) {
+                    baseZ = minAnthroZ - span;
+                }
+            }
+        }
+
         const createdObjs = [];
 
         for (let i = 0; i < count; i++) {
@@ -2796,9 +2813,11 @@ function snapDegToHexEdge(rad) {
                 artX: typeof pEntry === "object" && pEntry ? (pEntry.x || 0) : 0,
                 artY: typeof pEntry === "object" && pEntry ? (pEntry.y || 0) : 0,
                 artRotDeg: typeof pEntry === "object" && pEntry ? (pEntry.rotDeg || 0) : 0,
-                ...(fallbackArt?.serpentine ? { artFitMode: "tile", artScale: fallbackArt.serpentine.scale ?? 1, zIndex: baseZ + (count - 1 - i) } : {}),
+                zIndex: fallbackArt?.serpentine ? baseZ + (count - 1 - i) : baseZ,
+                ...(fallbackArt?.serpentine ? { artFitMode: "tile", artScale: fallbackArt.serpentine.scale ?? 1 } : {}),
                 ...(typeof pEntry === "object" && pEntry && typeof pEntry.overflow === "boolean" ? { artOverflow: pEntry.overflow } : {}),
                 groupId,
+                creatureCategory: opts.creatureCategory || null,
                 spawnMeta: opts.role ? { role: opts.role, key: opts.prefKey, partIndex: i } : null,
                 skipSelect: true
             });
@@ -2859,8 +2878,20 @@ function snapDegToHexEdge(rad) {
         const charKey = sBridge ? name.toLowerCase() : name.toLowerCase();
         spawnCreatureGroup(name, rSize, notes, "transparent", {
             role: "character",
-            prefKey: charKey
+            prefKey: charKey,
+            creatureCategory: "Anthropoid"
         });
+    }
+
+    function findCompendiumCategory(...candidateNames) {
+        const comp = getSheetBridge()?.compendium || {};
+        const targets = candidateNames.filter(Boolean).map(n => String(n).trim().toLowerCase());
+        for (const [cat, arr] of Object.entries(comp)) {
+            if (Array.isArray(arr) && arr.some(c => targets.includes(String(c.name || "").trim().toLowerCase()))) {
+                return cat;
+            }
+        }
+        return "";
     }
 
 function findMyCharacterHexes() {
@@ -2935,6 +2966,7 @@ function findMyCharacterHexes() {
         spawnCreatureGroup(mName, m.size || "2B", notes, "transparent", {
             role: "mount",
             prefKey: (m.catalogName || mName).toLowerCase(),
+            creatureCategory: findCompendiumCategory(m.catalogName, mName) || "Beast",
             artCandidates: [mName, m.catalogName]
         });
     }
@@ -2949,6 +2981,7 @@ function findMyCharacterHexes() {
             role: "pet",
             prefKey: `pet_${idx + 1}`,
             offsetX,
+            creatureCategory: findCompendiumCategory(p.catalogName, pName) || "Beast",
             artCandidates: [pName, p.catalogName]
         });
     }
@@ -2984,12 +3017,20 @@ function findMyCharacterHexes() {
         if (!creatureName || creatureName === "None") return;
         const comp = getSheetBridge()?.compendium || {};
         let found = null;
-        Object.values(comp).forEach(arr => {
-            if (!found && Array.isArray(arr)) found = arr.find(c => c.name === creatureName);
+        let foundCat = "";
+        Object.entries(comp).forEach(([cat, arr]) => {
+            if (!found && Array.isArray(arr)) {
+                const match = arr.find(c => c.name === creatureName);
+                if (match) {
+                    found = match;
+                    foundCat = cat;
+                }
+            }
         });
         if (!found) return;
         const notes = `VIT: ${found.vit} | Mana: ${found.mana} | Pace: ${found.pace} | Avoid: ${found.avoid}`;
         spawnCreatureGroup(found.name, found.size || "B", notes, "transparent", {
+            creatureCategory: foundCat,
             artCandidates: [found.name]
         });
     }
@@ -3036,6 +3077,7 @@ function findMyCharacterHexes() {
         if (inst.notes && inst.notes.trim()) parts.push(`Notes: ${inst.notes.trim()}`);
         spawnCreatureGroup(label, c.size || "B", parts.join(" | "), "transparent", {
             offsetX,
+            creatureCategory: c.category || findCompendiumCategory(slot.rawName, c.name) || "",
             artCandidates: [c.name, slot.rawName]
         });
     }
