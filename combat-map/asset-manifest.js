@@ -190,6 +190,7 @@ creatureArt: {
        "Lion, Fire": { file: "FireLion.png", overflow: true },
        "Lion, Glow": { file: "GlowLion.png", overflow: true },
        "Lion, Mountain": { file: "MountainLion.png", overflow: true },
+       "Oni-hiryū": { file: "WyvernMount.png", overflow: true },
        "Pegasus": { file: "Pegasus.png", overflow: true },
        "Phoenix": { file: "Phoenix.png", overflow: true },
        "Pony": { file: "Pony.png", overflow: true },
