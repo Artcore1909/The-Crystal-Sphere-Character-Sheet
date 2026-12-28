@@ -2766,18 +2766,6 @@
             requestRender();
             return;
         }
-
-        if (ds.type === "draw_brush") {
-            if (ds.createdObjs.length > 0) {
-                uiState.selectedIds = ds.createdObjs.map(o => o.id);
-                uiState.activeId = ds.createdObjs[0].id;
-                renderSidebar();
-                emitObjectsChanged(ds.createdObjs);
-            }
-            requestRender();
-            return;
-        }
-
         if (ds.type === "boxselect") {
             if (ds.hasDragged) {
                 const minSx = Math.min(ds.startSx, ds.curSx);
@@ -4600,7 +4588,7 @@ function findMyCharacterHexes() {
         tab.innerHTML = `
             <div class="cm-root">
                 <div class="cm-topbar">
-                    
+                    <div class="cm-toolbar-group">
                         <button type="button" id="cm-tool-select" class="cm-btn active">Select / Move</button>
                         <button type="button" id="cm-tool-boxselect" class="cm-btn" title="Drag a box to select multiple hexes (or hold Shift+Drag in Select mode)">Box Select</button>
                         <button type="button" id="cm-tool-pan" class="cm-btn">Pan</button>
@@ -5663,15 +5651,16 @@ function findMyCharacterHexes() {
                 else scheduleObjectsChanged([activeObj]);
             };
 
-            const grpSpanBtn = document.getElementById("cm-grp-art-span");
-            if (grpSpanBtn && activeObj.groupId && canEditGroupMetadata(activeObj.groupId)) {
-               const serpBendBtn = document.getElementById("cm-serp-bend-toggle");
+            const serpBendBtn = document.getElementById("cm-serp-bend-toggle");
             if (serpBendBtn) {
                 serpBendBtn.onclick = () => {
                     uiState.serpentineBend = !uiState.serpentineBend;
                     renderSidebar();
                 };
             }
+
+            const grpSpanBtn = document.getElementById("cm-grp-art-span");
+            if (grpSpanBtn && activeObj.groupId && canEditGroupMetadata(activeObj.groupId)) {
                 grpSpanBtn.onclick = () => {
                     const chosenSrc = artSel.value || activeObj.artSrc || "";
                     if (!chosenSrc) {
