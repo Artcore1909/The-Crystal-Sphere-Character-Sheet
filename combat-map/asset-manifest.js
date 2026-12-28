@@ -87,6 +87,8 @@ window.COMBAT_MAP_ASSETS = {
        { name: "Gules Dragon", file: "GulesDragon.png" },
        { name: "Half-elf (Female)", file: "HalfelfHuman.png", category: "anthropoid", x: -2, y: 2 },
        { name: "Half-elf (Male)", file: "HalfelfMale.png", category: "anthropoid", x: -2, y: 2 },
+       { name: "Harpy (Beautiful)", file: "HarpyBeautiful.png" },
+       { name: "Harpy (Hideous)", file: "HarpyHideous.png" },
        { name: "Hawk", file: "Hawk.png" },
        { name: "Hellhound", file: "Hellhound.png" },
        { name: "Horse", file: "Horse.png" },
@@ -170,6 +172,7 @@ window.COMBAT_MAP_ASSETS = {
        { name: "Wild Canivir (Female)", file: "WildCanivirFemale.png", category: "anthropoid", x: -3, y: 3 },
        { name: "Wild Canivir (Male)", file: "WildCanivirMale.png", category: "anthropoid", x: -3, y: 2 },
        { name: "Wolf", file: "Wolf.png" },
+       { name: "Wyvern", file: "Wyvern.png" },
        { name: "Yellow Drake", file: "YellowDrake.png" }
     ],
 creatureArt: {
@@ -273,6 +276,7 @@ creatureArt: {
        "Wyrm, Fire-": { file: "Firewyrm.png", overflow: true },
        "Wyrm, Frost-": { file: "Frostwyrm.png", overflow: true },
        "Wyrm, Glow-": { file: "Glowwyrm.png", overflow: true },
-       "Wyrm [Sarpa]": { file: "Sarpa.png", overflow: true }
+       "Wyrm [Sarpa]": { file: "Sarpa.png", overflow: true },
+       "Wyvern": { file: "Wyvern.png", overflow: true }
     }
 };
