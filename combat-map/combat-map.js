@@ -4633,10 +4633,12 @@ function findMyCharacterHexes() {
                         <span style="opacity:0.35;">|</span>
                         <span style="font-size:0.75rem;font-weight:bold;">Stamp:</span>
                         <select id="cm-toolbar-comp-sel" class="cm-select" style="width:auto;max-width:210px;">
-                            <option value="__hex__:A">Empty Hex (Size A)</option>
-                            <option value="__hex__:B" selected>Empty Hex (Size B)</option>
-                            <option value="__hex__:C">Empty Hex (Size C)</option>
-                            <option value="__hex__:D">Empty Hex (Size D)</option>
+                            <optgroup label="Objects">
+                                <option value="__hex__:A">Empty Hex (Size A)</option>
+                                <option value="__hex__:B" selected>Empty Hex (Size B)</option>
+                                <option value="__hex__:C">Empty Hex (Size C)</option>
+                                <option value="__hex__:D">Empty Hex (Size D)</option>
+                            </optgroup>
                         </select>
                         <span style="opacity:0.35;">|</span>
                         <button type="button" id="cm-add-freenote" class="cm-btn">+ Text</button>
@@ -4917,7 +4919,7 @@ function findMyCharacterHexes() {
             const emptyHexOpts = ["A", "B", "C", "D"]
                 .map(sz => `<option value="__hex__:${sz}">Empty Hex (Size ${sz})</option>`)
                 .join("");
-            tbCompSel.innerHTML = `${emptyHexOpts}${groupsHtml}`;
+            tbCompSel.innerHTML = `<optgroup label="Objects">${emptyHexOpts}</optgroup>${groupsHtml}`;
             if (prev && Array.from(tbCompSel.options).some(o => o.value === prev)) {
                 tbCompSel.value = prev;
             } else {
