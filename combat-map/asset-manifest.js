@@ -50,7 +50,7 @@ window.COMBAT_MAP_ASSETS = {
        { name: "Constrictor Snake", file: "ConstrictorSnake.png" },
        { name: "Crocodile", file: "Crocodile.png" },
        { name: "Dog", file: "Dog.png" },
-       { name: "Derro (Female)", file: "DerroFemale.png", category: "anthropoid" },
+       { name: "Derro (Female)", file: "DerroFemale.png", category: "anthropoid", x: -2, y: 2 },
        { name: "Derro (Male)", file: "DerroMale.png", category: "anthropoid", x: -4, y: 3 },
        { name: "Dwarf (Female)", file: "DwarfFemale.png", category: "anthropoid", y: 2 },
        { name: "Dwarf (Male)", file: "DwarfMale.png", category: "anthropoid", x: -3, y: 2 },
