@@ -4642,12 +4642,11 @@ function findMyCharacterHexes() {
                         <button type="button" class="cm-btn cm-add-size" data-size="D" title="Click or drag on map to place Size D (3&quot;) hexes">D (3")</button>
                         <button type="button" id="cm-draw-mode-toggle" class="cm-btn" title="Switch between drawing straight lines or freehand brush strokes">Draw: Line</button>
                         <span style="opacity:0.35;">|</span>
-                        <span style="font-size:0.75rem;font-weight:bold;">Spawn Creature:</span>
+                        <span style="font-size:0.75rem;font-weight:bold;">Add Creature:</span>
                         <select id="cm-toolbar-comp-sel" class="cm-select" style="width:auto;max-width:195px;">
                             <option value="None">-- Select Creature --</option>
                         </select>
-                        <button type="button" id="cm-toolbar-comp-add" class="cm-btn" title="Spawn one at map center">Add</button>
-                        <button type="button" id="cm-toolbar-comp-draw" class="cm-btn" title="Click or drag (Line/Brush) on the map to place multiple">Draw / Brush</button>
+                        <button type="button" id="cm-toolbar-comp-draw" class="cm-btn" title="Click or drag (Line/Brush) on the map to place the selected creature">Draw</button>
                         <span style="opacity:0.35;">|</span>
                         <button type="button" id="cm-add-freenote" class="cm-btn">+ Text</button>
                     </div>
@@ -4847,24 +4846,17 @@ function findMyCharacterHexes() {
         if (tbCompSel) {
             tbCompSel.onchange = () => {
                 const val = tbCompSel.value;
-                if (uiState.tool === "draw" && uiState.drawCreature) {
-                    if (!val || val === "None") {
-                        setTool("select");
-                    } else {
-                        uiState.drawCreature = val;
-                        const info = findCompendiumCreatureByName(val);
-                        if (info) uiState.drawSize = parseSheetSizeCode(info.found.size || "B").baseSize;
-                        requestRender();
-                    }
+                if (!val || val === "None") {
+                    if (uiState.tool === "draw" && uiState.drawCreature) setTool("select");
+                    else uiState.drawCreature = null;
+                } else {
+                    uiState.drawCreature = val;
+                    const info = findCompendiumCreatureByName(val);
+                    uiState.drawSize = info ? parseSheetSizeCode(info.found.size || "B").baseSize : "B";
+                    setTool("draw");
                 }
             };
         }
-
-        document.getElementById("cm-toolbar-comp-add").onclick = () => {
-            const name = document.getElementById("cm-toolbar-comp-sel")?.value;
-            if (!name || name === "None") return;
-            spawnCompendiumCreature(name);
-        };
 
         document.getElementById("cm-toolbar-comp-draw").onclick = () => {
             const name = document.getElementById("cm-toolbar-comp-sel")?.value;
