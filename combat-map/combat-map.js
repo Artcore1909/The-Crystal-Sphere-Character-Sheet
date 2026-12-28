@@ -4533,11 +4533,14 @@ function findMyCharacterHexes() {
             userPrefs.importedArt.map(a => `<option value="${escapeHtml(a.src)}">${escapeHtml(a.name)} (My Art)</option>`).join("");
 
         const comp = getSheetBridge()?.compendium || {};
-        const compNames = [];
-        Object.values(comp).forEach(arr => {
-            if (Array.isArray(arr)) arr.forEach(c => compNames.push(c.name));
-        });
-        compNames.sort((a, b) => a.localeCompare(b));
+        const compGroupsHtml = Object.entries(comp)
+            .filter(([, arr]) => Array.isArray(arr) && arr.length > 0)
+            .sort(([aCat], [bCat]) => aCat.localeCompare(bCat, undefined, { sensitivity: "base" }))
+            .map(([cat, arr]) => {
+                const sorted = [...arr].sort((a, b) => (a.name || "").localeCompare(b.name || "", undefined, { sensitivity: "base" }));
+                return `<optgroup label="${escapeHtml(cat)}">${sorted.map(c => `<option value="${escapeHtml(c.name)}">${escapeHtml(c.name)}</option>`).join("")}</optgroup>`;
+            })
+            .join("");
 
         const pets = getSheetBridge()?.getState?.()?.pets || [];
         const savedScenes = getSavedScenes();
@@ -4730,7 +4733,7 @@ function findMyCharacterHexes() {
                     <div style="display:flex;gap:4px;">
                         <select id="cm-spawn-comp-sel" class="cm-select" style="flex:1;">
                             <option value="None">-- Select Creature --</option>
-                            ${compNames.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join("")}
+                            ${compGroupsHtml}
                         </select>
                         <button type="button" class="cm-btn" id="cm-spawn-comp-btn" style="flex-shrink:0;">Add</button>
                     </div>
