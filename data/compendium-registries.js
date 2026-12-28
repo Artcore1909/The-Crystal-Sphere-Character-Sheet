@@ -1678,7 +1678,7 @@ const compendiumRegistry = {
         {
             name: "Harpy",
             description: "Harpies live exclusively on the Isle of Ver east of the mainland. They resemble the top half of either a beautiful or hideous woman with the wings and talons of a bird. Harpies regularly swarm ships, steal any food they can lay hold of, and shit on anything and everything they fly over. If a target so much as touches the Harpy’s guano, he is poisoned. Harpies are also known to carry off sailors (size B or smaller) and drop them from great height into the sea or against the rocks.",
-            size: "B",
+            size: "2A",
             pace: "37 fly; 8 land",
             vit: 31,
             mana: 40,
