@@ -21,9 +21,10 @@
     let canvas, ctx, stageWrapper, overlayLayer, rulerPill;
 
     let uiState = {
-        tool: "select", // "select" | "boxselect" | "pan" | "ruler" | "draw"
+        tool: "select",
         drawSize: "B",
-        drawMode: "line", // "line" | "brush"
+        drawMode: "line",
+        lastDrawMode: "line",
         drawCreature: null,
         serpentineBend: false,
         hoverWorld: null,
@@ -4599,7 +4600,7 @@ function findMyCharacterHexes() {
         tab.innerHTML = `
             <div class="cm-root">
                 <div class="cm-topbar">
-                    <div class="cm-toolbar-group">
+                    
                         <button type="button" id="cm-tool-select" class="cm-btn active">Select / Move</button>
                         <button type="button" id="cm-tool-boxselect" class="cm-btn" title="Drag a box to select multiple hexes (or hold Shift+Drag in Select mode)">Box Select</button>
                         <button type="button" id="cm-tool-pan" class="cm-btn">Pan</button>
@@ -4635,18 +4636,20 @@ function findMyCharacterHexes() {
 
                 <div class="cm-topbar">
                     <div class="cm-toolbar-group">
-                        <span style="font-size:0.75rem;font-weight:bold;">Add Hex:</span>
-                        <button type="button" class="cm-btn cm-add-size" data-size="A" title="Click or drag on map to place Size A (½&quot;) hexes">A (½")</button>
-                        <button type="button" class="cm-btn cm-add-size" data-size="B" title="Click or drag on map to place Size B (1&quot;) hexes">B (1")</button>
-                        <button type="button" class="cm-btn cm-add-size" data-size="C" title="Click or drag on map to place Size C (2&quot;) hexes">C (2")</button>
-                        <button type="button" class="cm-btn cm-add-size" data-size="D" title="Click or drag on map to place Size D (3&quot;) hexes">D (3")</button>
-                        <button type="button" id="cm-draw-mode-toggle" class="cm-btn" title="Switch between drawing straight lines or freehand brush strokes">Draw: Line</button>
-                        <span style="opacity:0.35;">|</span>
-                        <span style="font-size:0.75rem;font-weight:bold;">Add Creature:</span>
-                        <select id="cm-toolbar-comp-sel" class="cm-select" style="width:auto;max-width:195px;">
-                            <option value="None">-- Select Creature --</option>
+                        <span style="font-size:0.75rem;font-weight:bold;">Tool:</span>
+                        <select id="cm-draw-mode-select" class="cm-select" style="width:auto;max-width:130px;" title="Choose a stamping tool (Line or Brush)">
+                            <option value="none">None (Off)</option>
+                            <option value="line">Line</option>
+                            <option value="brush">Brush</option>
                         </select>
-                        <button type="button" id="cm-toolbar-comp-draw" class="cm-btn" title="Click or drag (Line/Brush) on the map to place the selected creature">Draw</button>
+                        <span style="opacity:0.35;">|</span>
+                        <span style="font-size:0.75rem;font-weight:bold;">Stamp:</span>
+                        <select id="cm-toolbar-comp-sel" class="cm-select" style="width:auto;max-width:210px;">
+                            <option value="__hex__:A">Empty Hex (Size A)</option>
+                            <option value="__hex__:B" selected>Empty Hex (Size B)</option>
+                            <option value="__hex__:C">Empty Hex (Size C)</option>
+                            <option value="__hex__:D">Empty Hex (Size D)</option>
+                        </select>
                         <span style="opacity:0.35;">|</span>
                         <button type="button" id="cm-add-freenote" class="cm-btn">+ Text</button>
                     </div>
@@ -4730,24 +4733,38 @@ function findMyCharacterHexes() {
     }
 
     function bindTopbarEvents() {
+        const applyStampSelection = (val) => {
+            if (!val || val.startsWith("__hex__:")) {
+                uiState.drawCreature = null;
+                uiState.drawSize = (val && val.split(":")[1]) || "B";
+            } else {
+                uiState.drawCreature = val;
+                const info = findCompendiumCreatureByName(val);
+                uiState.drawSize = info ? parseSheetSizeCode(info.found.size || "B").baseSize : "B";
+            }
+        };
+
         const setTool = (tool) => {
             uiState.tool = tool;
             uiState.dragState = null;
             ["select", "boxselect", "pan", "ruler"].forEach(t => {
                 document.getElementById(`cm-tool-${t}`)?.classList.toggle("active", t === tool);
             });
-            document.querySelectorAll(".cm-add-size").forEach(btn => {
-                btn.classList.toggle("active", tool === "draw" && !uiState.drawCreature && btn.dataset.size === uiState.drawSize);
-            });
-            document.getElementById("cm-toolbar-comp-draw")?.classList.toggle("active", tool === "draw" && !!uiState.drawCreature);
+            const drawSel = document.getElementById("cm-draw-mode-select");
+            if (drawSel) {
+                drawSel.value = tool === "draw" ? (uiState.drawMode || "line") : "none";
+                drawSel.classList.toggle("active", tool === "draw");
+            }
+            if (tool === "draw") {
+                const stampVal = document.getElementById("cm-toolbar-comp-sel")?.value || "__hex__:B";
+                applyStampSelection(stampVal);
+            }
             if (tool !== "ruler") {
                 uiState.rulerStart = null;
                 uiState.rulerEnd = null;
             }
             if (tool !== "draw") {
                 uiState.hoverWorld = null;
-                uiState.drawCreature = null;
-                document.getElementById("cm-toolbar-comp-draw")?.classList.remove("active");
             }
             if (canvas) {
                 canvas.style.cursor = (tool === "draw" || tool === "ruler" || tool === "boxselect")
@@ -4818,25 +4835,15 @@ function findMyCharacterHexes() {
         const popBtn = document.getElementById("cm-btn-popout");
         if (popBtn) popBtn.onclick = openPopoutMapWindow;
 
-        document.querySelectorAll(".cm-add-size").forEach(btn => {
-            btn.onclick = () => {
-                const chosenSize = btn.dataset.size;
-                if (uiState.tool === "draw" && !uiState.drawCreature && uiState.drawSize === chosenSize) {
+        const drawModeSel = document.getElementById("cm-draw-mode-select");
+        if (drawModeSel) {
+            drawModeSel.onchange = () => {
+                const val = drawModeSel.value;
+                if (val === "none") {
                     setTool("select");
                 } else {
-                    uiState.drawCreature = null;
-                    uiState.drawSize = chosenSize;
-                    setTool("draw");
-                }
-            };
-        });
-
-        const drawModeBtn = document.getElementById("cm-draw-mode-toggle");
-        if (drawModeBtn) {
-            drawModeBtn.onclick = () => {
-                uiState.drawMode = uiState.drawMode === "line" ? "brush" : "line";
-                drawModeBtn.textContent = uiState.drawMode === "line" ? "Draw: Line" : "Draw: Brush";
-                if (uiState.tool !== "draw") {
+                    uiState.drawMode = val;
+                    uiState.lastDrawMode = val;
                     setTool("draw");
                 }
             };
@@ -4845,34 +4852,15 @@ function findMyCharacterHexes() {
         const tbCompSel = document.getElementById("cm-toolbar-comp-sel");
         if (tbCompSel) {
             tbCompSel.onchange = () => {
-                const val = tbCompSel.value;
-                if (!val || val === "None") {
-                    if (uiState.tool === "draw" && uiState.drawCreature) setTool("select");
-                    else uiState.drawCreature = null;
-                } else {
-                    uiState.drawCreature = val;
-                    const info = findCompendiumCreatureByName(val);
-                    uiState.drawSize = info ? parseSheetSizeCode(info.found.size || "B").baseSize : "B";
+                applyStampSelection(tbCompSel.value);
+                if (uiState.tool !== "draw") {
+                    uiState.drawMode = uiState.lastDrawMode || "line";
                     setTool("draw");
+                } else {
+                    requestRender();
                 }
             };
         }
-
-        document.getElementById("cm-toolbar-comp-draw").onclick = () => {
-            const name = document.getElementById("cm-toolbar-comp-sel")?.value;
-            if (!name || name === "None") {
-                alert("Select a creature from the dropdown first.");
-                return;
-            }
-            if (uiState.tool === "draw" && uiState.drawCreature === name) {
-                setTool("select");
-            } else {
-                uiState.drawCreature = name;
-                const info = findCompendiumCreatureByName(name);
-                uiState.drawSize = info ? parseSheetSizeCode(info.found.size || "B").baseSize : "B";
-                setTool("draw");
-            }
-        };
         document.getElementById("cm-add-freenote").onclick = addFreeTextNote;
         document.getElementById("cm-vis-toggle-sel").onclick = toggleSelectedVisibility;
         document.getElementById("cm-vis-selected").onclick = makeSelectedVisible;
@@ -4928,7 +4916,7 @@ function findMyCharacterHexes() {
 
         const tbCompSel = document.getElementById("cm-toolbar-comp-sel");
         if (tbCompSel) {
-            const prev = tbCompSel.value || "None";
+            const prev = tbCompSel.value || "__hex__:B";
             const comp = getSheetBridge()?.compendium || {};
             const groupsHtml = Object.entries(comp)
                 .filter(([, arr]) => Array.isArray(arr) && arr.length > 0)
@@ -4938,10 +4926,20 @@ function findMyCharacterHexes() {
                     return `<optgroup label="${escapeHtml(cat)}">${sorted.map(c => `<option value="${escapeHtml(c.name)}">${escapeHtml(c.name)}</option>`).join("")}</optgroup>`;
                 })
                 .join("");
-            tbCompSel.innerHTML = `<option value="None">-- Select Creature --</option>${groupsHtml}`;
+            const emptyHexOpts = ["A", "B", "C", "D"]
+                .map(sz => `<option value="__hex__:${sz}">Empty Hex (Size ${sz})</option>`)
+                .join("");
+            tbCompSel.innerHTML = `${emptyHexOpts}${groupsHtml}`;
             if (prev && Array.from(tbCompSel.options).some(o => o.value === prev)) {
                 tbCompSel.value = prev;
+            } else {
+                tbCompSel.value = "__hex__:B";
             }
+        }
+        const drawSel = document.getElementById("cm-draw-mode-select");
+        if (drawSel) {
+            drawSel.value = uiState.tool === "draw" ? (uiState.drawMode || "line") : "none";
+            drawSel.classList.toggle("active", uiState.tool === "draw");
         }
         updateVisibilityButtonsState();
     }
