@@ -427,6 +427,10 @@ const tooltipRegistry = {
         title: "Inept",
         description: "The creature has only one Mana."
     },
+    "ink_cloud": {
+        title: "Ink Cloud",
+        description: "As a Free Action, the creature jettisons Ink into the water. On the following pulse and for six pulses thereafter, the water is completely opaque."
+    },
     "inundate_being": {
         title: "Inundate Being",
         description: "When in control of a Grapple, a fluid elemental can force itself into the lungs of its target, causing them to asphyxiate. It is important to note that if a sand elemental dies whilst inundating its victim, the process of removing it requires a rite of Heal Wounds."
