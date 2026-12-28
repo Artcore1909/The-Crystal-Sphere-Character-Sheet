@@ -1864,7 +1864,7 @@ const compendiumRegistry = {
         {
             name: "Wyvern",
             description: "Wyverns greatly resemble drakes except that they have longer necks and maws and have 2 legs only. Wyverns will carry off size B or smaller prey but will actually ground themselves to fight larger prey if they are hungry enough. 3-6 wyverns will surround a group of larger prey and close in upon them snapping at any who attempt to escape. Their bite is their only weapon when grounded, but it injects a lethal venom. Wyvern venom glands are highly sought after as they are necessary for an effective antivenom.",
-            size: "2B",
+            size: "5B",
             pace: "37 fly; 9 land",
             vit: 50,
             mana: 22,
