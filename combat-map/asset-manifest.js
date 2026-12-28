@@ -18,6 +18,7 @@ window.COMBAT_MAP_ASSETS = {
        { name: "Imperial Plains 1", file: "ImperialPlains_1.png" },
        { name: "River", file: "River.png" },
        { name: "Roadside Camp", file: "RoadsideCamp.png" },
+       { name: "Sea", file: "Sea_1.jpg" },
        { name: "Snowscape", file: "Snowscape.jpg" },
        { name: "Wastelands", file: "Wastelands.jpg" }
     ],
@@ -48,6 +49,7 @@ window.COMBAT_MAP_ASSETS = {
        { name: "Frost Wolf", file: "FrostWolf.png" },
        { name: "Firewyrm", file: "Firewyrm.png" },
        { name: "Frostwyrm", file: "Frostwyrm.png" },
+       { name: "Galleon", file: "Galleon.png" },
        { name: "Giant Eagle", file: "GiantEagle.png" },
        { name: "Giant Hawk", file: "GiantHawk.png" },
        { name: "Giant Raven", file: "GiantRaven.png" },
