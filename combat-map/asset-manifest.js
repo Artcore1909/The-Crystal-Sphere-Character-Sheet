@@ -3,6 +3,9 @@
    Add filenames placed inside combat-map/backgrounds/ and combat-map/hex-art/
    ========================================================================= */
 window.COMBAT_MAP_ASSETS = {
+    // Set to true to randomly pick among all matching uploaded variants for ALL creatures
+    // (individual entries in creatureArt can still override with randomVariants: true/false).
+    randomVariantsForAll: false,
     backgrounds: [
        { name: "Cavern", file: "Cavern.jpg" },
        { name: "Cavern 2", file: "Cavern2.jpg" },
@@ -178,6 +181,8 @@ window.COMBAT_MAP_ASSETS = {
 creatureArt: {
         // Examples for future creatures:
         // "Bear, Sun": { file: "SunBear.png", scale: 1.1, x: 0, y: 0, rotDeg: 0 },
+        // "Harpy": { randomVariants: true, overflow: true },
+        // "Harpy": { overflow: true, variants: [{ file: "HarpyBeautiful.png" }, { file: "HarpyHideous.png" }] },
         // "Horse": { parts: ["Horse_Front.png", "Horse_Rear.png"] }
        //  "Wyrm, Fire-": {
        //  serpentine: {
@@ -228,6 +233,7 @@ creatureArt: {
        "Granas": { file: "Granas.png", overflow: true },
        "Granas, Glow": { file: "GlowGranas.png", overflow: true },
        "Gryphon": { file: "Gryphon.png", overflow: true },
+       "Harpy": { randomVariants: true, overflow: true },
        "Hawk": { file: "Hawk.png", overflow: true },
        "Hawk, Fire": { file: "FireHawk.png", overflow: true },
        "Hawk, Giant": { file: "GiantHawk.png", overflow: true },
