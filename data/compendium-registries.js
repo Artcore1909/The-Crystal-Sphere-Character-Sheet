@@ -1711,9 +1711,24 @@ const compendiumRegistry = {
             abilities: ["Deadly Bite", "Light Hide", "Regenerate", "Venom: TN 5 Health save", "Elusive"]
         },
         {
+            name: "Kraken",
+            description: "The elusive beast known as the Kraken has only been sighted twice in last century; meanwhile, over 100 ships and their crews have mysteriously disappeared in the North Sea.",
+            size: "3D",
+            pace: "40 swim",
+            vit: 94,
+            mana: 21,
+            avoid: "6d+8; cc4",
+            aspects: { dex: 6, hel: 18, str: 20, act: 5, int: 4, ver: 3 },
+            attacks: [
+                "Bite [Size D]: 6d+7; Crush, cc4",
+                "Tentacle [Size D]: 6d+16; Bash, Crush & Sunder, cc4"
+            ],
+            abilities: ["Thick Hide", "Constrict", "Devour", "Ink Cloud"]
+        },
+        {
             name: "Leviathan",
             description: "The leviathan is the beast that all sailors fear. While all sailors know of the leviathan, few claim to have seen one. Many folk believe that it is silly to fear such a beast when the other dangers of the sea are cruel enough. Though, if such a beast were to exist, it would be large enough to sunder a galley with its slam and be able to swallow whole the sailors as they fell from its deck.",
-            size: "3D",
+            size: "5D",
             pace: "50 swim",
             vit: 110,
             mana: 16,
