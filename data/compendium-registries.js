@@ -1740,7 +1740,7 @@ const compendiumRegistry = {
         {
             name: "Manticore",
             description: "The manticore is a beast found exclusively in the Desert of the Jann often called the “man eater.” It has an anthropoidal face, the body of a lion, and the tail of a scorpion. The venom of the manticore is second only to that of the Wyvern. Manticore tails are highly sought after as they are necessary for an effective antivenom.",
-            size: "2B",
+            size: "3B",
             pace: "37",
             vit: 60,
             mana: 22,
@@ -1776,7 +1776,7 @@ const compendiumRegistry = {
         {
             name: "Roc",
             description: "The roc is a giant bird who lives in the cliffsides of the Isle of Ver and in the Cordillera. Rocs don’t actively hunt people, but they tend to eat whatever they can find when they are hungry, which is often.",
-            size: "D",
+            size: "2D",
             pace: "37",
             vit: 62,
             mana: 22,
