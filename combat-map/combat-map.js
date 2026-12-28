@@ -4521,16 +4521,59 @@ function findMyCharacterHexes() {
         ).join("");
         const bgOpts = `<option value="">None</option>${folderBgOpts}${uploadedBgOpts}`;
 
+        const compForArt = getSheetBridge()?.compendium || {};
+        const anthroNames = new Set();
+        ["Anthropoid", "Lycanthrope"].forEach(cat => {
+            if (Array.isArray(compForArt[cat])) {
+                compForArt[cat].forEach(c => {
+                    if (c?.name) anthroNames.add(normalizeCreatureArtKey(c.name));
+                });
+            }
+        });
+        if (typeof racialData !== "undefined") {
+            Object.keys(racialData).forEach(r => anthroNames.add(normalizeCreatureArtKey(r)));
+        }
+        const anthroRoleRe = /\b(knight|warrior|archer|mage|wizard|sorcerer|paladin|cleric|priest|acolyte|thief|rogue|assassin|soldier|guard|bandit|monk|fighter|ranger|bard|witch|necromancer|cultist|villager|merchant|noble|peasant|human|elf|dwarf|halfling|gnome|orc|oldra|kappa|goblin|gnole|lizardfolk|ogre|derro|minotaur|goritaur|antaeon|vampire)\b/i;
+
+        const isAnthropoidHexArt = (a) => {
+            if (a.category) return String(a.category).toLowerCase() === "anthropoid";
+            const cleanName = String(a.name || "").trim();
+            const cleanFile = extractAssetFilename(a.file).replace(/\.[^.]+$/, "");
+            if (anthroNames.has(normalizeCreatureArtKey(cleanName)) || anthroNames.has(normalizeCreatureArtKey(cleanFile))) {
+                return true;
+            }
+            const spacedFile = cleanFile.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/[_-]+/g, " ");
+            return anthroRoleRe.test(cleanName) || anthroRoleRe.test(spacedFile);
+        };
+
         const seenArtFiles = new Set();
-        const folderArtOpts = (assets.hexArt || []).map(a => {
+        const anthroArtList = [];
+        const otherArtList = [];
+        (assets.hexArt || []).forEach(a => {
             const path = normalizeAssetPath("hex-art", a.file);
             const fname = extractAssetFilename(a.file);
-            if (seenArtFiles.has(fname)) return "";
+            if (seenArtFiles.has(fname)) return;
             seenArtFiles.add(fname);
-            return `<option value="${escapeHtml(path)}">${escapeHtml(a.name)}</option>`;
-        }).join("");
-        const artOpts = `<option value="">None</option>${folderArtOpts}` +
-            userPrefs.importedArt.map(a => `<option value="${escapeHtml(a.src)}">${escapeHtml(a.name)} (My Art)</option>`).join("");
+            const item = { name: a.name || fname, value: path };
+            if (isAnthropoidHexArt(a)) anthroArtList.push(item);
+            else otherArtList.push(item);
+        });
+
+        const byArtName = (a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" });
+        anthroArtList.sort(byArtName);
+        otherArtList.sort(byArtName);
+        const customArtList = [...userPrefs.importedArt]
+            .map(a => ({ name: a.name || "Custom Art", value: a.src }))
+            .sort(byArtName);
+
+        const buildArtGroup = (label, list) => list.length > 0
+            ? `<optgroup label="${label}">${list.map(it => `<option value="${escapeHtml(it.value)}">${escapeHtml(it.name)}</option>`).join("")}</optgroup>`
+            : "";
+
+        const artOpts = `<option value="">None</option>` +
+            buildArtGroup("Anthropoid Art", anthroArtList) +
+            buildArtGroup("Other Art", otherArtList) +
+            buildArtGroup("Custom Art", customArtList);
 
         const comp = getSheetBridge()?.compendium || {};
         const compGroupsHtml = Object.entries(comp)
