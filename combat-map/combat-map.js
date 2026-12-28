@@ -24,6 +24,7 @@
         tool: "select", // "select" | "boxselect" | "pan" | "ruler" | "draw"
         drawSize: "B",
         drawMode: "line", // "line" | "brush"
+        drawCreature: null,
         serpentineBend: false,
         hoverWorld: null,
         selectedIds: [],
@@ -1914,6 +1915,13 @@
         if (uiState.tool === "draw") {
             let previewPts = [];
             let previewSize = uiState.drawSize || "B";
+            const previewCreature = uiState.dragState?.type === "draw_line"
+                ? uiState.dragState.creatureName
+                : (!uiState.dragState ? uiState.drawCreature : null);
+            const cInfo = previewCreature ? findCompendiumCreatureByName(previewCreature) : null;
+            const cParsed = cInfo ? parseSheetSizeCode(cInfo.found.size || "B") : { count: 1, baseSize: previewSize };
+            if (cInfo) previewSize = cParsed.baseSize;
+
             if (uiState.dragState?.type === "draw_line") {
                 previewSize = uiState.dragState.size;
                 previewPts = computeHexLinePoints(uiState.dragState.startWorld, uiState.dragState.endWorld, previewSize);
@@ -1923,15 +1931,24 @@
 
             if (previewPts.length > 0) {
                 const pr = BASE_R * (SIZE_MULT[previewSize] || 1);
+                const groupStep = pr * SQRT3;
+                const previewHexes = [];
                 ctx.save();
                 ctx.fillStyle = "rgba(245, 158, 11, 0.22)";
                 ctx.strokeStyle = "#f59e0b";
                 ctx.lineWidth = 2 / cam.zoom;
                 ctx.setLineDash([5 / cam.zoom, 4 / cam.zoom]);
                 previewPts.forEach(pt => {
-                    drawHexPath(ctx, pt.x, pt.y, pr);
-                    ctx.fill();
-                    ctx.stroke();
+                    const stack = Array.from({ length: cParsed.count }, (_, i) => ({ x: pt.x, y: pt.y + i * groupStep }));
+                    if (cParsed.count > 1 && previewHexes.some(h => stack.some(s => Math.hypot(h.x - s.x, h.y - s.y) < groupStep * 0.5))) {
+                        return;
+                    }
+                    stack.forEach(s => {
+                        previewHexes.push(s);
+                        drawHexPath(ctx, s.x, s.y, pr);
+                        ctx.fill();
+                        ctx.stroke();
+                    });
                 });
                 ctx.restore();
             }
@@ -1964,7 +1981,9 @@
             }
         } else if (uiState.dragState?.type === "draw_line" && rulerPill) {
             const count = computeHexLinePoints(uiState.dragState.startWorld, uiState.dragState.endWorld, uiState.dragState.size).length;
-            rulerPill.textContent = `Draw Size ${uiState.dragState.size}: ${count} hex${count === 1 ? "" : "es"}`;
+            rulerPill.textContent = uiState.dragState.creatureName
+                ? `Draw ${uiState.dragState.creatureName}: ${count}`
+                : `Draw Size ${uiState.dragState.size}: ${count} hex${count === 1 ? "" : "es"}`;
             rulerPill.style.display = "block";
         } else if (rulerPill && !rulerPill.dataset.tempToast) {
             rulerPill.style.display = "none";
@@ -2363,6 +2382,34 @@
         const minSpacing = scene.grid.snapToGrid ? stepDist * 0.96 : stepDist * 0.95;
 
         if (ds.placedPoints.some(p => Math.hypot(p.x - pt.x, p.y - pt.y) < minSpacing)) return;
+
+        if (ds.creatureName) {
+            const info = findCompendiumCreatureByName(ds.creatureName);
+            const { count, baseSize } = parseSheetSizeCode(info?.found?.size || ds.size);
+            const groupStep = BASE_R * (SIZE_MULT[baseSize] || 1) * SQRT3;
+            const newPositions = Array.from({ length: count }, (_, i) => ({ x: pt.x, y: pt.y + i * groupStep }));
+            if (ds.placedHexes?.some(h => newPositions.some(np => Math.hypot(h.x - np.x, h.y - np.y) < groupStep * 0.5))) return;
+            if (scene.objects.some(o => o.size === baseSize && newPositions.some(np => Math.hypot(o.x - np.x, o.y - np.y) < 2))) return;
+
+            const prevBatch = activeSpawnBatch;
+            activeSpawnBatch = { objects: [], groups: [] };
+            let spawned = [];
+            try {
+                spawned = spawnCompendiumCreature(ds.creatureName, { x: pt.x, y: pt.y, skipSelect: true, skipEmit: true }) || [];
+            } finally {
+                if (activeSpawnBatch.groups.length > 0) ds.createdGroups.push(...activeSpawnBatch.groups);
+                activeSpawnBatch = prevBatch;
+            }
+            if (spawned.length > 0) {
+                ds.placedPoints.push({ x: pt.x, y: pt.y });
+                spawned.forEach(o => {
+                    ds.placedHexes.push({ x: o.x, y: o.y });
+                    ds.createdObjs.push(o);
+                });
+            }
+            return;
+        }
+
         if (scene.objects.some(o => o.size === ds.size && Math.hypot(o.x - pt.x, o.y - pt.y) < 2)) return;
 
         const created = addHexObject({ size: ds.size, x: pt.x, y: pt.y, skipSelect: true });
@@ -2399,15 +2446,20 @@
         }
 
         if (uiState.tool === "draw") {
-            const size = uiState.drawSize || "B";
+            const cInfo = uiState.drawCreature ? findCompendiumCreatureByName(uiState.drawCreature) : null;
+            const size = cInfo ? parseSheetSizeCode(cInfo.found.size || "B").baseSize : (uiState.drawSize || "B");
             const startSnapped = snapWorldPoint(wpt.x, wpt.y, size);
             if (uiState.drawMode === "brush") {
+                flushAllCoalescedUndo();
                 const ds = {
                     type: "draw_brush",
                     size,
+                    creatureName: cInfo ? cInfo.found.name : null,
                     lastWorld: startSnapped,
                     placedPoints: [],
-                    createdObjs: []
+                    placedHexes: [],
+                    createdObjs: [],
+                    createdGroups: []
                 };
                 uiState.dragState = ds;
                 placeBrushPoint(startSnapped, ds);
@@ -2415,6 +2467,7 @@
                 uiState.dragState = {
                     type: "draw_line",
                     size,
+                    creatureName: cInfo ? cInfo.found.name : null,
                     startWorld: startSnapped,
                     endWorld: startSnapped
                 };
@@ -2631,6 +2684,47 @@
         if (ds.type === "draw_line") {
             flushAllCoalescedUndo();
             const pts = computeHexLinePoints(ds.startWorld, ds.endWorld, ds.size);
+            if (ds.creatureName) {
+                const info = findCompendiumCreatureByName(ds.creatureName);
+                const { count, baseSize } = parseSheetSizeCode(info?.found?.size || ds.size);
+                const groupStep = BASE_R * (SIZE_MULT[baseSize] || 1) * SQRT3;
+                const placedHexes = [];
+                const created = [];
+                const createdGroups = [];
+                const prevBatch = activeSpawnBatch;
+                activeSpawnBatch = { objects: [], groups: [] };
+                try {
+                    pts.forEach(p => {
+                        const newPositions = Array.from({ length: count }, (_, i) => ({ x: p.x, y: p.y + i * groupStep }));
+                        if (placedHexes.some(h => newPositions.some(np => Math.hypot(h.x - np.x, h.y - np.y) < groupStep * 0.5))) return;
+                        if (scene.objects.some(o => o.size === baseSize && newPositions.some(np => Math.hypot(o.x - np.x, o.y - np.y) < 2))) return;
+                        const spawned = spawnCompendiumCreature(ds.creatureName, { x: p.x, y: p.y, skipSelect: true, skipEmit: true }) || [];
+                        spawned.forEach(o => {
+                            placedHexes.push({ x: o.x, y: o.y });
+                            created.push(o);
+                        });
+                    });
+                    createdGroups.push(...activeSpawnBatch.groups);
+                } finally {
+                    activeSpawnBatch = prevBatch;
+                }
+                if (created.length > 0) {
+                    uiState.selectedIds = created.map(o => o.id);
+                    uiState.activeId = created[0].id;
+                    pushUndoEntry({
+                        label: `Draw ${ds.creatureName}`,
+                        objects: created.map(o => ({ id: o.id, before: null, after: cloneJson(o) })),
+                        groups: createdGroups,
+                        notes: [], meta: null
+                    });
+                    renderSidebar();
+                    createdGroups.forEach(g => emitGroupChanged(g.id));
+                    emitObjectsChanged(created);
+                }
+                requestRender();
+                return;
+            }
+
             const created = [];
             pts.forEach(p => {
                 if (scene.objects.some(o => o.size === ds.size && Math.hypot(o.x - p.x, o.y - p.y) < 2)) return;
@@ -2657,11 +2751,15 @@
                 uiState.selectedIds = ds.createdObjs.map(o => o.id);
                 uiState.activeId = ds.createdObjs[0].id;
                 pushUndoEntry({
-                    label: `Draw ${ds.createdObjs.length} hex${ds.createdObjs.length === 1 ? "" : "es"}`,
+                    label: ds.creatureName
+                        ? `Draw ${ds.creatureName}`
+                        : `Draw ${ds.createdObjs.length} hex${ds.createdObjs.length === 1 ? "" : "es"}`,
                     objects: ds.createdObjs.map(o => ({ id: o.id, before: null, after: cloneJson(o) })),
-                    groups: [], notes: [], meta: null
+                    groups: ds.createdGroups || [],
+                    notes: [], meta: null
                 });
                 renderSidebar();
+                (ds.createdGroups || []).forEach(g => emitGroupChanged(g.id));
                 emitObjectsChanged(ds.createdObjs);
             }
             requestRender();
@@ -3072,7 +3170,7 @@ function snapDegToHexEdge(rad) {
             if (scene.groups[groupId].serpentine) {
                 updateSerpentineGroupParts(groupId);
             }
-            emitGroupChanged(groupId);
+            if (!opts.skipEmit) emitGroupChanged(groupId);
         }
 
         if (activeSpawnBatch) {
@@ -3088,13 +3186,15 @@ function snapDegToHexEdge(rad) {
             });
         }
 
-        uiState.selectedIds = createdObjs.map(o => o.id);
-        uiState.activeId = createdObjs[0]?.id || null;
-        renderSidebar();
-        requestRender();
-        emitObjectsChanged(createdObjs);
+        if (!opts.skipSelect) {
+            uiState.selectedIds = createdObjs.map(o => o.id);
+            uiState.activeId = createdObjs[0]?.id || null;
+            renderSidebar();
+            requestRender();
+        }
+        if (!opts.skipEmit) emitObjectsChanged(createdObjs);
+        return createdObjs;
     }
-
     function spawnActiveCharacter() {
         const sDoc = getSheetDocument();
         const sBridge = getSheetBridge();
@@ -3383,26 +3483,31 @@ function findMyCharacterHexes() {
         return { src: chosen, scale: 1, x: 0, y: 0, rotDeg: 0, overflow: true };
     }
 
-    function spawnCompendiumCreature(creatureName) {
-        if (!creatureName || creatureName === "None") return;
+    function findCompendiumCreatureByName(creatureName) {
+        if (!creatureName || creatureName === "None") return null;
         const comp = getSheetBridge()?.compendium || {};
-        let found = null;
-        let foundCat = "";
-        Object.entries(comp).forEach(([cat, arr]) => {
-            if (!found && Array.isArray(arr)) {
+        for (const [cat, arr] of Object.entries(comp)) {
+            if (Array.isArray(arr)) {
                 const match = arr.find(c => c.name === creatureName);
-                if (match) {
-                    found = match;
-                    foundCat = cat;
-                }
+                if (match) return { found: match, foundCat: cat };
             }
-        });
-        if (!found) return;
+        }
+        return null;
+    }
+
+    function spawnCompendiumCreature(creatureName, spawnOpts = {}) {
+        const info = findCompendiumCreatureByName(creatureName);
+        if (!info) return [];
+        const { found, foundCat } = info;
         const notes = `VIT: ${found.vit} | Mana: ${found.mana} | Pace: ${found.pace} | Avoid: ${found.avoid}`;
         const artOverride = resolveHydraArtOverride([found.name]) || resolveKrakenTentacleArtOverride([found.name]);
-        spawnCreatureGroup(found.name, found.size || "B", notes, "transparent", {
+        return spawnCreatureGroup(found.name, found.size || "B", notes, "transparent", {
             creatureCategory: foundCat,
             artCandidates: [found.name],
+            ...(spawnOpts.x !== undefined ? { offsetX: spawnOpts.x - scene.camera.x } : {}),
+            ...(spawnOpts.y !== undefined ? { offsetY: spawnOpts.y - scene.camera.y } : {}),
+            ...(spawnOpts.skipSelect ? { skipSelect: true } : {}),
+            ...(spawnOpts.skipEmit ? { skipEmit: true } : {}),
             ...(artOverride ? { artOverride } : {})
         });
     }
@@ -4536,6 +4641,14 @@ function findMyCharacterHexes() {
                         <button type="button" class="cm-btn cm-add-size" data-size="C" title="Click or drag on map to place Size C (2&quot;) hexes">C (2")</button>
                         <button type="button" class="cm-btn cm-add-size" data-size="D" title="Click or drag on map to place Size D (3&quot;) hexes">D (3")</button>
                         <button type="button" id="cm-draw-mode-toggle" class="cm-btn" title="Switch between drawing straight lines or freehand brush strokes">Draw: Line</button>
+                        <span style="opacity:0.35;">|</span>
+                        <span style="font-size:0.75rem;font-weight:bold;">Spawn Creature:</span>
+                        <select id="cm-toolbar-comp-sel" class="cm-select" style="width:auto;max-width:195px;">
+                            <option value="None">-- Select Creature --</option>
+                        </select>
+                        <button type="button" id="cm-toolbar-comp-add" class="cm-btn" title="Spawn one at map center">Add</button>
+                        <button type="button" id="cm-toolbar-comp-draw" class="cm-btn" title="Click or drag (Line/Brush) on the map to place multiple">Draw / Brush</button>
+                        <span style="opacity:0.35;">|</span>
                         <button type="button" id="cm-add-freenote" class="cm-btn">+ Text</button>
                     </div>
                     <div class="cm-toolbar-group">
@@ -4625,14 +4738,17 @@ function findMyCharacterHexes() {
                 document.getElementById(`cm-tool-${t}`)?.classList.toggle("active", t === tool);
             });
             document.querySelectorAll(".cm-add-size").forEach(btn => {
-                btn.classList.toggle("active", tool === "draw" && btn.dataset.size === uiState.drawSize);
+                btn.classList.toggle("active", tool === "draw" && !uiState.drawCreature && btn.dataset.size === uiState.drawSize);
             });
+            document.getElementById("cm-toolbar-comp-draw")?.classList.toggle("active", tool === "draw" && !!uiState.drawCreature);
             if (tool !== "ruler") {
                 uiState.rulerStart = null;
                 uiState.rulerEnd = null;
             }
             if (tool !== "draw") {
                 uiState.hoverWorld = null;
+                uiState.drawCreature = null;
+                document.getElementById("cm-toolbar-comp-draw")?.classList.remove("active");
             }
             if (canvas) {
                 canvas.style.cursor = (tool === "draw" || tool === "ruler" || tool === "boxselect")
@@ -4706,9 +4822,10 @@ function findMyCharacterHexes() {
         document.querySelectorAll(".cm-add-size").forEach(btn => {
             btn.onclick = () => {
                 const chosenSize = btn.dataset.size;
-                if (uiState.tool === "draw" && uiState.drawSize === chosenSize) {
+                if (uiState.tool === "draw" && !uiState.drawCreature && uiState.drawSize === chosenSize) {
                     setTool("select");
                 } else {
+                    uiState.drawCreature = null;
                     uiState.drawSize = chosenSize;
                     setTool("draw");
                 }
@@ -4725,6 +4842,45 @@ function findMyCharacterHexes() {
                 }
             };
         }
+
+        const tbCompSel = document.getElementById("cm-toolbar-comp-sel");
+        if (tbCompSel) {
+            tbCompSel.onchange = () => {
+                const val = tbCompSel.value;
+                if (uiState.tool === "draw" && uiState.drawCreature) {
+                    if (!val || val === "None") {
+                        setTool("select");
+                    } else {
+                        uiState.drawCreature = val;
+                        const info = findCompendiumCreatureByName(val);
+                        if (info) uiState.drawSize = parseSheetSizeCode(info.found.size || "B").baseSize;
+                        requestRender();
+                    }
+                }
+            };
+        }
+
+        document.getElementById("cm-toolbar-comp-add").onclick = () => {
+            const name = document.getElementById("cm-toolbar-comp-sel")?.value;
+            if (!name || name === "None") return;
+            spawnCompendiumCreature(name);
+        };
+
+        document.getElementById("cm-toolbar-comp-draw").onclick = () => {
+            const name = document.getElementById("cm-toolbar-comp-sel")?.value;
+            if (!name || name === "None") {
+                alert("Select a creature from the dropdown first.");
+                return;
+            }
+            if (uiState.tool === "draw" && uiState.drawCreature === name) {
+                setTool("select");
+            } else {
+                uiState.drawCreature = name;
+                const info = findCompendiumCreatureByName(name);
+                uiState.drawSize = info ? parseSheetSizeCode(info.found.size || "B").baseSize : "B";
+                setTool("draw");
+            }
+        };
         document.getElementById("cm-add-freenote").onclick = addFreeTextNote;
         document.getElementById("cm-vis-toggle-sel").onclick = toggleSelectedVisibility;
         document.getElementById("cm-vis-selected").onclick = makeSelectedVisible;
@@ -4777,6 +4933,24 @@ function findMyCharacterHexes() {
         if (lockEl) { lockEl.checked = !!scene.grid.lockMap; lockEl.disabled = !isLoreMaster; }
         if (rotEl) rotEl.value = Math.round(scene.camera.viewRotDeg || 0);
         if (zoomEl) zoomEl.textContent = `${Math.round((scene.camera.zoom || 1) * 100)}%`;
+
+        const tbCompSel = document.getElementById("cm-toolbar-comp-sel");
+        if (tbCompSel) {
+            const prev = tbCompSel.value || "None";
+            const comp = getSheetBridge()?.compendium || {};
+            const groupsHtml = Object.entries(comp)
+                .filter(([, arr]) => Array.isArray(arr) && arr.length > 0)
+                .sort(([aCat], [bCat]) => aCat.localeCompare(bCat, undefined, { sensitivity: "base" }))
+                .map(([cat, arr]) => {
+                    const sorted = [...arr].sort((a, b) => (a.name || "").localeCompare(b.name || "", undefined, { sensitivity: "base" }));
+                    return `<optgroup label="${escapeHtml(cat)}">${sorted.map(c => `<option value="${escapeHtml(c.name)}">${escapeHtml(c.name)}</option>`).join("")}</optgroup>`;
+                })
+                .join("");
+            tbCompSel.innerHTML = `<option value="None">-- Select Creature --</option>${groupsHtml}`;
+            if (prev && Array.from(tbCompSel.options).some(o => o.value === prev)) {
+                tbCompSel.value = prev;
+            }
+        }
         updateVisibilityButtonsState();
     }
 
@@ -4857,17 +5031,7 @@ function findMyCharacterHexes() {
             buildArtGroup("Anthropoid Art", anthroArtList) +
             buildArtGroup("Other Art", otherArtList) +
             buildArtGroup("Custom Art", customArtList);
-
-        const comp = getSheetBridge()?.compendium || {};
-        const compGroupsHtml = Object.entries(comp)
-            .filter(([, arr]) => Array.isArray(arr) && arr.length > 0)
-            .sort(([aCat], [bCat]) => aCat.localeCompare(bCat, undefined, { sensitivity: "base" }))
-            .map(([cat, arr]) => {
-                const sorted = [...arr].sort((a, b) => (a.name || "").localeCompare(b.name || "", undefined, { sensitivity: "base" }));
-                return `<optgroup label="${escapeHtml(cat)}">${sorted.map(c => `<option value="${escapeHtml(c.name)}">${escapeHtml(c.name)}</option>`).join("")}</optgroup>`;
-            })
-            .join("");
-
+       
         const pets = getSheetBridge()?.getState?.()?.pets || [];
         const savedScenes = getSavedScenes();
 
@@ -5054,16 +5218,7 @@ function findMyCharacterHexes() {
                         </div>
                     ` : `<div class="hint">No pets/thralls on Combat tab yet.</div>`}
                 </div>
-                <div class="cm-field-row">
-                    <label>Spawn Creature</label>
-                    <div style="display:flex;gap:4px;">
-                        <select id="cm-spawn-comp-sel" class="cm-select" style="flex:1;">
-                            <option value="None">-- Select Creature --</option>
-                            ${compGroupsHtml}
-                        </select>
-                        <button type="button" class="cm-btn" id="cm-spawn-comp-btn" style="flex-shrink:0;">Add</button>
-                    </div>
-                </div>
+                
                 ${isLoreMaster ? `
                     <div class="cm-field-row">
                         <label>Creature Inspector (LM)</label>
@@ -5566,11 +5721,6 @@ function findMyCharacterHexes() {
                 if (!isNaN(idx)) spawnPetFromSheet(idx);
             };
         }
-
-        document.getElementById("cm-spawn-comp-btn").onclick = () => {
-            const name = document.getElementById("cm-spawn-comp-sel")?.value;
-            spawnCompendiumCreature(name);
-        };
 
         const inspAllBtn = document.getElementById("cm-spawn-insp-all");
         if (inspAllBtn) inspAllBtn.onclick = spawnAllInspectorCreatures;
