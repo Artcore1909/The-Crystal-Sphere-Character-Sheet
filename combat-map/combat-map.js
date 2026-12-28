@@ -275,6 +275,143 @@
             .replace(/[^a-z0-9]+/g, "");
     }
 
+    const VARIANT_EXCLUDED_TOKENS = new Set([
+        "head", "headed", "body", "tentacle", "severed", "mount"
+    ]);
+
+    function tokenizeCreatureWords(str) {
+        return String(str || "")
+            .replace(/\.[^.]+$/, "")
+            .replace(/([a-z])([A-Z])/g, "$1 $2")
+            .replace(/([a-zA-Z])(\d)/g, "$1 $2")
+            .replace(/(\d)([a-zA-Z])/g, "$1 $2")
+            .toLowerCase()
+            .split(/[^a-z0-9]+/)
+            .filter(Boolean);
+    }
+
+    function matchesCreatureVariant(candidateStr, seedName) {
+        const targetTokens = tokenizeCreatureWords(seedName);
+        const candTokens = tokenizeCreatureWords(candidateStr);
+        if (targetTokens.length === 0 || candTokens.length < 1) return false;
+
+        let extraTokens = null;
+        if (
+            candTokens.length >= targetTokens.length &&
+            targetTokens.every((t, i) => candTokens[i] === t)
+        ) {
+            extraTokens = candTokens.slice(targetTokens.length);
+        } else {
+            const targetJoined = targetTokens.join("");
+            for (let k = 1; k <= candTokens.length; k++) {
+                if (candTokens.slice(0, k).join("") === targetJoined) {
+                    extraTokens = candTokens.slice(k);
+                    break;
+                }
+            }
+        }
+
+        if (!extraTokens) return false;
+        return !extraTokens.some(t => VARIANT_EXCLUDED_TOKENS.has(t) && !targetTokens.includes(t));
+    }
+
+    function resolveSingleCreatureCfg(rawEntry, defaults = {}) {
+        if (!rawEntry) return null;
+        const cfg = typeof rawEntry === "string" ? { file: rawEntry } : rawEntry;
+
+        if (cfg.serpentine && typeof cfg.serpentine === "object") {
+            const s = cfg.serpentine;
+            return {
+                parts: [],
+                groupArt: null,
+                serpentine: {
+                    head: s.head ? normalizeAssetPath("hex-art", s.head) : "",
+                    bodyStraight: s.bodyStraight ? normalizeAssetPath("hex-art", s.bodyStraight) : "",
+                    bodyLeft: s.bodyLeft ? normalizeAssetPath("hex-art", s.bodyLeft) : "",
+                    bodyRight: s.bodyRight ? normalizeAssetPath("hex-art", s.bodyRight) : "",
+                    tail: s.tail ? normalizeAssetPath("hex-art", s.tail) : "",
+                    scale: s.scale ?? defaults.scale ?? 1,
+                    ...(s.overflow !== undefined
+                        ? { overflow: !!s.overflow }
+                        : (defaults.overflow !== undefined ? { overflow: !!defaults.overflow } : {}))
+                }
+            };
+        }
+
+        if (Array.isArray(cfg.parts)) {
+            return {
+                parts: cfg.parts.map(p => {
+                    const pObj = typeof p === "string" ? { file: p } : p;
+                    const ov = pObj.overflow !== undefined ? !!pObj.overflow : defaults.overflow;
+                    return {
+                        src: pObj.file ? normalizeAssetPath("hex-art", pObj.file) : (pObj.src || ""),
+                        scale: pObj.scale ?? defaults.scale ?? 1,
+                        x: pObj.x ?? defaults.x ?? 0,
+                        y: pObj.y ?? defaults.y ?? 0,
+                        rotDeg: pObj.rotDeg ?? defaults.rotDeg ?? 0,
+                        ...(ov !== undefined ? { overflow: !!ov } : {})
+                    };
+                }),
+                groupArt: null
+            };
+        }
+
+        const src = cfg.src || (cfg.file ? normalizeAssetPath("hex-art", cfg.file) : "");
+        if (!src) return null;
+        const ov = cfg.overflow !== undefined ? !!cfg.overflow : defaults.overflow;
+        return {
+            parts: [],
+            groupArt: {
+                src,
+                scale: cfg.scale ?? defaults.scale ?? 1,
+                x: cfg.x ?? defaults.x ?? 0,
+                y: cfg.y ?? defaults.y ?? 0,
+                rotDeg: cfg.rotDeg ?? defaults.rotDeg ?? 0,
+                ...(ov !== undefined ? { overflow: !!ov } : {})
+            }
+        };
+    }
+
+    function collectUploadedVariantPool(seedNames, defaults = {}) {
+        const assets = window.COMBAT_MAP_ASSETS || {};
+        const hexArtList = assets.hexArt || [];
+        const importedArtList = getUserArtPrefs().importedArt || [];
+        const seeds = seedNames.filter(Boolean);
+        const seenSrc = new Set();
+        const pool = [];
+
+        const tryPush = (item, src) => {
+            if (!src || seenSrc.has(src)) return;
+            seenSrc.add(src);
+            const ov = item.overflow !== undefined ? !!item.overflow : defaults.overflow;
+            pool.push({
+                src,
+                scale: item.scale ?? defaults.scale ?? 1,
+                x: item.x ?? defaults.x ?? 0,
+                y: item.y ?? defaults.y ?? 0,
+                rotDeg: item.rotDeg ?? defaults.rotDeg ?? 0,
+                ...(ov !== undefined ? { overflow: !!ov } : {})
+            });
+        };
+
+        hexArtList.forEach(a => {
+            if (!a || !a.file) return;
+            const fname = extractAssetFilename(a.file);
+            if (seeds.some(s => matchesCreatureVariant(a.name, s) || matchesCreatureVariant(fname, s))) {
+                tryPush(a, normalizeAssetPath("hex-art", a.file));
+            }
+        });
+
+        importedArtList.forEach(a => {
+            if (!a || !a.src) return;
+            if (seeds.some(s => matchesCreatureVariant(a.name, s))) {
+                tryPush(a, a.src);
+            }
+        });
+
+        return pool;
+    }
+
     function resolveCreatureArtConfig(...candidateNames) {
         const lastArg = candidateNames[candidateNames.length - 1];
         const cfgOpts = (lastArg && typeof lastArg === "object" && !Array.isArray(lastArg))
@@ -283,6 +420,8 @@
         const assets = window.COMBAT_MAP_ASSETS || {};
         const creatureMap = assets.creatureArt || {};
         const hexArtList = assets.hexArt || [];
+        const importedArtList = getUserArtPrefs().importedArt || [];
+        const globalRandomAll = Boolean(assets.randomVariantsForAll);
         const cleanNames = candidateNames.filter(Boolean);
         const normNames = cleanNames.map(normalizeCreatureArtKey).filter(Boolean);
 
@@ -292,53 +431,62 @@
                 ([k]) => normalizeCreatureArtKey(k) === normTarget
             )?.[1];
 
-            if (rawCfg) {
-                const cfg = typeof rawCfg === "string" ? { file: rawCfg } : rawCfg;
-                if (cfg.serpentine && typeof cfg.serpentine === "object") {
-                    const s = cfg.serpentine;
-                    return {
-                        parts: [],
-                        groupArt: null,
-                        serpentine: {
-                            head: s.head ? normalizeAssetPath("hex-art", s.head) : "",
-                            bodyStraight: s.bodyStraight ? normalizeAssetPath("hex-art", s.bodyStraight) : "",
-                            bodyLeft: s.bodyLeft ? normalizeAssetPath("hex-art", s.bodyLeft) : "",
-                            bodyRight: s.bodyRight ? normalizeAssetPath("hex-art", s.bodyRight) : "",
-                            tail: s.tail ? normalizeAssetPath("hex-art", s.tail) : "",
-                            scale: s.scale ?? 1,
-                            ...(s.overflow !== undefined ? { overflow: !!s.overflow } : {})
-                        }
-                    };
+            if (!rawCfg) continue;
+
+            if (Array.isArray(rawCfg)) {
+                const resolvedList = rawCfg.map(item => resolveSingleCreatureCfg(item)).filter(Boolean);
+                if (resolvedList.length > 0) {
+                    return resolvedList[Math.floor(Math.random() * resolvedList.length)];
                 }
-                if (Array.isArray(cfg.parts)) {
-                    return {
-                        parts: cfg.parts.map(p => {
-                            const pObj = typeof p === "string" ? { file: p } : p;
-                            return {
-                                src: pObj.file ? normalizeAssetPath("hex-art", pObj.file) : "",
-                                scale: pObj.scale ?? 1,
-                                x: pObj.x ?? 0,
-                                y: pObj.y ?? 0,
-                                rotDeg: pObj.rotDeg ?? 0,
-                                ...(pObj.overflow !== undefined ? { overflow: !!pObj.overflow } : {})
-                            };
-                        }),
-                        groupArt: null
-                    };
+                continue;
+            }
+
+            const cfg = typeof rawCfg === "string" ? { file: rawCfg } : rawCfg;
+            if (cfg.serpentine && typeof cfg.serpentine === "object" && !Array.isArray(cfg.variants)) {
+                const resolved = resolveSingleCreatureCfg(cfg);
+                if (resolved) return resolved;
+            }
+
+            const defaults = {
+                scale: cfg.scale,
+                x: cfg.x,
+                y: cfg.y,
+                rotDeg: cfg.rotDeg,
+                overflow: cfg.overflow
+            };
+            const useRandom = cfg.randomVariants !== undefined ? !!cfg.randomVariants : globalRandomAll;
+            const pool = [];
+            const seenSrc = new Set();
+
+            const pushResolved = (resolved) => {
+                if (!resolved) return;
+                const key = resolved.groupArt?.src;
+                if (key) {
+                    if (seenSrc.has(key)) return;
+                    seenSrc.add(key);
                 }
-                if (cfg.file) {
-                    return {
-                        parts: [],
-                        groupArt: {
-                            src: normalizeAssetPath("hex-art", cfg.file),
-                            scale: cfg.scale ?? 1,
-                            x: cfg.x ?? 0,
-                            y: cfg.y ?? 0,
-                            rotDeg: cfg.rotDeg ?? 0,
-                            ...(cfg.overflow !== undefined ? { overflow: !!cfg.overflow } : {})
-                        }
-                    };
-                }
+                pool.push(resolved);
+            };
+
+            if (Array.isArray(cfg.variants)) {
+                cfg.variants.forEach(v => pushResolved(resolveSingleCreatureCfg(v, defaults)));
+            }
+            if (cfg.file || cfg.src || Array.isArray(cfg.parts)) {
+                pushResolved(resolveSingleCreatureCfg(cfg));
+            }
+            if (useRandom) {
+                const seeds = typeof cfg.randomVariants === "string"
+                    ? [cfg.randomVariants]
+                    : (Array.isArray(cfg.randomVariants)
+                        ? cfg.randomVariants
+                        : [name, ...(cfg.file ? [extractAssetFilename(cfg.file)] : [])]);
+                collectUploadedVariantPool(seeds, defaults).forEach(item => {
+                    pushResolved(resolveSingleCreatureCfg(item, defaults));
+                });
+            }
+
+            if (pool.length > 0) {
+                return pool[Math.floor(Math.random() * pool.length)];
             }
         }
 
@@ -351,11 +499,27 @@
             String(str || "").replace(/\s*(?:\((?:female|male)\)|(?:female|male))\s*$/i, "")
         );
 
-        for (const norm of normNames) {
+        for (let i = 0; i < cleanNames.length; i++) {
+            const rawName = cleanNames[i];
+            const norm = normNames[i];
+            if (!norm) continue;
+
+            if (globalRandomAll || cfgOpts.allowRandomVariants) {
+                const variantPool = collectUploadedVariantPool([rawName]);
+                if (variantPool.length > 0) {
+                    const picked = variantPool[Math.floor(Math.random() * variantPool.length)];
+                    return resolveSingleCreatureCfg(picked);
+                }
+            }
+
             let match = hexArtList.find(a =>
                 normalizeCreatureArtKey(a.name) === norm ||
                 normalizeCreatureArtKey(extractAssetFilename(a.file)) === norm
             );
+            if (!match) {
+                const impMatch = importedArtList.find(a => normalizeCreatureArtKey(a.name) === norm);
+                if (impMatch?.src) return resolveSingleCreatureCfg(impMatch);
+            }
             if (!match && cfgOpts.allowGenderPick) {
                 const matchesBase = (a) => {
                     const nameBase = stripGenderKey(a.name);
@@ -373,17 +537,7 @@
                 }
             }
             if (match && match.file) {
-                return {
-                    parts: [],
-                    groupArt: {
-                        src: normalizeAssetPath("hex-art", match.file),
-                        scale: match.scale ?? 1,
-                        x: match.x ?? 0,
-                        y: match.y ?? 0,
-                        rotDeg: match.rotDeg ?? 0,
-                        ...(match.overflow !== undefined ? { overflow: !!match.overflow } : {})
-                    }
-                };
+                return resolveSingleCreatureCfg(match);
             }
         }
 
@@ -406,8 +560,23 @@
         const creatureMap = assets.creatureArt || {};
         for (const rawCfg of Object.values(creatureMap)) {
             if (!rawCfg || typeof rawCfg !== "object") continue;
+            if (Array.isArray(rawCfg)) {
+                if (rawCfg.some(v => v && v.file && extractAssetFilename(v.file).toLowerCase() === targetFile && v.overflow)) {
+                    return true;
+                }
+                continue;
+            }
             if (rawCfg.file && extractAssetFilename(rawCfg.file).toLowerCase() === targetFile && rawCfg.overflow) {
                 return true;
+            }
+            if (Array.isArray(rawCfg.variants)) {
+                if (rawCfg.variants.some(v => {
+                    const f = typeof v === "string" ? v : v?.file;
+                    const ov = typeof v === "object" && v?.overflow !== undefined ? v.overflow : rawCfg.overflow;
+                    return f && extractAssetFilename(f).toLowerCase() === targetFile && ov;
+                })) {
+                    return true;
+                }
             }
             if (Array.isArray(rawCfg.parts)) {
                 for (const p of rawCfg.parts) {
