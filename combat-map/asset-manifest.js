@@ -111,7 +111,7 @@ window.COMBAT_MAP_ASSETS = {
        { name: "Kappa", file: "Kappa.png" },
        { name: "Keck", file: "Keck.png" },
        { name: "King Cobra", file: "KingCobra.png" },
-       { name: "Knight", file: "Knight.png" },
+       { name: "Knight", file: "Knight.png", y: 1 },
        { name: "Kraken", file: "Kraken.png" },
        { name: "Kraken Body", file: "KrakenBody.png" },
        { name: "Kraken Tentacle 1", file: "KrakenTentacle1.png" },
