@@ -276,6 +276,10 @@
     }
 
     function resolveCreatureArtConfig(...candidateNames) {
+        const lastArg = candidateNames[candidateNames.length - 1];
+        const cfgOpts = (lastArg && typeof lastArg === "object" && !Array.isArray(lastArg))
+            ? candidateNames.pop()
+            : {};
         const assets = window.COMBAT_MAP_ASSETS || {};
         const creatureMap = assets.creatureArt || {};
         const hexArtList = assets.hexArt || [];
@@ -338,11 +342,36 @@
             }
         }
 
+        const hasGenderTag = (a, gender) => {
+            const re = new RegExp(`\\b${gender}\\b`, "i");
+            const spacedFile = extractAssetFilename(a.file).replace(/\.[^.]+$/, "").replace(/([a-z])([A-Z])/g, "$1 $2");
+            return re.test(String(a.name || "")) || re.test(spacedFile);
+        };
+        const stripGenderKey = (str) => normalizeCreatureArtKey(
+            String(str || "").replace(/\s*(?:\((?:female|male)\)|(?:female|male))\s*$/i, "")
+        );
+
         for (const norm of normNames) {
-            const match = hexArtList.find(a =>
+            let match = hexArtList.find(a =>
                 normalizeCreatureArtKey(a.name) === norm ||
                 normalizeCreatureArtKey(extractAssetFilename(a.file)) === norm
             );
+            if (!match && cfgOpts.allowGenderPick) {
+                const matchesBase = (a) => {
+                    const nameBase = stripGenderKey(a.name);
+                    const fileBase = stripGenderKey(extractAssetFilename(a.file).replace(/\.[^.]+$/, ""));
+                    return nameBase === norm || fileBase === norm;
+                };
+                const femaleMatches = hexArtList.filter(a => hasGenderTag(a, "female") && matchesBase(a));
+                const maleMatches = hexArtList.filter(a => hasGenderTag(a, "male") && matchesBase(a));
+                if (femaleMatches.length > 0 && maleMatches.length > 0) {
+                    const pickedPool = Math.random() < 0.5 ? femaleMatches : maleMatches;
+                    match = pickedPool[Math.floor(Math.random() * pickedPool.length)];
+                } else if (femaleMatches.length > 0 || maleMatches.length > 0) {
+                    const singlePool = femaleMatches.length > 0 ? femaleMatches : maleMatches;
+                    match = singlePool[Math.floor(Math.random() * singlePool.length)];
+                }
+            }
             if (match && match.file) {
                 return {
                     parts: [],
@@ -2801,8 +2830,9 @@ function snapDegToHexEdge(rad) {
         const hasPersonalArt = Boolean(
             savedGroupArt?.src || savedParts.some(p => (typeof p === "string" ? p : p?.src))
         );
+        const allowGenderPick = String(opts.creatureCategory || "").toLowerCase() === "anthropoid" && opts.role !== "character";
         const fallbackArt = !hasPersonalArt
-            ? resolveCreatureArtConfig(...(opts.artCandidates || [name]))
+            ? resolveCreatureArtConfig(...(opts.artCandidates || [name]), { allowGenderPick })
             : null;
 
         const effectiveParts = opts.artOverride ? [] : (hasPersonalArt ? savedParts : (fallbackArt?.parts || []));
