@@ -3131,10 +3131,16 @@ function findMyCharacterHexes() {
         if (!isKrakenTentacleCreature(...candidateNames)) return null;
         const pool = getAvailableKrakenTentacleSources();
         const usageCounts = new Map(pool.map(src => [src, 0]));
+        const countedGroups = new Set();
 
         scene.objects.forEach(o => {
-            if (o.artSrc && usageCounts.has(o.artSrc)) {
-                usageCounts.set(o.artSrc, usageCounts.get(o.artSrc) + 1);
+            let src = o.artSrc;
+            if (!src && o.groupId && !countedGroups.has(o.groupId)) {
+                countedGroups.add(o.groupId);
+                src = scene.groups?.[o.groupId]?.artSrc || "";
+            }
+            if (src && usageCounts.has(src)) {
+                usageCounts.set(src, usageCounts.get(src) + 1);
             }
         });
 
