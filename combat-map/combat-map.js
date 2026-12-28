@@ -348,10 +348,10 @@
                     parts: [],
                     groupArt: {
                         src: normalizeAssetPath("hex-art", match.file),
-                        scale: 1,
-                        x: 0,
-                        y: 0,
-                        rotDeg: 0,
+                        scale: match.scale ?? 1,
+                        x: match.x ?? 0,
+                        y: match.y ?? 0,
+                        rotDeg: match.rotDeg ?? 0,
                         ...(match.overflow !== undefined ? { overflow: !!match.overflow } : {})
                     }
                 };
@@ -5166,21 +5166,41 @@ function findMyCharacterHexes() {
                 artSel.value = activeObj.artSrc;
             }
 
+            const findHexArtMeta = (src) => (window.COMBAT_MAP_ASSETS?.hexArt || []).find(a =>
+                a && a.file && normalizeAssetPath("hex-art", a.file) === src
+            );
+
             const applyChosenArt = (src) => {
-                const uploadedOverflow = Boolean(
-                    getUserArtPrefs().importedArt.find(a => a && a.src === src && a.overflow)
-                );
+                const uploadedItem = getUserArtPrefs().importedArt.find(a => a && a.src === src);
+                const hexAsset = findHexArtMeta(src);
+                const defScale = hexAsset?.scale ?? 1;
+                const defX = hexAsset?.x ?? 0;
+                const defY = hexAsset?.y ?? 0;
+                const defRot = hexAsset?.rotDeg ?? 0;
+                const defOverflow = uploadedItem
+                    ? !!uploadedItem.overflow
+                    : (hexAsset?.overflow !== undefined ? !!hexAsset.overflow : undefined);
+
                 if (activeObj.groupId && canEditGroupMetadata(activeObj.groupId)) {
                     if (!scene.groups[activeObj.groupId]) scene.groups[activeObj.groupId] = {};
-                    scene.groups[activeObj.groupId].artSrc = src;
-                    if (uploadedOverflow) scene.groups[activeObj.groupId].artOverflow = true;
-                    else delete scene.groups[activeObj.groupId].artOverflow;
-                    scene.groups[activeObj.groupId].anchorId = scene.groups[activeObj.groupId].anchorId || activeObj.id;
+                    const grp = scene.groups[activeObj.groupId];
+                    grp.artSrc = src;
+                    grp.artScale = defScale;
+                    grp.artX = defX;
+                    grp.artY = defY;
+                    grp.artRotDeg = defRot;
+                    if (defOverflow !== undefined) grp.artOverflow = defOverflow;
+                    else delete grp.artOverflow;
+                    grp.anchorId = grp.anchorId || activeObj.id;
                     rememberObjectArtChoice(activeObj, true);
                     emitGroupChanged(activeObj.groupId);
                 } else {
                     activeObj.artSrc = src;
-                    if (uploadedOverflow) activeObj.artOverflow = true;
+                    activeObj.artScale = defScale;
+                    activeObj.artX = defX;
+                    activeObj.artY = defY;
+                    activeObj.artRotDeg = defRot;
+                    if (defOverflow !== undefined) activeObj.artOverflow = defOverflow;
                     else delete activeObj.artOverflow;
                     rememberObjectArtChoice(activeObj, false);
                     emitObjectsChanged([activeObj]);
@@ -5237,10 +5257,11 @@ function findMyCharacterHexes() {
             document.getElementById("cm-obj-art-reset").onclick = () => {
                 flushAllCoalescedUndo();
                 const beforeSnap = captureArtSnap();
-                tTarget.artScale = 1;
-                tTarget.artX = 0;
-                tTarget.artY = 0;
-                tTarget.artRotDeg = 0;
+                const hexAsset = findHexArtMeta(tTarget.artSrc);
+                tTarget.artScale = hexAsset?.scale ?? 1;
+                tTarget.artX = hexAsset?.x ?? 0;
+                tTarget.artY = hexAsset?.y ?? 0;
+                tTarget.artRotDeg = hexAsset?.rotDeg ?? 0;
                 rememberObjectArtChoice(activeObj, useGrpTransform);
                 pushUndoEntry(buildDeltaEntry("Reset art fit", beforeSnap, captureArtSnap()));
                 if (useGrpTransform) emitGroupChanged(activeObj.groupId);
