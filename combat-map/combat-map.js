@@ -4856,7 +4856,7 @@ function findMyCharacterHexes() {
                     ` : `<div class="hint">No pets/thralls on Combat tab yet.</div>`}
                 </div>
                 <div class="cm-field-row">
-                    <label>Spawn Compendium Creature</label>
+                    <label>Spawn Creature</label>
                     <div style="display:flex;gap:4px;">
                         <select id="cm-spawn-comp-sel" class="cm-select" style="flex:1;">
                             <option value="None">-- Select Creature --</option>
@@ -4869,7 +4869,7 @@ function findMyCharacterHexes() {
                     <div class="cm-field-row">
                         <label>Creature Inspector (LM)</label>
                         ${inspectorSlots.length > 0 ? `
-                            <button type="button" class="cm-btn" id="cm-spawn-insp-all">+ Import All Inspector Instances</button>
+                            <button type="button" class="cm-btn" id="cm-spawn-insp-all">+ Import Inspector</button>
                             <div style="display:flex;gap:4px;margin-top:4px;">
                                 <select id="cm-spawn-insp-sel" class="cm-select" style="flex:1;">
                                     ${inspectorOpts}
@@ -4895,7 +4895,6 @@ function findMyCharacterHexes() {
             "Background &amp; Grid",
             userBorderSliderHtml + (isLoreMaster ? `
                 <div class="cm-field-row">
-                    <label>Map Background (Folder / Uploaded)</label>
                     <select id="cm-bg-select" class="cm-select">${bgOpts}</select>
                     <div class="cm-grid-3" style="margin-top:4px;">
                         <button type="button" class="cm-btn" id="cm-bg-upload-btn">Import</button>
@@ -4906,11 +4905,11 @@ function findMyCharacterHexes() {
                 </div>
                 <div class="hint" style="font-size:0.7rem;line-height:1.3;">
                     <strong>Scale:</strong> 1 Hex = 1&quot; (flat-to-flat) = 1 Yard.<br>
-                    <strong>Target Image:</strong> 72 px/hex (e.g. 1440&times;1080 = ~20&times;15 yds). Uploads auto-fit under ~520 KB for party sync; use <code>backgrounds/</code> for unlimited 4K+ maps.
+                    <strong>Target Image:</strong> 72 px/hex. Uploads auto-fit under ~520 KB for party sync.
                 </div>
                 <div class="cm-grid-2">
                     <div class="cm-field-row">
-                        <label>Image PX / Hex (1 yd)</label>
+                        <label>PX / Hex</label>
                         <input type="number" id="cm-bg-px-yd" class="cm-input" min="10" max="500" value="${scene.background.pxPerYard || 72}">
                     </div>
                     <div class="cm-field-row">
