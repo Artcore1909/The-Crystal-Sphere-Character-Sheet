@@ -13200,7 +13200,7 @@ window.formatCreatureDisplayName = function(rawName) {
     const bracketMatch = name.match(/\[([^\]]+)\]/);
     if (bracketMatch) {
         const inner = bracketMatch[1].trim();
-        if (!/^(body|.*head|trunk|switch)$/i.test(inner)) {
+        if (!/^(body|.*head|.*tentacle|trunk|switch)$/i.test(inner)) {
             return prefix + inner;
         }
         return prefix + name;
