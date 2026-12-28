@@ -34,6 +34,7 @@
         rulerEnd: null,
         viewW: 800,
         viewH: 640,
+        objectBorderOpacity: 1,
         maximized: isPopoutWindow,
         collapsedPanels: { selected: true, spawn: true, background: true, scenes: true }
     };
@@ -175,6 +176,30 @@
         } catch (_) {}
     }
 
+    function getObjectBorderOpacityKey() {
+        const { currentUid } = getPartyContext();
+        return `cscs_cm_obj_border_opacity_v1_${currentUid || "local_user"}`;
+    }
+
+    function loadObjectBorderOpacity() {
+        try {
+            const raw = localStorage.getItem(getObjectBorderOpacityKey());
+            if (raw === null) return 1;
+            const parsed = parseFloat(raw);
+            return isNaN(parsed) ? 1 : Math.max(0, Math.min(1, parsed));
+        } catch {
+            return 1;
+        }
+    }
+
+    function saveObjectBorderOpacity(val) {
+        const clamped = Math.max(0, Math.min(1, Number(val)));
+        uiState.objectBorderOpacity = isNaN(clamped) ? 1 : clamped;
+        try {
+            localStorage.setItem(getObjectBorderOpacityKey(), String(uiState.objectBorderOpacity));
+        } catch (_) {}
+    }
+   
     function addPersonalImportedArt(name, dataUrl) {
         const prefs = getUserArtPrefs();
         if (!prefs.importedArt.some(a => a.src === dataUrl)) {
@@ -1432,7 +1457,7 @@
         const activeGroupId = activeObj?.groupId || null;
         const activeMountGroupId = activeObj?.mountGroupId || null;
         const groupSpannedRendered = new Set();
-
+        const boundaryOpacity = uiState.objectBorderOpacity ?? 1;
         const groupBuckets = new Map();
         sorted.forEach(obj => {
             if (!obj.groupId || scene.groups?.[obj.groupId]?.serpentine) return;
@@ -1550,87 +1575,96 @@
                     const grpAnchor = clusterInfo.cluster.find(m => m.id === scene.groups?.[clusterInfo.groupId]?.anchorId) || clusterInfo.cluster[0];
                     const maxOpacity = Math.max(...clusterInfo.cluster.map(m => m.opacity ?? 1));
 
-                    ctx.save();
-                    ctx.globalAlpha = maxOpacity * (clusterInfo.hidden ? 0.65 : 1);
-                    ctx.lineJoin = "round";
-                    ctx.lineCap = "round";
-                    tracePolygonPath(ctx, clusterInfo.hull);
+                    const borderAlpha = maxOpacity * (clusterInfo.hidden ? 0.65 : 1) * ((anySelected || anyGroupPeer) ? 1 : boundaryOpacity);
+                    if (borderAlpha > 0) {
+                        ctx.save();
+                        ctx.globalAlpha = borderAlpha;
+                        ctx.lineJoin = "round";
+                        ctx.lineCap = "round";
+                        tracePolygonPath(ctx, clusterInfo.hull);
 
-                    if (anySelected) {
+                        if (anySelected) {
+                            ctx.strokeStyle = "#f59e0b";
+                            ctx.lineWidth = Math.max(2.5, 3 / cam.zoom);
+                        } else if (anyGroupPeer) {
+                            ctx.strokeStyle = "#38bdf8";
+                            ctx.lineWidth = Math.max(2, 2.2 / cam.zoom);
+                        } else if (clusterInfo.hidden) {
+                            ctx.strokeStyle = "#cbd5e1";
+                            ctx.setLineDash([5 / cam.zoom, 4 / cam.zoom]);
+                            ctx.lineWidth = Math.max(1.5, 1.8 / cam.zoom);
+                        } else {
+                            ctx.strokeStyle = grpAnchor.borderColor || "#2c251e";
+                            ctx.lineWidth = Math.max(1.5, 1.8 / cam.zoom);
+                        }
+                        ctx.stroke();
+                        ctx.restore();
+                    }
+                }
+            } else if (grp?.serpentine) {
+                const borderAlpha = (obj.opacity ?? 1) * (obj.hidden ? 0.65 : 1) * ((isSelected || isGroupPeer) ? 1 : boundaryOpacity);
+                if (borderAlpha > 0) {
+                    const peers = scene.objects.filter(o => o.groupId === obj.groupId && isObjectVisibleToCurrentUser(o));
+                    const step = r * SQRT3;
+                    const rotRad = ((obj.rotDeg || 0) * Math.PI) / 180;
+                    ctx.save();
+                    ctx.globalAlpha = borderAlpha;
+                    if (isSelected) {
                         ctx.strokeStyle = "#f59e0b";
                         ctx.lineWidth = Math.max(2.5, 3 / cam.zoom);
-                    } else if (anyGroupPeer) {
+                    } else if (isGroupPeer) {
                         ctx.strokeStyle = "#38bdf8";
                         ctx.lineWidth = Math.max(2, 2.2 / cam.zoom);
-                    } else if (clusterInfo.hidden) {
+                    } else if (obj.hidden) {
                         ctx.strokeStyle = "#cbd5e1";
                         ctx.setLineDash([5 / cam.zoom, 4 / cam.zoom]);
                         ctx.lineWidth = Math.max(1.5, 1.8 / cam.zoom);
                     } else {
-                        ctx.strokeStyle = grpAnchor.borderColor || "#2c251e";
+                        ctx.strokeStyle = obj.borderColor || "#2c251e";
+                        ctx.lineWidth = Math.max(1.5, 1.8 / cam.zoom);
+                    }
+                    ctx.beginPath();
+                    for (let k = 0; k < 6; k++) {
+                        const edgeNorm = (k * Math.PI) / 3 + Math.PI / 6 + rotRad;
+                        const nx = obj.x + step * Math.cos(edgeNorm);
+                        const ny = obj.y + step * Math.sin(edgeNorm);
+                        const hasNeighbor = peers.some(p => p.id !== obj.id && Math.hypot(p.x - nx, p.y - ny) < step * 0.35);
+                        if (!hasNeighbor) {
+                            const a1 = (k * Math.PI) / 3 + rotRad;
+                            const a2 = ((k + 1) * Math.PI) / 3 + rotRad;
+                            ctx.moveTo(obj.x + r * Math.cos(a1), obj.y + r * Math.sin(a1));
+                            ctx.lineTo(obj.x + r * Math.cos(a2), obj.y + r * Math.sin(a2));
+                        }
+                    }
+                    ctx.stroke();
+                    ctx.restore();
+                }
+            } else {
+                const borderAlpha = (obj.opacity ?? 1) * (obj.hidden ? 0.65 : 1) * ((isSelected || isGroupPeer) ? 1 : boundaryOpacity);
+                if (borderAlpha > 0) {
+                    ctx.save();
+                    ctx.translate(obj.x, obj.y);
+                    ctx.rotate(((obj.rotDeg || 0) * Math.PI) / 180);
+                    ctx.globalAlpha = borderAlpha;
+
+                    drawHexPath(ctx, 0, 0, r);
+                    if (isSelected) {
+                        ctx.strokeStyle = "#f59e0b";
+                        ctx.lineWidth = Math.max(2.5, 3 / cam.zoom);
+                    } else if (isGroupPeer) {
+                        ctx.strokeStyle = "#38bdf8";
+                        ctx.lineWidth = Math.max(2, 2.2 / cam.zoom);
+                    } else if (obj.hidden) {
+                        ctx.strokeStyle = "#cbd5e1";
+                        ctx.setLineDash([5 / cam.zoom, 4 / cam.zoom]);
+                        ctx.lineWidth = Math.max(1.5, 1.8 / cam.zoom);
+                    } else {
+                        ctx.strokeStyle = obj.borderColor || "#2c251e";
                         ctx.lineWidth = Math.max(1.5, 1.8 / cam.zoom);
                     }
                     ctx.stroke();
                     ctx.restore();
                 }
-            } else if (grp?.serpentine) {
-                const peers = scene.objects.filter(o => o.groupId === obj.groupId && isObjectVisibleToCurrentUser(o));
-                const step = r * SQRT3;
-                const rotRad = ((obj.rotDeg || 0) * Math.PI) / 180;
-                ctx.save();
-                ctx.globalAlpha = (obj.opacity ?? 1) * (obj.hidden ? 0.65 : 1);
-                if (isSelected) {
-                    ctx.strokeStyle = "#f59e0b";
-                    ctx.lineWidth = Math.max(2.5, 3 / cam.zoom);
-                } else if (isGroupPeer) {
-                    ctx.strokeStyle = "#38bdf8";
-                    ctx.lineWidth = Math.max(2, 2.2 / cam.zoom);
-                } else if (obj.hidden) {
-                    ctx.strokeStyle = "#cbd5e1";
-                    ctx.setLineDash([5 / cam.zoom, 4 / cam.zoom]);
-                    ctx.lineWidth = Math.max(1.5, 1.8 / cam.zoom);
-                } else {
-                    ctx.strokeStyle = obj.borderColor || "#2c251e";
-                    ctx.lineWidth = Math.max(1.5, 1.8 / cam.zoom);
-                }
-                ctx.beginPath();
-                for (let k = 0; k < 6; k++) {
-                    const edgeNorm = (k * Math.PI) / 3 + Math.PI / 6 + rotRad;
-                    const nx = obj.x + step * Math.cos(edgeNorm);
-                    const ny = obj.y + step * Math.sin(edgeNorm);
-                    const hasNeighbor = peers.some(p => p.id !== obj.id && Math.hypot(p.x - nx, p.y - ny) < step * 0.35);
-                    if (!hasNeighbor) {
-                        const a1 = (k * Math.PI) / 3 + rotRad;
-                        const a2 = ((k + 1) * Math.PI) / 3 + rotRad;
-                        ctx.moveTo(obj.x + r * Math.cos(a1), obj.y + r * Math.sin(a1));
-                        ctx.lineTo(obj.x + r * Math.cos(a2), obj.y + r * Math.sin(a2));
-                    }
-                }
-                ctx.stroke();
-                ctx.restore();
-            } else {
-                ctx.save();
-                ctx.translate(obj.x, obj.y);
-                ctx.rotate(((obj.rotDeg || 0) * Math.PI) / 180);
-                ctx.globalAlpha = (obj.opacity ?? 1) * (obj.hidden ? 0.65 : 1);
-
-                drawHexPath(ctx, 0, 0, r);
-                if (isSelected) {
-                    ctx.strokeStyle = "#f59e0b";
-                    ctx.lineWidth = Math.max(2.5, 3 / cam.zoom);
-                } else if (isGroupPeer) {
-                    ctx.strokeStyle = "#38bdf8";
-                    ctx.lineWidth = Math.max(2, 2.2 / cam.zoom);
-                } else if (obj.hidden) {
-                    ctx.strokeStyle = "#cbd5e1";
-                    ctx.setLineDash([5 / cam.zoom, 4 / cam.zoom]);
-                    ctx.lineWidth = Math.max(1.5, 1.8 / cam.zoom);
-                } else {
-                    ctx.strokeStyle = obj.borderColor || "#2c251e";
-                    ctx.lineWidth = Math.max(1.5, 1.8 / cam.zoom);
-                }
-                ctx.stroke();
-                ctx.restore();
             }
 
             if (obj.hidden) {
@@ -4848,10 +4882,18 @@ function findMyCharacterHexes() {
             `
         );
 
+        const objBorderOp = uiState.objectBorderOpacity ?? 1;
+        const userBorderSliderHtml = `
+            <div class="cm-field-row">
+                <label>Object Boundary Opacity (${Math.round(objBorderOp * 100)}%)</label>
+                <input type="range" id="cm-obj-border-opacity" min="0" max="1" step="0.01" value="${objBorderOp}">
+            </div>
+        `;
+
         const bgPanelHtml = wrapPanel(
             "background",
             "Background &amp; Grid",
-            isLoreMaster ? `
+            userBorderSliderHtml + (isLoreMaster ? `
                 <div class="cm-field-row">
                     <label>Map Background (Folder / Uploaded)</label>
                     <select id="cm-bg-select" class="cm-select">${bgOpts}</select>
@@ -4904,7 +4946,7 @@ function findMyCharacterHexes() {
                         <input type="range" id="cm-grid-opacity" min="0.05" max="1" step="0.01" value="${scene.grid.opacity ?? 0.45}">
                     </div>
                 </div>
-            ` : `<div class="hint">Background &amp; Grid are controlled by the Lore Master.</div>`
+            ` : `<div class="hint">Background &amp; Grid are controlled by the Lore Master.</div>`)
         );
 
         const scenesPanelHtml = wrapPanel(
@@ -5337,6 +5379,17 @@ function findMyCharacterHexes() {
             };
         }
 
+                    const objBorderSlider = document.getElementById("cm-obj-border-opacity");
+        if (objBorderSlider) {
+            objBorderSlider.oninput = (e) => {
+                const val = Math.max(0, Math.min(1, parseFloat(e.target.value) || 0));
+                saveObjectBorderOpacity(val);
+                const lbl = e.target.previousElementSibling;
+                if (lbl) lbl.textContent = `Object Boundary Opacity (${Math.round(val * 100)}%)`;
+                requestRender();
+            };
+        }
+       
         // Background & Grid (LM only)
         if (isLoreMaster) {
             const capMeta = () => ({ meta: captureMetaSnapshot() });
@@ -5498,6 +5551,17 @@ function findMyCharacterHexes() {
     }
 
     function loadInitialData() {
+        uiState.objectBorderOpacity = loadObjectBorderOpacity();
+        if (!window._cmStorageBound) {
+            window._cmStorageBound = true;
+            window.addEventListener("storage", (e) => {
+                if (e.key === getObjectBorderOpacityKey()) {
+                    uiState.objectBorderOpacity = loadObjectBorderOpacity();
+                    if (!document.activeElement?.closest("#cm-sidebar")) renderSidebar();
+                    requestRender();
+                }
+            });
+        }
         try {
             const rawActive = localStorage.getItem(STORAGE_ACTIVE_KEY);
             if (rawActive) {
