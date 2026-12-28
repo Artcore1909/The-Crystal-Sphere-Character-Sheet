@@ -1711,19 +1711,28 @@ const compendiumRegistry = {
             abilities: ["Deadly Bite", "Light Hide", "Regenerate", "Venom: TN 5 Health save", "Elusive"]
         },
         {
-            name: "Kraken",
-            description: "The elusive beast known as the Kraken has only been sighted twice in last century; meanwhile, over 100 ships and their crews have mysteriously disappeared in the North Sea.",
+            name: "Kraken [Body]",
+            description: "The elusive beast known as the Kraken has only been sighted twice in last century; meanwhile, over 100 ships and their crews have mysteriously disappeared in the North Sea. The only way to kill the kraken is to slay the body, as each tentacle will regenerate over a period of time.",
             size: "3D",
             pace: "40 swim",
             vit: 94,
             mana: 21,
             avoid: "6d+8; cc4",
             aspects: { dex: 6, hel: 18, str: 20, act: 5, int: 4, ver: 3 },
-            attacks: [
-                "Bite [Size D]: 6d+7; Crush, cc4",
-                "Tentacle [Size D]: 6d+16; Bash, Crush & Sunder, cc4"
-            ],
-            abilities: ["Thick Hide", "Constrict", "Devour", "Ink Cloud"]
+            attacks: ["Bite [Size D]: 6d+7; Crush, cc4"],
+            abilities: ["Thick Hide", "Devour", "Ink Cloud"]
+        },
+        {
+            name: "Kraken [Tentacle]",
+            description: "The Kraken's many tentacles surround its target, grappling prey to bring to its beak and sundering whatever gets in its way.",
+            size: "C",
+            pace: "16",
+            vit: 58,
+            mana: "—",
+            avoid: "6d+8; cc4",
+            aspects: { dex: 6, hel: 6, str: 20, int: 4},
+            attacks: ["Slam [Size D]: 6d+16; Bash, Crush & Sunder, cc4", "Constrict: 6d+14"],
+            abilities: ["Thick Hide", "Constrict"]
         },
         {
             name: "Leviathan",
