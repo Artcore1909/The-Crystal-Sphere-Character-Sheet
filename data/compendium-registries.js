@@ -1725,13 +1725,13 @@ const compendiumRegistry = {
         {
             name: "Kraken [Tentacle]",
             description: "The Kraken's many tentacles surround its target, grappling prey to bring to its beak and sundering whatever gets in its way.",
-            size: "2C",
+            size: "3B",
             pace: "16",
             vit: 58,
             mana: "—",
             avoid: "6d+8; cc4",
             aspects: { dex: 6, hel: 6, str: 20, int: 4},
-            attacks: ["Slam [Size C]: 6d+15; Bash, Crush & Sunder, cc3", "Constrict: 6d+14"],
+            attacks: ["Slam: 6d+14; Bash, Crush & Sunder, cc2", "Constrict: 6d+14"],
             abilities: ["Thick Hide", "Constrict"]
         },
         {
