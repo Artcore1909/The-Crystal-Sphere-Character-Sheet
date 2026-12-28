@@ -3099,7 +3099,51 @@ function findMyCharacterHexes() {
    function isMultiHeadPart(...names) {
         return names.some(n => /\[[^\]]*head\]/i.test(String(n || "")));
     }
-   
+
+    function isKrakenTentacleCreature(...names) {
+        return names.some(n => {
+            const s = String(n || "").toLowerCase();
+            return s.includes("kraken") && s.includes("tentacle");
+        });
+    }
+
+    function getAvailableKrakenTentacleSources() {
+        const sources = [];
+        const hexArtList = window.COMBAT_MAP_ASSETS?.hexArt || [];
+        hexArtList.forEach(a => {
+            if (!a?.file) return;
+            const k = normalizeCreatureArtKey(extractAssetFilename(a.file));
+            const nk = normalizeCreatureArtKey(a.name);
+            if (/^krakententacle\d+$/.test(k) || /^krakententacle\d+$/.test(nk)) {
+                const path = normalizeAssetPath("hex-art", a.file);
+                if (!sources.includes(path)) sources.push(path);
+            }
+        });
+        if (sources.length === 0) {
+            for (let i = 1; i <= 10; i++) {
+                sources.push(normalizeAssetPath("hex-art", `KrakenTentacle${i}.png`));
+            }
+        }
+        return sources;
+    }
+
+    function resolveKrakenTentacleArtOverride(candidateNames) {
+        if (!isKrakenTentacleCreature(...candidateNames)) return null;
+        const pool = getAvailableKrakenTentacleSources();
+        const usageCounts = new Map(pool.map(src => [src, 0]));
+
+        scene.objects.forEach(o => {
+            if (o.artSrc && usageCounts.has(o.artSrc)) {
+                usageCounts.set(o.artSrc, usageCounts.get(o.artSrc) + 1);
+            }
+        });
+
+        const minCount = Math.min(...usageCounts.values());
+        const leastUsed = pool.filter(src => usageCounts.get(src) === minCount);
+        const chosen = leastUsed[Math.floor(Math.random() * leastUsed.length)];
+        return { src: chosen, scale: 1, x: 0, y: 0, rotDeg: 0, overflow: true };
+    }
+
     function spawnCompendiumCreature(creatureName) {
         if (!creatureName || creatureName === "None") return;
         const comp = getSheetBridge()?.compendium || {};
@@ -3116,11 +3160,11 @@ function findMyCharacterHexes() {
         });
         if (!found) return;
         const notes = `VIT: ${found.vit} | Mana: ${found.mana} | Pace: ${found.pace} | Avoid: ${found.avoid}`;
-        const hydraOverride = resolveHydraArtOverride([found.name]);
+        const artOverride = resolveHydraArtOverride([found.name]) || resolveKrakenTentacleArtOverride([found.name]);
         spawnCreatureGroup(found.name, found.size || "B", notes, "transparent", {
             creatureCategory: foundCat,
             artCandidates: [found.name],
-            ...(hydraOverride ? { artOverride: hydraOverride } : {})
+            ...(artOverride ? { artOverride } : {})
         });
     }
 
@@ -3164,12 +3208,12 @@ function findMyCharacterHexes() {
             `Avoid: ${c.avoid || "—"}`
         ];
         if (inst.notes && inst.notes.trim()) parts.push(`Notes: ${inst.notes.trim()}`);
-        const hydraOverride = resolveHydraArtOverride([c.name, slot.rawName], slots);
+        const artOverride = resolveHydraArtOverride([c.name, slot.rawName], slots) || resolveKrakenTentacleArtOverride([c.name, slot.rawName]);
         spawnCreatureGroup(label, c.size || "B", parts.join(" | "), "transparent", {
             offsetX,
             creatureCategory: c.category || findCompendiumCategory(slot.rawName, c.name) || "",
             artCandidates: [c.name, slot.rawName],
-            ...(hydraOverride ? { artOverride: hydraOverride } : {})
+            ...(artOverride ? { artOverride } : {})
         });
     }
 
