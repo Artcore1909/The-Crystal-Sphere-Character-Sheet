@@ -82,16 +82,11 @@ textarea.cm-input {
 }
 
 .cm-workspace {
+    position: relative;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 275px;
+    grid-template-columns: minmax(0, 1fr);
     gap: 10px;
     align-items: stretch;
-}
-
-@media (max-width: 900px) {
-    .cm-workspace {
-        grid-template-columns: 1fr;
-    }
 }
 
 .cm-stage-wrapper {
@@ -290,19 +285,25 @@ textarea.cm-input {
     opacity: 0.7;
 }
 
-/* Right Inspector Sidebar */
+/* Floating Toolbar Popover Drawer */
 .cm-sidebar {
-    display: flex;
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    z-index: 45;
+    width: 290px;
+    max-width: calc(100% - 16px);
+    display: none;
     flex-direction: column;
     gap: 10px;
     min-width: 0;
-    max-height: 640px;
+    max-height: calc(100% - 16px);
     overflow-y: auto;
     overflow-x: hidden;
-    padding-right: 2px;
     box-sizing: border-box;
+    border-radius: 6px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
 }
-
 .cm-panel {
     border: 1px solid var(--theme-border, var(--border-warm, #d3c4a8));
     border-radius: 6px;
@@ -562,12 +563,8 @@ body.cm-maximized .cm-sidebar {
 }
 
 @media (max-width: 900px) {
-    body.cm-maximized .cm-workspace {
-        grid-template-rows: minmax(0, 1fr) auto;
-    }
-
     body.cm-maximized .cm-sidebar {
-        max-height: 38vh !important;
+        max-height: calc(100% - 16px) !important;
     }
 }
 
