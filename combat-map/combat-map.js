@@ -4634,10 +4634,10 @@ function findMyCharacterHexes() {
                         <span style="font-size:0.75rem;font-weight:bold;">Stamp:</span>
                         <select id="cm-toolbar-comp-sel" class="cm-select" style="width:auto;max-width:210px;">
                             <optgroup label="Objects">
-                                <option value="__hex__:A">Empty Hex (Size A)</option>
-                                <option value="__hex__:B" selected>Empty Hex (Size B)</option>
-                                <option value="__hex__:C">Empty Hex (Size C)</option>
-                                <option value="__hex__:D">Empty Hex (Size D)</option>
+                                <option value="__hex__:A">Size A</option>
+                                <option value="__hex__:B" selected>Size B</option>
+                                <option value="__hex__:C">Size C</option>
+                                <option value="__hex__:D">Size D</option>
                             </optgroup>
                         </select>
                         <span style="opacity:0.35;">|</span>
