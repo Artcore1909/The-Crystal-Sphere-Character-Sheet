@@ -99,7 +99,7 @@ window.COMBAT_MAP_ASSETS = {
        { name: "Gnole (Female)", file: "GnoleFemale.png", category: "anthropoid" },
        { name: "Gnole (Male)", file: "GnoleMale.png", category: "anthropoid" },
        { name: "Goblin (Female)", file: "GoblinFemale.png", category: "anthropoid" },
-       { name: "Goblin (Male)", file: "GoblinMale.png", category: "anthropoid" },
+       { name: "Goblin (Male)", file: "GoblinMale.png", category: "anthropoid", x: -8 },
        { name: "Gorilla", file: "Gorilla.png" },
        { name: "Goritaur (Female)", file: "GoritaurFemale.png", category: "anthropoid" },
        { name: "Goritaur (Male)", file: "GoritaurMale.png", category: "anthropoid" },
