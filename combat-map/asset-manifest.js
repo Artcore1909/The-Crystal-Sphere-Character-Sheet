@@ -41,7 +41,7 @@ window.COMBAT_MAP_ASSETS = {
        { name: "Boar", file: "Boar.png" },
        { name: "Boar-croc", file: "BoarCroc.png" },
        { name: "Brownie (Female)", file: "BrownieFemale.png", category: "anthropoid" },
-       { name: "Brownie (Male)", file: "BrownieMale.png", category: "anthropoid", x: -5 },
+       { name: "Brownie (Male)", file: "BrownieMale.png", category: "anthropoid", x: -2 },
        { name: "Camel", file: "Camel.png" },
        { name: "Canivir (Female)", file: "CanivirFemale.png", category: "anthropoid", x: -2 },
        { name: "Canivir (Male)", file: "CanivirMale.png", category: "anthropoid", x: -5 },
