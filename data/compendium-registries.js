@@ -1072,14 +1072,14 @@ const compendiumRegistry = {
         {
             name: "Goritaur",
             description: "The Goritaur resemble a gorilla from the torso up attached to the body of a bull. They are deadly, but they are peaceful. Unlike their bestial brethren, the Goritaur hunt for and cook their food. They inhabit many of the jungle islands of the Orkipelago and hate Orcs nearly as much as the mainlanders.",
-            size: "3B",
+            size: "C",
             pace: "22",
             vit: 65,
             mana: 25,
-            avoid: "5d+4; cc4",
+            avoid: "5d+8; cc4",
             aspects: { dex: 5, hel: 13, str: 13, act: 5, int: 5, ver: 5 },
-            attacks: ["Rend: 6d+7; Maim", "Slam: 6d+7; Bash", "Trample: 6d+12; Crush or Bash", "Atgeir: 6d+4; Thrust", "Atgeir [Butt]: 6d+8; Bash"],
-            abilities: ["Light Hide", "Rend", "Starlight Vision"]
+            attacks: ["Rend: 6d+7; Maim", "Slam: 6d+8; Bash; cc3", "Trample: 6d+6; Crush or Bash; cc3", "Atgeir: 4d+10; Thrust; cc4", "Atgeir [Butt]: 6d+9; Bash; cc3"],
+            abilities: ["Thick Hide", "Rend", "Starlight Vision"]
         },
         {
             name: "Half-Elf",
