@@ -38,7 +38,7 @@
         viewH: 640,
         objectBorderOpacity: 1,
         maximized: isPopoutWindow,
-        collapsedPanels: { selected: true, spawn: true, background: true, scenes: true }
+        openPopover: null // "selected" | "spawn" | "background" | null
     };
 
     function createDefaultScene(name = "Scene 1") {
@@ -4389,7 +4389,7 @@ function findMyCharacterHexes() {
                 <div style="display:flex;gap:6px;flex-wrap:wrap;">
                     <button type="button" class="cm-btn ${section === "hex_art" ? "active" : ""}" data-sec="hex_art">Uploaded Hex Art (${prefs.importedArt.length})</button>
                     ${isLoreMaster ? `<button type="button" class="cm-btn ${section === "backgrounds" ? "active" : ""}" data-sec="backgrounds">Uploaded Backgrounds (${prefs.importedBackgrounds.length})</button>` : ""}
-                    ${isLoreMaster ? `<button type="button" class="cm-btn ${section === "scenes" ? "active" : ""}" data-sec="scenes">Saved Scenes (${scenes.length})</button>` : ""}
+                    <button type="button" class="cm-btn ${section === "scenes" ? "active" : ""}" data-sec="scenes">${isLoreMaster ? `Saved Scenes (${scenes.length})` : "Scene Export"}</button>
                 </div>
             `;
 
@@ -4421,7 +4421,22 @@ function findMyCharacterHexes() {
                         </div>
                     `).join("");
             } else {
-                listHtml = scenes.length === 0
+                const topActionsHtml = isLoreMaster ? `
+                    <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding-bottom:8px;margin-bottom:8px;border-bottom:1px solid var(--theme-border,#d3c4a8);">
+                        <input type="text" id="cm-scene-name-input" class="cm-input" value="${escapeHtml(scene.name || "Scene 1")}" style="flex:1;min-width:160px;" placeholder="Scene name...">
+                        <button type="button" class="cm-btn" id="cm-scene-save">Save</button>
+                        <button type="button" class="cm-btn" id="cm-scene-save-new">Save As</button>
+                        <button type="button" class="cm-btn" id="cm-scene-export">Export</button>
+                        <button type="button" class="cm-btn" id="cm-scene-import-btn">Import</button>
+                        <input type="file" id="cm-scene-import-file" accept=".json" style="display:none;">
+                    </div>
+                ` : `
+                    <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:8px;margin-bottom:8px;border-bottom:1px solid var(--theme-border,#d3c4a8);">
+                        <span class="hint">Active Scene: <strong>${escapeHtml(scene.name || "Scene 1")}</strong> (Managed by LM)</span>
+                        <button type="button" class="cm-btn" id="cm-scene-export">Export Scene JSON</button>
+                    </div>
+                `;
+                const rowsHtml = !isLoreMaster ? "" : (scenes.length === 0
                     ? `<div class="hint">No saved scenes yet.</div>`
                     : scenes.map((s, idx) => `
                         <div class="cm-asset-row">
@@ -4430,7 +4445,8 @@ function findMyCharacterHexes() {
                             <button type="button" class="cm-btn cm-am-save" data-idx="${idx}">Rename</button>
                             <button type="button" class="cm-btn cm-btn-danger cm-am-del" data-idx="${idx}">Delete</button>
                         </div>
-                    `).join("");
+                    `).join(""));
+                listHtml = `${topActionsHtml}${rowsHtml}`;
             }
 
             modal.innerHTML = `
@@ -4515,6 +4531,22 @@ function findMyCharacterHexes() {
                     modal.style.display = "none";
                 };
             });
+            const saveBtn = modal.querySelector("#cm-scene-save");
+            if (saveBtn) saveBtn.onclick = () => { saveCurrentScene(false); renderModal("scenes"); };
+            const saveNewBtn = modal.querySelector("#cm-scene-save-new");
+            if (saveNewBtn) saveNewBtn.onclick = () => { saveCurrentScene(true); renderModal("scenes"); };
+            const expBtn = modal.querySelector("#cm-scene-export");
+            if (expBtn) expBtn.onclick = exportSceneJSON;
+            const impBtn = modal.querySelector("#cm-scene-import-btn");
+            const impFile = modal.querySelector("#cm-scene-import-file");
+            if (impBtn && impFile) {
+                impBtn.onclick = () => impFile.click();
+                impFile.onchange = (e) => {
+                    importSceneJSON(e.target.files[0]);
+                    e.target.value = "";
+                    modal.style.display = "none";
+                };
+            }
             modal.querySelectorAll(".cm-am-load-sc").forEach(btn => {
                 btn.onclick = () => {
                     loadSavedScene(btn.dataset.sid);
@@ -4650,6 +4682,11 @@ function findMyCharacterHexes() {
                             <button type="button" id="cm-vis-all" class="cm-btn" title="Make all hidden objects not owned by other users visible to all users">Make All Visible</button>
                             <span style="opacity:0.35;">|</span>
                         </span>
+                        <button type="button" id="cm-pop-btn-selected" class="cm-btn">Selected</button>
+                        <button type="button" id="cm-tb-del-obj" class="cm-btn cm-btn-danger" style="display:none;" title="Delete Selected Hexes">Delete</button>
+                        <button type="button" id="cm-pop-btn-spawn" class="cm-btn">Spawn from Sheet</button>
+                        <button type="button" id="cm-pop-btn-background" class="cm-btn">View &amp; Grid</button>
+                        <span style="opacity:0.35;">|</span>
                         <button type="button" id="cm-manage-art-btn" class="cm-btn">Manage Art &amp; Scenes</button>
                         <button type="button" id="cm-link-btn" class="cm-btn">Link Selected</button>
                         <button type="button" id="cm-unlink-btn" class="cm-btn">Unlink Group</button>
@@ -4855,6 +4892,14 @@ function findMyCharacterHexes() {
         document.getElementById("cm-vis-toggle-sel").onclick = toggleSelectedVisibility;
         document.getElementById("cm-vis-selected").onclick = makeSelectedVisible;
         document.getElementById("cm-vis-all").onclick = makeAllVisible;
+        const togglePopover = (key) => {
+            uiState.openPopover = uiState.openPopover === key ? null : key;
+            renderSidebar();
+        };
+        document.getElementById("cm-pop-btn-selected").onclick = () => togglePopover("selected");
+        document.getElementById("cm-tb-del-obj").onclick = deleteSelectedObjects;
+        document.getElementById("cm-pop-btn-spawn").onclick = () => togglePopover("spawn");
+        document.getElementById("cm-pop-btn-background").onclick = () => togglePopover("background");
         document.getElementById("cm-manage-art-btn").onclick = () => openAssetsManagerModal("hex_art");
         document.getElementById("cm-link-btn").onclick = linkSelectedHexes;
         document.getElementById("cm-unlink-btn").onclick = unlinkSelectedHexes;
@@ -4934,10 +4979,37 @@ function findMyCharacterHexes() {
         updateVisibilityButtonsState();
     }
 
+    function updatePopoverToolbarButtons() {
+        ["selected", "spawn", "background"].forEach(k => {
+            document.getElementById(`cm-pop-btn-${k}`)?.classList.toggle("active", uiState.openPopover === k);
+        });
+        const selBtn = document.getElementById("cm-pop-btn-selected");
+        const delBtn = document.getElementById("cm-tb-del-obj");
+        const activeObj = scene.objects.find(o => o.id === uiState.activeId);
+        const allSelected = activeObj ? getActiveMoveSet() : [];
+        const canEditAny = allSelected.some(canEditHexObject);
+        if (selBtn) {
+            selBtn.textContent = allSelected.length > 1
+                ? `Selected (${allSelected.length})`
+                : (activeObj ? `Selected: ${activeObj.size}` : "Selected");
+        }
+        if (delBtn) {
+            delBtn.style.display = (activeObj && canEditAny) ? "inline-block" : "none";
+        }
+    }
+
     function renderSidebar() {
         updateVisibilityButtonsState();
+        updatePopoverToolbarButtons();
         const sb = document.getElementById("cm-sidebar");
         if (!sb) return;
+
+        if (!uiState.openPopover) {
+            sb.style.display = "none";
+            sb.innerHTML = "";
+            return;
+        }
+        sb.style.display = "flex";
 
         const { isLoreMaster } = getPartyContext();
         const userPrefs = getUserArtPrefs();
@@ -5013,7 +5085,6 @@ function findMyCharacterHexes() {
             buildArtGroup("Custom Art", customArtList);
        
         const pets = getSheetBridge()?.getState?.()?.pets || [];
-        const savedScenes = getSavedScenes();
 
         const inspectorSlots = isLoreMaster ? getInspectorEffectiveSlots() : [];
         const inspectorOpts = inspectorSlots.flatMap(slot => {
@@ -5029,20 +5100,17 @@ function findMyCharacterHexes() {
             ];
         }).join("");
 
-        const wrapPanel = (panelKey, headerHtml, bodyHtml) => {
-            const isCollapsed = !!uiState.collapsedPanels[panelKey];
-            return `
-                <div class="cm-panel ${isCollapsed ? "collapsed" : ""}" data-panel="${panelKey}">
-                    <div class="cm-panel-header">
-                        <h4>${headerHtml}</h4>
-                        <span class="cm-panel-chevron">${isCollapsed ? "◀" : "▼"}</span>
-                    </div>
-                    <div class="cm-panel-body" style="display:${isCollapsed ? "none" : "flex"};">
-                        ${bodyHtml}
-                    </div>
+        const wrapPanel = (panelKey, headerHtml, bodyHtml) => `
+            <div class="cm-panel" data-panel="${panelKey}">
+                <div class="cm-panel-header">
+                    <h4>${headerHtml}</h4>
+                    <button type="button" class="cm-btn cm-mini-btn" id="cm-popover-close" title="Close">&times;</button>
                 </div>
-            `;
-        };
+                <div class="cm-panel-body" style="display:flex;">
+                    ${bodyHtml}
+                </div>
+            </div>
+        `;
 
         let selectedPanelHtml = wrapPanel(
             "selected",
@@ -5282,55 +5350,17 @@ function findMyCharacterHexes() {
             ` : `<div class="hint">Background &amp; Grid are controlled by the Lore Master.</div>`)
         );
 
-        const scenesPanelHtml = wrapPanel(
-            "scenes",
-            "Scenes",
-            isLoreMaster ? `
-                <div style="display:flex;gap:4px;">
-                    <input type="text" id="cm-scene-name-input" class="cm-input" value="${escapeHtml(scene.name || "Scene 1")}" style="flex:1;" placeholder="Scene name...">
-                    <button type="button" class="cm-btn" id="cm-scene-save" style="flex-shrink:0;">Save</button>
-                </div>
-                <div class="cm-grid-3">
-                    <button type="button" class="cm-btn" id="cm-scene-save-new">Save As</button>
-                    <button type="button" class="cm-btn" id="cm-scene-export">Export</button>
-                    <button type="button" class="cm-btn" id="cm-scene-import-btn">Import</button>
-                    <input type="file" id="cm-scene-import-file" accept=".json" style="display:none;">
-                </div>
-                <button type="button" class="cm-btn" id="cm-scene-manage-btn">Manage Saved Scenes</button>
-                <div style="max-height:130px;overflow-y:auto;display:flex;flex-direction:column;gap:4px;margin-top:4px;">
-                    ${savedScenes.length === 0 ? `<div class="hint">No saved scenes yet.</div>` : savedScenes.map(s => `
-                        <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;font-size:0.75rem;border-bottom:1px dashed var(--theme-border,#d3c4a8);padding-bottom:3px;">
-                            <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(s.name)}</span>
-                            <div style="display:flex;gap:3px;flex-shrink:0;">
-                                <button type="button" class="cm-btn cm-mini-btn cm-sc-load" data-sid="${s.id}">Load</button>
-                                <button type="button" class="cm-btn cm-mini-btn cm-btn-danger cm-sc-del" data-sid="${s.id}">&times;</button>
-                            </div>
-                        </div>
-                    `).join("")}
-                </div>
-            ` : `
-                <div class="hint" style="margin-bottom:4px;">Active Scene: <strong>${escapeHtml(scene.name || "Scene 1")}</strong> (Managed by LM)</div>
-                <button type="button" class="cm-btn" id="cm-scene-export">Export Scene JSON</button>
-            `
-        );
+        if (uiState.openPopover === "selected") sb.innerHTML = selectedPanelHtml;
+        else if (uiState.openPopover === "spawn") sb.innerHTML = spawnPanelHtml;
+        else if (uiState.openPopover === "background") sb.innerHTML = bgPanelHtml;
 
-        sb.innerHTML = `${selectedPanelHtml}${spawnPanelHtml}${bgPanelHtml}${scenesPanelHtml}`;
-
-        sb.querySelectorAll(".cm-panel-header").forEach(hdr => {
-            hdr.onclick = (e) => {
-                if (e.target.closest("button, input, select")) return;
-                const panel = hdr.closest(".cm-panel");
-                const key = panel?.dataset.panel;
-                if (!key) return;
-                uiState.collapsedPanels[key] = !uiState.collapsedPanels[key];
-                const isCollapsed = !!uiState.collapsedPanels[key];
-                panel.classList.toggle("collapsed", isCollapsed);
-                const body = panel.querySelector(".cm-panel-body");
-                const chev = hdr.querySelector(".cm-panel-chevron");
-                if (body) body.style.display = isCollapsed ? "none" : "flex";
-                if (chev) chev.textContent = isCollapsed ? "◀" : "▼";
+        const closePopBtn = document.getElementById("cm-popover-close");
+        if (closePopBtn) {
+            closePopBtn.onclick = () => {
+                uiState.openPopover = null;
+                renderSidebar();
             };
-        });
+        }
 
         bindSidebarEvents(activeObj);
     }
@@ -5689,6 +5719,7 @@ function findMyCharacterHexes() {
         }
 
         // Spawn from Sheet
+        if (uiState.openPopover === "spawn") {
         document.getElementById("cm-spawn-char").onclick = spawnActiveCharacter;
         document.getElementById("cm-spawn-mount").onclick = spawnMountFromSheet;
 
@@ -5728,8 +5759,9 @@ function findMyCharacterHexes() {
                 }
             };
         }
+   } // end spawn popover
 
-                    const objBorderSlider = document.getElementById("cm-obj-border-opacity");
+        const objBorderSlider = document.getElementById("cm-obj-border-opacity");
         if (objBorderSlider) {
             objBorderSlider.oninput = (e) => {
                 const val = Math.max(0, Math.min(1, parseFloat(e.target.value) || 0));
@@ -5741,7 +5773,7 @@ function findMyCharacterHexes() {
         }
        
         // Background & Grid (LM only)
-        if (isLoreMaster) {
+        if (isLoreMaster && uiState.openPopover === "background") {
             const capMeta = () => ({ meta: captureMetaSnapshot() });
             const recordMetaInput = (label) => recordCoalescedUndo("map_meta", label, capMeta, capMeta);
 
@@ -5845,25 +5877,8 @@ function findMyCharacterHexes() {
                 requestRender();
                 scheduleMetaChanged();
             };
-            document.getElementById("cm-scene-save").onclick = () => saveCurrentScene(false);
-            document.getElementById("cm-scene-save-new").onclick = () => saveCurrentScene(true);
-            document.getElementById("cm-scene-manage-btn").onclick = () => openAssetsManagerModal("scenes");
-            document.getElementById("cm-scene-import-btn").onclick = () => document.getElementById("cm-scene-import-file").click();
-            document.getElementById("cm-scene-import-file").onchange = (e) => {
-                importSceneJSON(e.target.files[0]);
-                e.target.value = "";
-            };
-            document.querySelectorAll(".cm-sc-load").forEach(btn => {
-                btn.onclick = () => loadSavedScene(btn.dataset.sid);
-            });
-            document.querySelectorAll(".cm-sc-del").forEach(btn => {
-                btn.onclick = () => deleteSavedScene(btn.dataset.sid);
-            });
-        }
-
-        const expBtn = document.getElementById("cm-scene-export");
-        if (expBtn) expBtn.onclick = exportSceneJSON;
-    }
+         }
+       }
 
     async function discoverGitHubAssets() {
         const repo = "Artcore1909/The-Crystal-Sphere-Character-Sheet";
