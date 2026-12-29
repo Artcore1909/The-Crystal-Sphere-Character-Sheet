@@ -45,6 +45,8 @@ window.COMBAT_MAP_ASSETS = {
        { name: "Camel", file: "Camel.png" },
        { name: "Canivir (Female)", file: "CanivirFemale.png", category: "anthropoid", x: -2 },
        { name: "Canivir (Male)", file: "CanivirMale.png", category: "anthropoid", x: -5 },
+       { name: "Canivir, Wild (Female)", file: "WildCanivirFemale.png", category: "anthropoid", x: -3, y: 3 },
+       { name: "Canivir, Wild (Male)", file: "WildCanivirMale.png", category: "anthropoid", x: -3, y: 2 },
        { name: "Cat", file: "Cat.png" },
        { name: "Centaur (Female)", file: "CentaurFemale.png", category: "anthropoid", x: -3, y: 2 },
        { name: "Centaur (Male)", file: "CentaurMale.png", category: "anthropoid", y: 2 },
@@ -209,8 +211,6 @@ window.COMBAT_MAP_ASSETS = {
        { name: "Water Hanyo (Female)", file: "WaterHanyoFemale.png", category: "anthropoid" },
        { name: "Water Hanyo (Male)", file: "WaterHanyoMale.png", category: "anthropoid" },
        { name: "White Drake", file: "WhiteDrake.png" },
-       { name: "Wild Canivir (Female)", file: "WildCanivirFemale.png", category: "anthropoid", x: -3, y: 3 },
-       { name: "Wild Canivir (Male)", file: "WildCanivirMale.png", category: "anthropoid", x: -3, y: 2 },
        { name: "Wolf", file: "Wolf.png" },
        { name: "Wyvern", file: "Wyvern.png" },
        { name: "Yellow Drake", file: "YellowDrake.png" }
