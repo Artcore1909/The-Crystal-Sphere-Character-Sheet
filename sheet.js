@@ -2803,7 +2803,7 @@ document.getElementById("pnp-display-rank").innerText = `Rank ${currentCharacter
         
         if (["Canivir", "Dwarf", "Half-elf", "Nuss-janni"].includes(race) || race.startsWith("Hanyo")) {
             if (rPenalty === "act") nAct.push("Race: -1"); if (rPenalty === "int") nInt.push("Race: -1"); if (rPenalty === "ver") nVer.push("Race: -1"); if (rPenalty === "hel") nHel.push("Race: -1"); if (rPenalty === "str") nStr.push("Race: -1");
-        } else if (["Elf", "Haubid", "Vulpivir"].includes(race)) {
+        } else if (["Dökkálfar", "Elf", "Haubid", "Vulpivir"].includes(race)) {
             if (rPenalty === "hel2") nHel.push("Race: -2"); else if (rPenalty === "str2") nStr.push("Race: -2"); else if (rPenalty === "split") { nHel.push("Race: -1"); nStr.push("Race: -1"); }
         }
 
@@ -5207,7 +5207,7 @@ function updateExtraTrainingDicePools(specificSkillKey = null) {
             const dexOverrideSkills = ["balance", "charge", "climb", "jump", "run", "swim"];
             const raceSelect = document.getElementById("char-race");
             const activeRace = raceSelect ? raceSelect.value.toLowerCase().trim() : "none";
-            const dexRaces = ["elf", "vulpivir"];
+            const dexRaces = ["dökkálfar", "elf", "vulpivir"];
 
             if (dexRaces.includes(activeRace) && dexOverrideSkills.includes(cleanKey)) {
                 staticAspectString = "DEX";
@@ -5322,6 +5322,9 @@ if (skillKeys.length === 0 && castingItems.length === 0) {
 window.RACIAL_BONUSES_BY_RACE = {
     "Human":      [],
     "Canivir":    [],
+	"Dökkálfar": [
+        { skills: ["battle_magic__darkness","battle_magic__fire","battle_magic__frost","battle_magic__light","battle_magic__lightning","battle_magic__thunder"], amount: 1 },
+    ],
     "Dwarf": [
         { skills: ["brutal_weapons"], amount: 1 },
     ],
@@ -5405,7 +5408,7 @@ function getEffectiveAspect(skillKey) {
     const dexOverrideSkills = ["balance", "charge", "climb", "jump", "run", "swim"];
     const raceSelect = document.getElementById("char-race");
     const activeRace = raceSelect ? raceSelect.value.toLowerCase().trim() : "none";
-    const dexRaces = ["elf", "vulpivir"];
+    const dexRaces = ["dökkálfar", "elf", "vulpivir"];
 
     if (dexRaces.includes(activeRace) && dexOverrideSkills.includes(cleanKey)) {
         return "DEX";
@@ -6870,7 +6873,7 @@ function renderExtraTrainingList(skillsDatasetArray, targetContainerId) {
       staticTextNode.className = 'aspect-static';
       
       let aspectText = skillItem.aspect || "DEX";
-      const dexRaces = ["elf", "vulpivir"];
+      const dexRaces = ["dökkálfar", "elf", "vulpivir"];
       const dexOverrideSkills = ["balance", "charge", "climb", "jump", "run", "swim"];
       const currentRace = (typeof characterChoicesState !== "undefined" && characterChoicesState) 
           ? (characterChoicesState.race || "None") 
