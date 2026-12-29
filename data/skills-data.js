@@ -744,9 +744,10 @@ const masterTreeAutoCheckMap = {
     
     const ethnosLanguages = {
         "Aquoi": { native: "Aquoi", pidgins: ["Pidgin-Imperial", "Pidgin-Ilioniki", "Pidgin-Meso-daar", "Pidgin-Vriit"] },
+        "Dökkálfarvian": { native: "Dökkálfarvian", pidgins: ["Pidgin-Darkfolk", "Pidgin-Elven", "Pidgin-Fey", "Pidgin-Dwarven"] },
         "Dwarven": { native: "Dwarven", pidgins: ["Pidgin-Imperial", "Pidgin-Aquoi", "Pidgin-Ilioniki", "Pidgin-Meso-daar", "Pidgin-Vriit"] },
         "Euskal": { native: "Euskal", pidgins: ["Pidgin-Imperial", "Pidgin-Frost Giant", "Pidgin-Old Dwarven"] },
-        "High Elven": { native: "Elven", pidgins: ["Pidgin-Imperial", "Pidgin-Orcish"] }, // Key restored, native stays Elven
+        "High Elven": { native: "Elven", pidgins: ["Pidgin-Imperial", "Pidgin-Orcish"] },
         "Ilioniki": { native: "Ilioniki", pidgins: ["Pidgin-Imperial", "Pidgin-Aquoi", "Pidgin-Meso-daar", "Pidgin-Vriit"] },
         "Imperial": { native: "Imperial", pidgins: ["Pidgin-Ringi", "Pidgin-Aquoi", "Pidgin-Ilioniki", "Pidgin-Meso-daar", "Pidgin-Vriit"] },
         "Meso-daar": { native: "Meso-daar", pidgins: ["Pidgin-Imperial", "Pidgin-Aquoi", "Pidgin-Ilioniki", "Pidgin-Vriit"] },
@@ -789,6 +790,7 @@ const masterTreeAutoCheckMap = {
     const racialData = {
         "Human": { size: "B", pace: 8, dex: 0, hel: 0, str: 0, act: 0, int: 0, ver: 0, hap: 0 },
         "Canivir": { size: "B", pace: 9, dex: 0, hel: 0, str: 0, act: 0, int: 0, ver: 0, hap: 0 },
+        "Dökkálfar": { size: "B", pace: 8, dex: 1, hel: 0, str: 0, act: 0, int: 0, ver: 0, hap: 0 },
         "Dwarf": { size: "B", pace: 7, dex: -1, hel: 0, str: 0, act: 0, int: 0, ver: 0, hap: 0 },
         "Elf": { size: "B", pace: 8, dex: 1, hel: 0, str: 0, act: 0, int: 0, ver: 0, hap: 0 },
         "Felivir": { size: "B", pace: 10, dex: 0, hel: 0, str: 0, act: 0, int: 0, ver: 0, hap: 0 },
@@ -869,6 +871,7 @@ const xpCosts = {
 window.racialSkillsMap = {
     "Human":      ["human_curiosity"],
     "Canivir":    ["keen_sniffer"],
+    "Dökkálfar":  ["inexhaustible_mana", "nimble_athlete", "dark_vision", "weapon_affinity_elf_battlemagic"],
     "Dwarf":      ["earthray_vision", "weapon_affinity_dwarf_brutal"],
     "Elf":        ["inexhaustible_mana", "nimble_athlete", "starlight_vision", "weapon_affinity_elf_battlemagic"],
     "Felivir":    ["natural_acrobat", "starlight_vision", "weapon_affinity_felivir_pugilism"],
