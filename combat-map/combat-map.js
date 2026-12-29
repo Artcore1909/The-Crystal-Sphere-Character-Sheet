@@ -4623,7 +4623,7 @@ function findMyCharacterHexes() {
                 <div class="cm-topbar">
                     <div class="cm-toolbar-group">
                         <span style="font-size:0.75rem;font-weight:bold;">Tool:</span>
-                        <select id="cm-tool-select-menu" class="cm-select" style="width:auto;max-width:140px;" title="Select active map tool">
+                        <select id="cm-tool-select-menu" class="cm-select" style="width:auto;max-width:118px;" title="Select active map tool">
                             <option value="select" selected>Select / Move</option>
                             <option value="boxselect">Select</option>
                             <option value="pan">Pan</option>
@@ -4647,10 +4647,10 @@ function findMyCharacterHexes() {
                     </div>
 
                     <div class="cm-toolbar-group">
-                        <label for="cm-view-rot-input" style="font-size:0.75rem;font-weight:bold;margin:0;white-space:nowrap;">Rot. View:</label>
-                        <input type="number" id="cm-view-rot-input" class="cm-input" value="0" style="width:52px;text-align:center;" title="View Angle (°)">
+                        <label for="cm-view-rot-input" style="font-size:0.74rem;font-weight:bold;margin:0;white-space:nowrap;">Rot. View:</label>
+                        <input type="number" id="cm-view-rot-input" class="cm-input" value="0" style="width:42px;text-align:center;" title="View Angle (°)">
                         <button type="button" id="cm-zoom-out" class="cm-btn">−</button>
-                        <span id="cm-zoom-readout" style="font-size:0.78rem;min-width:40px;text-align:center;font-weight:bold;">100%</span>
+                        <span id="cm-zoom-readout" style="font-size:0.74rem;min-width:34px;text-align:center;font-weight:bold;">100%</span>
                         <button type="button" id="cm-zoom-in" class="cm-btn">+</button>
                         <button type="button" id="cm-view-reset" class="cm-btn">Reset View</button>
                         <span style="opacity:0.35;">|</span>
@@ -4686,7 +4686,6 @@ function findMyCharacterHexes() {
                             <span style="opacity:0.35;">|</span>
                         </span>
                         <button type="button" id="cm-pop-btn-selected" class="cm-btn">Selected</button>
-                        <button type="button" id="cm-tb-del-obj" class="cm-btn cm-btn-danger" style="display:none;" title="Delete Selected Hexes">Delete</button>
                         <button type="button" id="cm-pop-btn-spawn" class="cm-btn">Spawn from Sheet</button>
                         <button type="button" id="cm-pop-btn-background" class="cm-btn">View &amp; Grid</button>
                         <span style="opacity:0.35;">|</span>
@@ -4914,7 +4913,6 @@ function findMyCharacterHexes() {
             renderSidebar();
         };
         document.getElementById("cm-pop-btn-selected").onclick = () => togglePopover("selected");
-        document.getElementById("cm-tb-del-obj").onclick = deleteSelectedObjects;
         document.getElementById("cm-pop-btn-spawn").onclick = () => togglePopover("spawn");
         document.getElementById("cm-pop-btn-background").onclick = () => togglePopover("background");
         document.getElementById("cm-manage-art-btn").onclick = () => openAssetsManagerModal("hex_art");
@@ -5029,20 +5027,7 @@ function findMyCharacterHexes() {
         ["selected", "spawn", "background"].forEach(k => {
             document.getElementById(`cm-pop-btn-${k}`)?.classList.toggle("active", uiState.openPopover === k);
         });
-        const selBtn = document.getElementById("cm-pop-btn-selected");
-        const delBtn = document.getElementById("cm-tb-del-obj");
         const linkBtn = document.getElementById("cm-link-toggle-btn");
-        const activeObj = scene.objects.find(o => o.id === uiState.activeId);
-        const allSelected = activeObj ? getActiveMoveSet() : [];
-        const canEditAny = allSelected.some(canEditHexObject);
-        if (selBtn) {
-            selBtn.textContent = allSelected.length > 1
-                ? `Selected (${allSelected.length})`
-                : (activeObj ? `Selected: ${activeObj.size}` : "Selected");
-        }
-        if (delBtn) {
-            delBtn.style.display = (activeObj && canEditAny) ? "inline-block" : "none";
-        }
         if (linkBtn) {
             const mode = getLinkActionMode();
             linkBtn.disabled = mode === "none";
@@ -5050,7 +5035,6 @@ function findMyCharacterHexes() {
             linkBtn.textContent = mode === "unlink" ? "Unlink" : (mode === "link" ? "Link" : "Link / Unlink");
         }
     }
-
     function renderSidebar() {
         updateVisibilityButtonsState();
         updatePopoverToolbarButtons();
