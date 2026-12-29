@@ -19,6 +19,7 @@
 
     const imageCache = new Map();
     let canvas, ctx, stageWrapper, overlayLayer, rulerPill;
+    let activeSetTool = null;
 
     let uiState = {
         tool: "select",
@@ -4039,7 +4040,7 @@ function findMyCharacterHexes() {
                 return;
             }
             if (uiState.tool !== "select") {
-                document.getElementById("cm-tool-select")?.click();
+                if (typeof activeSetTool === "function") activeSetTool("select");
                 return;
             }
             if (uiState.selectedIds.length > 0) {
@@ -4621,10 +4622,15 @@ function findMyCharacterHexes() {
             <div class="cm-root">
                 <div class="cm-topbar">
                     <div class="cm-toolbar-group">
-                        <button type="button" id="cm-tool-select" class="cm-btn active">Select / Move</button>
-                        <button type="button" id="cm-tool-boxselect" class="cm-btn" title="Drag a box to select multiple hexes (or hold Shift+Drag in Select mode)">Box Select</button>
-                        <button type="button" id="cm-tool-pan" class="cm-btn">Pan</button>
-                        <button type="button" id="cm-tool-ruler" class="cm-btn">Hex Ruler</button>
+                        <span style="font-size:0.75rem;font-weight:bold;">Tool:</span>
+                        <select id="cm-tool-select-menu" class="cm-select" style="width:auto;max-width:140px;" title="Select active map tool">
+                            <option value="select" selected>Select / Move</option>
+                            <option value="boxselect">Select</option>
+                            <option value="pan">Pan</option>
+                            <option value="ruler">Hex Ruler</option>
+                            <option value="draw:line">Line</option>
+                            <option value="draw:brush">Brush</option>
+                        </select>
                         <span style="opacity:0.35;">|</span>
                         <button type="button" id="cm-btn-undo" class="cm-btn" title="Undo (Ctrl+Z)" disabled>↶ Undo</button>
                         <button type="button" id="cm-btn-redo" class="cm-btn" title="Redo (Ctrl+Y / Ctrl+Shift+Z)" disabled>↷ Redo</button>
@@ -4641,8 +4647,7 @@ function findMyCharacterHexes() {
                     </div>
 
                     <div class="cm-toolbar-group">
-                        <button type="button" id="cm-view-rotl" class="cm-btn" title="Rotate View -60°">View -60°</button>
-                        <button type="button" id="cm-view-rotr" class="cm-btn" title="Rotate View +60°">View +60°</button>
+                        <label for="cm-view-rot-input" style="font-size:0.75rem;font-weight:bold;margin:0;white-space:nowrap;">Rot. View:</label>
                         <input type="number" id="cm-view-rot-input" class="cm-input" value="0" style="width:52px;text-align:center;" title="View Angle (°)">
                         <button type="button" id="cm-zoom-out" class="cm-btn">−</button>
                         <span id="cm-zoom-readout" style="font-size:0.78rem;min-width:40px;text-align:center;font-weight:bold;">100%</span>
@@ -4656,30 +4661,28 @@ function findMyCharacterHexes() {
 
                 <div class="cm-topbar">
                     <div class="cm-toolbar-group">
-                        <span style="font-size:0.75rem;font-weight:bold;">Tool:</span>
-                        <select id="cm-draw-mode-select" class="cm-select" style="width:auto;max-width:130px;" title="Choose a stamping tool (Line or Brush)">
-                            <option value="none">None (Off)</option>
-                            <option value="line">Line</option>
-                            <option value="brush">Brush</option>
-                        </select>
-                        <span style="opacity:0.35;">|</span>
                         <span style="font-size:0.75rem;font-weight:bold;">Stamp:</span>
                         <select id="cm-toolbar-comp-sel" class="cm-select" style="width:auto;max-width:210px;">
                             <optgroup label="Objects">
-                                <option value="__hex__:A">Size A</option>
-                                <option value="__hex__:B" selected>Size B</option>
-                                <option value="__hex__:C">Size C</option>
-                                <option value="__hex__:D">Size D</option>
+                                <option value="__hex__:A">Empty Hex (Size A)</option>
+                                <option value="__hex__:B" selected>Empty Hex (Size B)</option>
+                                <option value="__hex__:C">Empty Hex (Size C)</option>
+                                <option value="__hex__:D">Empty Hex (Size D)</option>
                             </optgroup>
                         </select>
                         <span style="opacity:0.35;">|</span>
                         <button type="button" id="cm-add-freenote" class="cm-btn">+ Text</button>
                     </div>
                     <div class="cm-toolbar-group">
-                        <span id="cm-lm-vis-group" style="display:none;align-items:center;gap:6px;flex-wrap:wrap;">
-                            <button type="button" id="cm-vis-toggle-sel" class="cm-btn" title="Hide or reveal selected objects not owned by other users">Toggle Visibility</button>
-                            <button type="button" id="cm-vis-selected" class="cm-btn" title="Make selected hidden objects visible to all users">Make Selected Visible</button>
-                            <button type="button" id="cm-vis-all" class="cm-btn" title="Make all hidden objects not owned by other users visible to all users">Make All Visible</button>
+                        <span id="cm-lm-vis-group" style="display:none;align-items:center;gap:6px;">
+                            <div class="cm-vis-dropdown-wrap">
+                                <button type="button" id="cm-vis-menu-btn" class="cm-btn">Visibility ▾</button>
+                                <div id="cm-vis-menu" class="cm-vis-dropdown-menu">
+                                    <button type="button" id="cm-vis-toggle-sel" class="cm-btn" title="Hide or reveal selected objects not owned by other users">Toggle Visibility</button>
+                                    <button type="button" id="cm-vis-selected" class="cm-btn" title="Make selected hidden objects visible to all users">Make Selected Visible</button>
+                                    <button type="button" id="cm-vis-all" class="cm-btn" title="Make all hidden objects not owned by other users visible to all users">Make All Visible</button>
+                                </div>
+                            </div>
                             <span style="opacity:0.35;">|</span>
                         </span>
                         <button type="button" id="cm-pop-btn-selected" class="cm-btn">Selected</button>
@@ -4688,8 +4691,7 @@ function findMyCharacterHexes() {
                         <button type="button" id="cm-pop-btn-background" class="cm-btn">View &amp; Grid</button>
                         <span style="opacity:0.35;">|</span>
                         <button type="button" id="cm-manage-art-btn" class="cm-btn">Manage Art &amp; Scenes</button>
-                        <button type="button" id="cm-link-btn" class="cm-btn">Link Selected</button>
-                        <button type="button" id="cm-unlink-btn" class="cm-btn">Unlink Group</button>
+                        <button type="button" id="cm-link-toggle-btn" class="cm-btn" title="Link selected hexes or unlink the selected group">Link / Unlink</button>
                     </div>
                 </div>
 
@@ -4774,13 +4776,10 @@ function findMyCharacterHexes() {
         const setTool = (tool) => {
             uiState.tool = tool;
             uiState.dragState = null;
-            ["select", "boxselect", "pan", "ruler"].forEach(t => {
-                document.getElementById(`cm-tool-${t}`)?.classList.toggle("active", t === tool);
-            });
-            const drawSel = document.getElementById("cm-draw-mode-select");
-            if (drawSel) {
-                drawSel.value = tool === "draw" ? (uiState.drawMode || "line") : "none";
-                drawSel.classList.toggle("active", tool === "draw");
+            const toolSel = document.getElementById("cm-tool-select-menu");
+            if (toolSel) {
+                toolSel.value = tool === "draw" ? `draw:${uiState.drawMode || "line"}` : tool;
+                toolSel.classList.toggle("active", tool !== "select");
             }
             if (tool === "draw") {
                 const stampVal = document.getElementById("cm-toolbar-comp-sel")?.value || "__hex__:B";
@@ -4800,11 +4799,22 @@ function findMyCharacterHexes() {
             }
             requestRender();
         };
+        activeSetTool = setTool;
 
-        document.getElementById("cm-tool-select").onclick = () => setTool("select");
-        document.getElementById("cm-tool-boxselect").onclick = () => setTool("boxselect");
-        document.getElementById("cm-tool-pan").onclick = () => setTool("pan");
-        document.getElementById("cm-tool-ruler").onclick = () => setTool("ruler");
+        const toolSelMenu = document.getElementById("cm-tool-select-menu");
+        if (toolSelMenu) {
+            toolSelMenu.onchange = () => {
+                const val = toolSelMenu.value;
+                if (val.startsWith("draw:")) {
+                    const mode = val.split(":")[1] || "line";
+                    uiState.drawMode = mode;
+                    uiState.lastDrawMode = mode;
+                    setTool("draw");
+                } else {
+                    setTool(val);
+                }
+            };
+        }
         document.getElementById("cm-btn-undo").onclick = undoMapAction;
         document.getElementById("cm-btn-redo").onclick = redoMapAction;
         updateUndoRedoButtonsUI();
@@ -4838,8 +4848,6 @@ function findMyCharacterHexes() {
             if (inp) inp.value = Math.round(scene.camera.viewRotDeg);
             requestRender();
         };
-        document.getElementById("cm-view-rotl").onclick = () => setViewRot(scene.camera.viewRotDeg - 60);
-        document.getElementById("cm-view-rotr").onclick = () => setViewRot(scene.camera.viewRotDeg + 60);
         document.getElementById("cm-view-rot-input").oninput = (e) => setViewRot(parseFloat(e.target.value) || 0);
 
         document.getElementById("cm-zoom-in").onclick = () => {
@@ -4862,20 +4870,6 @@ function findMyCharacterHexes() {
         const popBtn = document.getElementById("cm-btn-popout");
         if (popBtn) popBtn.onclick = openPopoutMapWindow;
 
-        const drawModeSel = document.getElementById("cm-draw-mode-select");
-        if (drawModeSel) {
-            drawModeSel.onchange = () => {
-                const val = drawModeSel.value;
-                if (val === "none") {
-                    setTool("select");
-                } else {
-                    uiState.drawMode = val;
-                    uiState.lastDrawMode = val;
-                    setTool("draw");
-                }
-            };
-        }
-
         const tbCompSel = document.getElementById("cm-toolbar-comp-sel");
         if (tbCompSel) {
             tbCompSel.onchange = () => {
@@ -4889,9 +4883,32 @@ function findMyCharacterHexes() {
             };
         }
         document.getElementById("cm-add-freenote").onclick = addFreeTextNote;
-        document.getElementById("cm-vis-toggle-sel").onclick = toggleSelectedVisibility;
-        document.getElementById("cm-vis-selected").onclick = makeSelectedVisible;
-        document.getElementById("cm-vis-all").onclick = makeAllVisible;
+
+        const visMenuBtn = document.getElementById("cm-vis-menu-btn");
+        const visMenu = document.getElementById("cm-vis-menu");
+        if (visMenuBtn && visMenu) {
+            visMenuBtn.onclick = (e) => {
+                e.stopPropagation();
+                visMenu.style.display = visMenu.style.display === "flex" ? "none" : "flex";
+            };
+            if (!window._cmVisClickBound) {
+                window._cmVisClickBound = true;
+                document.addEventListener("click", (e) => {
+                    const m = document.getElementById("cm-vis-menu");
+                    if (m && m.style.display === "flex" && !e.target.closest(".cm-vis-dropdown-wrap")) {
+                        m.style.display = "none";
+                    }
+                });
+            }
+        }
+        const closeVisMenu = () => {
+            const m = document.getElementById("cm-vis-menu");
+            if (m) m.style.display = "none";
+        };
+        document.getElementById("cm-vis-toggle-sel").onclick = () => { toggleSelectedVisibility(); closeVisMenu(); };
+        document.getElementById("cm-vis-selected").onclick = () => { makeSelectedVisible(); closeVisMenu(); };
+        document.getElementById("cm-vis-all").onclick = () => { makeAllVisible(); closeVisMenu(); };
+
         const togglePopover = (key) => {
             uiState.openPopover = uiState.openPopover === key ? null : key;
             renderSidebar();
@@ -4901,8 +4918,11 @@ function findMyCharacterHexes() {
         document.getElementById("cm-pop-btn-spawn").onclick = () => togglePopover("spawn");
         document.getElementById("cm-pop-btn-background").onclick = () => togglePopover("background");
         document.getElementById("cm-manage-art-btn").onclick = () => openAssetsManagerModal("hex_art");
-        document.getElementById("cm-link-btn").onclick = linkSelectedHexes;
-        document.getElementById("cm-unlink-btn").onclick = unlinkSelectedHexes;
+        document.getElementById("cm-link-toggle-btn").onclick = () => {
+            const mode = getLinkActionMode();
+            if (mode === "unlink") unlinkSelectedHexes();
+            else if (mode === "link") linkSelectedHexes();
+        };
     }
 
     function updateVisibilityButtonsState() {
@@ -4933,6 +4953,12 @@ function findMyCharacterHexes() {
             allVisBtn.textContent = allHiddenCount > 0
                 ? `Make All Visible (${allHiddenCount})`
                 : "Make All Visible";
+        }
+        const visMenuBtn = document.getElementById("cm-vis-menu-btn");
+        if (visMenuBtn) {
+            visMenuBtn.textContent = allHiddenCount > 0
+                ? `Visibility (${allHiddenCount}) ▾`
+                : "Visibility ▾";
         }
     }
 
@@ -4971,12 +4997,32 @@ function findMyCharacterHexes() {
                 tbCompSel.value = "__hex__:B";
             }
         }
-        const drawSel = document.getElementById("cm-draw-mode-select");
-        if (drawSel) {
-            drawSel.value = uiState.tool === "draw" ? (uiState.drawMode || "line") : "none";
-            drawSel.classList.toggle("active", uiState.tool === "draw");
+        const toolSel = document.getElementById("cm-tool-select-menu");
+        if (toolSel) {
+            toolSel.value = uiState.tool === "draw" ? `draw:${uiState.drawMode || "line"}` : (uiState.tool || "select");
+            toolSel.classList.toggle("active", uiState.tool !== "select");
         }
         updateVisibilityButtonsState();
+    }
+
+    function getLinkActionMode() {
+        const activeObj = scene.objects.find(o => o.id === uiState.activeId);
+        const selected = getActiveMoveSet();
+        if (selected.length === 0) return "none";
+
+        const uniqueGroups = new Set(selected.map(o => o.groupId).filter(Boolean));
+        const uniqueMounts = new Set(selected.map(o => o.mountGroupId).filter(Boolean));
+        const hasUnlinked = selected.some(o => !o.groupId && !o.mountGroupId);
+
+        if (uniqueMounts.size === 1 && !hasUnlinked && selected.every(o => o.mountGroupId === [...uniqueMounts][0])) {
+            return "unlink";
+        }
+        if (uniqueGroups.size === 1 && !hasUnlinked && uniqueMounts.size === 0 && selected.every(o => o.groupId === [...uniqueGroups][0])) {
+            return "unlink";
+        }
+        if (selected.length >= 2) return "link";
+        if (activeObj && (activeObj.groupId || activeObj.mountGroupId)) return "unlink";
+        return "none";
     }
 
     function updatePopoverToolbarButtons() {
@@ -4985,6 +5031,7 @@ function findMyCharacterHexes() {
         });
         const selBtn = document.getElementById("cm-pop-btn-selected");
         const delBtn = document.getElementById("cm-tb-del-obj");
+        const linkBtn = document.getElementById("cm-link-toggle-btn");
         const activeObj = scene.objects.find(o => o.id === uiState.activeId);
         const allSelected = activeObj ? getActiveMoveSet() : [];
         const canEditAny = allSelected.some(canEditHexObject);
@@ -4995,6 +5042,12 @@ function findMyCharacterHexes() {
         }
         if (delBtn) {
             delBtn.style.display = (activeObj && canEditAny) ? "inline-block" : "none";
+        }
+        if (linkBtn) {
+            const mode = getLinkActionMode();
+            linkBtn.disabled = mode === "none";
+            linkBtn.classList.toggle("active", mode === "unlink");
+            linkBtn.textContent = mode === "unlink" ? "Unlink" : (mode === "link" ? "Link" : "Link / Unlink");
         }
     }
 
