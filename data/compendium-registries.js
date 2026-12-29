@@ -1008,7 +1008,7 @@ const compendiumRegistry = {
             abilities: ["Bark"]
         },
         {
-            name: "Faeries",
+            name: "Faerie",
             description: "Faeries are small, flying fey that rule the Fey Hegemony that can only be seen either by creatures with Starlight Vision or if they wish to be.",
             size: "A",
             pace: "22 fly",
