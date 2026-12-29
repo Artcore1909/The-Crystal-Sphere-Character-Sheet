@@ -1196,6 +1196,15 @@ function setupConditionalDropdowns(preferredBonus, preferredPenalty, preferredSe
             rPenaltyLabel.innerText = "Assign -1 Penalty:";
             rPenaltyChoice.innerHTML = '<option value="none" selected disabled>Select Aspect...</option><option value="int">Intellect</option><option value="ver">Verve</option>';
         } 
+		else if (race === "Dökkálfar") {
+            rBonusGroup.style.display = "flex";
+            rBonusLabel.innerText = "Assign +1 Bonus:";
+            rBonusChoice.innerHTML = '<option value="none" selected disabled>Select Aspect...</option><option value="int">Intellect</option><option value="ver">Verve</option>';
+            
+            rPenaltyGroup.style.display = "flex";
+            rPenaltyLabel.innerText = "Allocate -2 Penalty:";
+            rPenaltyChoice.innerHTML = '<option value="none" selected disabled>Select Aspect...</option><option value="hel2">Health (-2)</option><option value="str2">Strength (-2)</option><option value="split">Health (-1) & Strength (-1)</option>';
+        }
         else if (race === "Dwarf") {
             rBonusGroup.style.display = "flex";
             rBonusLabel.innerText = "Allocate +2 Bonus:";
@@ -1205,7 +1214,7 @@ function setupConditionalDropdowns(preferredBonus, preferredPenalty, preferredSe
             rPenaltyLabel.innerText = "Assign -1 Penalty:";
             rPenaltyChoice.innerHTML = '<option value="none" selected disabled>Select Aspect...</option><option value="act">Acuity</option><option value="int">Intellect</option><option value="ver">Verve</option>';
         } 
-        else if (race === "Elf") {
+        else if (race === "Elf" || race === "Dökkálfar") {
             rBonusGroup.style.display = "flex";
             rBonusLabel.innerText = "Assign +1 Bonus:";
             rBonusChoice.innerHTML = '<option value="none" selected disabled>Select Aspect...</option><option value="int">Intellect</option><option value="ver">Verve</option>';
@@ -2215,7 +2224,7 @@ function calculateSheet() {
         if (rBonus === "dex") dex += bAmt;
         if (rBonus === "hel") hel += bAmt;
         if (rBonus === "str") str += bAmt;
-    } else if (race === "Elf") {
+    } else if (race === "Elf" || race === "Dökkálfar") {
         let bAmt = 1;
         if (rBonus === "int") int += bAmt;
         else if (rBonus === "ver") ver += bAmt;
@@ -2229,7 +2238,7 @@ function calculateSheet() {
         if (rPenalty === "int2") int -= 2;
         else if (rPenalty === "ver2") ver -= 2;
         else if (rPenalty === "split") { int -= 1; ver -= 1; }
-    } else if (race === "Elf" || race === "Haubid" || race === "Vulpivir") {
+    } else if (race === "Elf" || race === "Dökkálfar" || race === "Haubid" || race === "Vulpivir") {
         if (rPenalty === "hel2") hel -= 2; else if (rPenalty === "str2") str -= 2; else if (rPenalty === "split") { hel -= 1; str -= 1; }
     } else if (race === "Canivir" || race === "Dwarf" || race === "Half-elf" || race.startsWith("Hanyo") || race === "Nuss-janni") {
         if (rPenalty === "act") act -= 1; if (rPenalty === "int") int -= 1; if (rPenalty === "ver") ver -= 1; if (rPenalty === "hel") hel -= 1; if (rPenalty === "str") str -= 1;
@@ -2773,7 +2782,7 @@ document.getElementById("pnp-display-rank").innerText = `Rank ${currentCharacter
             if (rBonus === "dex") nDex.push("Race: +2"); else if (rBonus === "hel") nHel.push("Race: +2"); else if (rBonus === "str") nStr.push("Race: +2"); else if (rBonus === "act") nAct.push("Race: +2");
             else if (rBonus === "split_dh") { nDex.push("Race: +1"); nHel.push("Race: +1"); } else if (rBonus === "split_ds") { nDex.push("Race: +1"); nStr.push("Race: +1"); } else if (rBonus === "split_da") { nDex.push("Race: +1"); nAct.push("Race: +1"); } else if (rBonus === "split_hs") { nHel.push("Race: +1"); nStr.push("Race: +1"); } else if (rBonus === "split_ha") { nHel.push("Race: +1"); nAct.push("Race: +1"); } else if (rBonus === "split_sa") { nStr.push("Race: +1"); nAct.push("Race: +1"); }
             if (rPenalty === "int") nInt.push("Race: -2"); else if (rPenalty === "ver") nVer.push("Race: -2"); else if (rPenalty === "split") { nInt.push("Race: -1"); nVer.push("Race: -1"); }
-        } else if (race === "Elf") {
+        } else if (race === "Elf" || race === "Dökkálfar") {
             if (rBonus === "int") nInt.push("Race: +1");
             else if (rBonus === "ver") nVer.push("Race: +1");
         } else if (["Dwarf", "Half-orc"].includes(race) || race.startsWith("Hanyo")) {
@@ -4114,7 +4123,7 @@ let climbPace   = baseMovementPace;
 let jumpPace    = baseMovementPace;
 let swimPace    = baseMovementPace;
 
-if (race === "Elf" || race === "Vulpivir") {
+if (race === "Elf" || race === "Dökkálfar" || race === "Vulpivir") {
   balancePace += 2;
   climbPace += 2;
 }
@@ -4131,7 +4140,7 @@ swimPace    = Math.max(0, swimPace);
 
 let runDice;
 
-if (race === "Elf" || race === "Vulpivir") {
+if (race === "Elf" || race === "Dökkálfar" || race === "Vulpivir") {
   runDice = finalDex;
 } else {
   runDice = finalStr;
@@ -4401,7 +4410,7 @@ const vitRegenList = [];
     document.getElementById("stat-vitality-regen-badges").innerHTML =
         renderCompactModBadges("vit_regen", "Vitality Regen Modifiers", vitRegenList);
 
-    const hasInexhaustibleMana = race === "Elf";
+    const hasInexhaustibleMana = race === "Elf" || race === "Dökkálfar";
 
     const manaRegenList = [];
     if (activeEnchants["mana"]) manaRegenList.push({ label: "Mana", tooltip: "enchant_mana" });
