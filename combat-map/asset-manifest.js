@@ -153,7 +153,7 @@ window.COMBAT_MAP_ASSETS = {
        { name: "Keck", file: "Keck.png" },
        { name: "King Cobra", file: "KingCobra.png" },
        { name: "Knight", file: "Knight.png", y: 2 },
-       { name: "Kobold (Male)", file: "KoboldMale.png", category: "anthropoid" },
+       { name: "Kobold (Male)", file: "KoboldMale.png", category: "anthropoid", scale: 0.52 },
        { name: "Kraken", file: "Kraken.png" },
        { name: "Kraken Body", file: "KrakenBody.png" },
        { name: "Kraken Tentacle 1", file: "KrakenTentacle1.png" },
