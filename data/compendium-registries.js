@@ -882,7 +882,7 @@ const compendiumRegistry = {
             abilities: ["Starlight Vision"]
         },
         {
-            name: "Brownies",
+            name: "Brownie",
             description: "Brownies are a mischievous fey that sometimes live outside of the Fey Hegemony in attics, basements, walls, and barns, borrowing food from their hosts and removing or destroying ungainly furnishings thereby improving their accommodations. They are the bane of the “Woods-cutters”.",
             size: "A",
             pace: "6",
