@@ -921,13 +921,13 @@ const compendiumRegistry = {
         {
             name: "Centaur",
             description: "Centaur are fey that resemble a man from the waist up attached to the body of a horse at its neck. Of the fey, they control the weakest magic but the strongest physical strength.",
-            size: "3B",
+            size: "B",
             pace: "22",
             vit: 40,
             mana: 30,
             avoid: "6d",
             aspects: { dex: 8, hel: 8, str: 8, act: 6, int: 6, ver: 6 },
-            attacks: ["Kick: 6d+2; Bash", "Trample: 6d+12; Crush", "Great-bow: 6d+10; Thrust", "Atgeir: 6d+9; Thrust", "Atgeir [Butt]: 6d+3; Bash"],
+            attacks: ["Kick: 6d+2; Bash", "Trample: 6d+18; Crush", "Great-bow: 6d+10; Thrust", "Atgeir: 6d+9; Thrust", "Atgeir [Butt]: 6d+3; Bash"],
             immunities: ["Curse", "Disease"],
             abilities: ["Starlight Vision"]
         },
