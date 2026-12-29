@@ -1317,7 +1317,7 @@ const compendiumRegistry = {
         },
         {
             name: "Oldra",
-            description: "Oldra are the highest caste of Darkfolk. High Darkfolk–Ogres and Oldra–live in cities scattered throughout the shallow portions of the Sculpted Darkness. Their capital lies directly beneath the Cordillera. These cities often have towers that extend into the mountains above.",
+            description: "Oldra are the highest caste of Darkfolk. High Darkfolk–Ogres and Oldra–live in cities scattered throughout the shallow portions of the Sculpted Darkness. Their capital lies directly beneath the Cordiller, and extending into the mountains above is the the Night Fort.",
             size: "C",
             pace: "12",
             vit: 50,
