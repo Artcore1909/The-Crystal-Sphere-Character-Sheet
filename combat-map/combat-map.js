@@ -5032,7 +5032,6 @@ function findMyCharacterHexes() {
             const mode = getLinkActionMode();
             linkBtn.disabled = mode === "none";
             linkBtn.classList.toggle("active", mode === "unlink");
-            linkBtn.textContent = mode === "unlink" ? "Unlink" : (mode === "link" ? "Link" : "Link / Unlink");
         }
     }
     function renderSidebar() {
