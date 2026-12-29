@@ -982,16 +982,16 @@ const compendiumRegistry = {
             abilities: ["Earthray Vision", "Brutal Weapon Affinity", "Dwarven Light Suit"]
         },
         {
-            name: "Elf",
-            description: "Elves are tall, slender, and seemingly unaging folk who hail either from the Gloaming or the Great Forests.",
+            name: "Dökkálfar",
+            description: "Dökkálfar are the Elves of the Sculpted Darkness. Though they are not truly Darkfolk, they have long dwelt in the great cavern and are generally hostile to surface dwellers.",
             size: "B",
             pace: "8",
             vit: 20,
             mana: 27,
             avoid: "6d+12; cc4",
             aspects: { dex: 6, hel: 4, str: 4, act: 5, int: 5, ver: 6 },
-            attacks: ["Arming Sword [Elven Blade]: 6d+3", "War Bow [Elven Bow]: 6d+5"],
-            abilities: ["Elven Medium Suit", "Elven Round Shield", "Inexhaustible Mana", "Nimble Athlete", "Starlight Vision"]
+            attacks: ["Katana [Elven Blade]: 4d+5", "Yumi Bow [Elven Bow]: 6d+5"],
+            abilities: ["Elven Medium Suit", "Inexhaustible Mana", "Nimble Athlete", "Dark Vision"]
         },
         {
             name: "Ent",
