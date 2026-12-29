@@ -67,7 +67,7 @@ window.COMBAT_MAP_ASSETS = {
        { name: "Earth Hanyo (Male)", file: "EarthHanyoMale.png", category: "anthropoid" },
        { name: "Elf (Female)", file: "ElfFemale.png", category: "anthropoid", x: -5, y: 2 },
        { name: "Elf (Male)", file: "ElfMale.png", category: "anthropoid", x: -3, y: 2 },
-       { name: "Ent", file: "Ent.png" },
+       { name: "Ent (Male)", file: "EntMale.png" },
        { name: "Ent (Female)", file: "EntFemale.png" },
        { name: "Fairy (Female)", file: "FairyFemale.png", category: "anthropoid" },
        { name: "Fairy (Male)", file: "FairyMale.png", category: "anthropoid" },
