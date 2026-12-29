@@ -28,6 +28,33 @@
     align-items: center;
 }
 
+.cm-vis-dropdown-wrap {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+}
+
+.cm-vis-dropdown-menu {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    z-index: 60;
+    min-width: 195px;
+    padding: 6px;
+    border-radius: 6px;
+    border: 1px solid var(--theme-border, var(--border-warm, #d3c4a8));
+    background: var(--theme-bg-card, var(--bg-card, #fdfbf7));
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+    display: none;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.cm-vis-dropdown-menu .cm-btn {
+    width: 100%;
+    text-align: left;
+}
+
 .cm-btn {
     padding: 4px 9px;
     font-size: 0.78rem;
