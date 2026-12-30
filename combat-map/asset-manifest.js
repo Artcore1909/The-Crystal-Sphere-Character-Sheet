@@ -131,6 +131,7 @@ window.COMBAT_MAP_ASSETS = {
        { name: "Golem, Sentry", file: "GolemSentry.png" },
        { name: "Golem, Spider", file: "GolemSpider.png" },
        { name: "Golem, Steel", file: "GolemSteel.png" },
+       { name: "Golem, Stone", file: "GolemStone.png" },
        { name: "Gorilla", file: "Gorilla.png" },
        { name: "Goritaur (Female)", file: "GoritaurFemale.png", category: "anthropoid" },
        { name: "Goritaur (Male)", file: "GoritaurMale.png", category: "anthropoid" },
