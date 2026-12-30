@@ -4732,9 +4732,22 @@ function findMyCharacterHexes() {
                 </div>
 
                 <div class="cm-shortcut-hint">
-                    <strong>Keys:</strong>
-                    <code>V</code>=Move • <code>M</code>=Select • <code>H</code>=Pan • <code>R</code>=Ruler • <code>L</code>/<code>B</code>=Line/Brush • <code>G</code>=Grid • <code>+/-</code>=Zoom • <code>0</code>=Reset •
-                    <code>Q W E / A S D</code> or Numpad = Hex Move • <code>Z</code>/<code>C</code>=Rotate • <code>Del</code>=Remove • <code>Ctrl+A</code>=All • <code>Ctrl+Z</code>/<code>Y</code>=Undo/Redo • <code>Space</code>=Center • <code>Esc</code>=Cancel/Back
+                    <strong style="color:var(--theme-text,inherit);">Shortcuts:</strong>
+                    <span class="cm-kh-item"><kbd>V</kbd> Move</span>
+                    <span class="cm-kh-item"><kbd>M</kbd> Select</span>
+                    <span class="cm-kh-item"><kbd>H</kbd> Pan</span>
+                    <span class="cm-kh-item"><kbd>R</kbd> Ruler</span>
+                    <span class="cm-kh-item"><kbd>L</kbd>/<kbd>B</kbd> Line / Brush</span>
+                    <span class="cm-kh-item"><kbd>G</kbd> Grid</span>
+                    <span class="cm-kh-item"><kbd>+</kbd>/<kbd>−</kbd> Zoom</span>
+                    <span class="cm-kh-item"><kbd>0</kbd> Reset View</span>
+                    <span class="cm-kh-item"><kbd>QWE</kbd>/<kbd>ASD</kbd> or Arrows: Hex Move</span>
+                    <span class="cm-kh-item"><kbd>Z</kbd>/<kbd>C</kbd> Rotate</span>
+                    <span class="cm-kh-item"><kbd>Del</kbd> Delete</span>
+                    <span class="cm-kh-item"><kbd>Ctrl+A</kbd> Select All</span>
+                    <span class="cm-kh-item"><kbd>Ctrl+Z</kbd>/<kbd>Y</kbd> Undo / Redo</span>
+                    <span class="cm-kh-item"><kbd>Space</kbd> Center</span>
+                    <span class="cm-kh-item"><kbd>Esc</kbd> Back / Cancel</span>
                 </div>
             </div>
         `;
