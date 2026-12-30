@@ -14072,7 +14072,7 @@ window.updateInspectorInstanceNotes = function(cardIndex, instIndex, val) {
 };
 
 
-function resolveCompendiumHexArt(creatureName) {
+function resolveCompendiumHexArts(creatureName) {
     const assets = window.COMBAT_MAP_ASSETS || {};
     const creatureMap = assets.creatureArt || {};
     const hexArtList = assets.hexArt || [];
@@ -14081,65 +14081,68 @@ function resolveCompendiumHexArt(creatureName) {
         if (!f) return "";
         return f.startsWith("combat-map/hex-art/") ? f : `combat-map/hex-art/${f}`;
     };
+    const fromHexEntry = (m) => ({
+        src: toPath(m.file),
+        overflow: !!m.overflow,
+        scale: m.scale ?? 1,
+        x: m.x ?? 0,
+        y: m.y ?? 0,
+        rotDeg: m.rotDeg ?? 0
+    });
 
     const targetNorm = normKey(creatureName);
-    const rawCfg = creatureMap[creatureName] || Object.entries(creatureMap).find(([k]) => normKey(k) === targetNorm)?.[1];
+    const stripGender = (s) => normKey(String(s || "").replace(/\s*\((?:female|male)\)\s*$/i, ""));
+    const isFemale = (s) => /\(\s*female\s*\)$/i.test(String(s || ""));
+    const isMale = (s) => /\(\s*male\s*\)$/i.test(String(s || ""));
 
+    const femaleEntry = hexArtList.find(a => a?.file && isFemale(a.name) && stripGender(a.name) === targetNorm);
+    const maleEntry = hexArtList.find(a => a?.file && isMale(a.name) && stripGender(a.name) === targetNorm);
+    if (femaleEntry && maleEntry) {
+        return [fromHexEntry(femaleEntry), fromHexEntry(maleEntry)];
+    }
+
+    const rawCfg = creatureMap[creatureName] || Object.entries(creatureMap).find(([k]) => normKey(k) === targetNorm)?.[1];
     if (rawCfg) {
         const cfg = typeof rawCfg === "string"
             ? { file: rawCfg }
             : (Array.isArray(rawCfg) ? rawCfg[0] : rawCfg);
         if (cfg?.serpentine?.head) {
             const h = typeof cfg.serpentine.head === "string" ? cfg.serpentine.head : cfg.serpentine.head.file;
-            if (h) return { src: toPath(h), overflow: !!cfg.serpentine.overflow, scale: cfg.serpentine.scale ?? 1, x: 0, y: 0, rotDeg: 0 };
+            if (h) return [{ src: toPath(h), overflow: !!cfg.serpentine.overflow, scale: cfg.serpentine.scale ?? 1, x: 0, y: 0, rotDeg: 0 }];
         }
         if (Array.isArray(cfg?.parts) && cfg.parts.length > 0) {
             const p = typeof cfg.parts[0] === "string" ? { file: cfg.parts[0] } : cfg.parts[0];
-            if (p?.file) return { src: toPath(p.file), overflow: !!p.overflow, scale: p.scale ?? 1, x: p.x ?? 0, y: p.y ?? 0, rotDeg: p.rotDeg ?? 0 };
+            if (p?.file) return [{ src: toPath(p.file), overflow: !!p.overflow, scale: p.scale ?? 1, x: p.x ?? 0, y: p.y ?? 0, rotDeg: p.rotDeg ?? 0 }];
         }
         const vFirst = Array.isArray(cfg?.variants) && cfg.variants[0]
             ? (typeof cfg.variants[0] === "string" ? { file: cfg.variants[0] } : cfg.variants[0])
             : null;
         const file = cfg?.file || vFirst?.file;
         if (file) {
-            return {
+            return [{
                 src: toPath(file),
                 overflow: cfg?.overflow !== undefined ? !!cfg.overflow : !!vFirst?.overflow,
                 scale: cfg?.scale ?? vFirst?.scale ?? 1,
                 x: cfg?.x ?? vFirst?.x ?? 0,
                 y: cfg?.y ?? vFirst?.y ?? 0,
                 rotDeg: cfg?.rotDeg ?? vFirst?.rotDeg ?? 0
-            };
+            }];
         }
     }
 
     const lower = String(creatureName || "").toLowerCase();
     if (lower.includes("hydra") && lower.includes("head")) {
-        return { src: toPath("HydraOne.png"), overflow: false, scale: 2.3, x: 0, y: 90, rotDeg: 0 };
+        return [{ src: toPath("HydraOne.png"), overflow: false, scale: 2.3, x: 0, y: 90, rotDeg: 0 }];
     }
     if (/^hydra\b/i.test(lower)) {
-        return { src: toPath("HydraTwelve.png"), overflow: true, scale: 1, x: 0, y: 0, rotDeg: 0 };
+        return [{ src: toPath("HydraTwelve.png"), overflow: true, scale: 1, x: 0, y: 0, rotDeg: 0 }];
     }
     if (lower.includes("kraken") && lower.includes("tentacle")) {
-        return { src: toPath("KrakenTentacle1.png"), overflow: true, scale: 1, x: 0, y: 0, rotDeg: 0 };
+        return [{ src: toPath("KrakenTentacle1.png"), overflow: true, scale: 1, x: 0, y: 0, rotDeg: 0 }];
     }
 
-    const stripGender = (s) => normKey(String(s || "").replace(/\s*\((?:female|male)\)\s*$/i, ""));
-    let match = hexArtList.find(a => normKey(a.name) === targetNorm || normKey(a.file) === targetNorm);
-    if (!match) {
-        match = hexArtList.find(a => stripGender(a.name) === targetNorm);
-    }
-    if (match?.file) {
-        return {
-            src: toPath(match.file),
-            overflow: !!match.overflow,
-            scale: match.scale ?? 1,
-            x: match.x ?? 0,
-            y: match.y ?? 0,
-            rotDeg: match.rotDeg ?? 0
-        };
-    }
-    return null;
+    const singleMatch = femaleEntry || maleEntry || hexArtList.find(a => normKey(a.name) === targetNorm || normKey(a.file) === targetNorm);
+    return singleMatch?.file ? [fromHexEntry(singleMatch)] : [];
 }
 
 function generateCompendiumTab() {
@@ -14148,7 +14151,8 @@ function generateCompendiumTab() {
         st.id = "compendium-hex-art-styles";
         st.textContent = `
             .comp-creature-row { display: flex; align-items: flex-start; gap: 14px; margin-bottom: 16px; list-style-type: none; }
-            .comp-hex-frame { position: relative; flex: 0 0 84px; width: 84px; height: 73px; margin-top: 2px; background: var(--theme-border, #7d3c1b); clip-path: polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%); display: flex; align-items: center; justify-content: center; }
+            .comp-hex-col { display: flex; flex-direction: column; gap: 6px; flex: 0 0 84px; margin-top: 2px; }
+            .comp-hex-frame { position: relative; flex: 0 0 73px; width: 84px; height: 73px; background: var(--theme-border, #7d3c1b); clip-path: polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%); display: flex; align-items: center; justify-content: center; }
             .comp-hex-inner { position: relative; width: 80px; height: 69px; overflow: hidden; background: var(--theme-bg-deep, #1a1816); clip-path: polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%); }
             .comp-hex-inner img { position: absolute; max-width: none; max-height: none; pointer-events: none; }
             .comp-creature-body { flex: 1; min-width: 0; }
@@ -14204,19 +14208,22 @@ function generateCompendiumTab() {
                     defensesStr = `<div style="font-size: 0.8rem; margin-top: 2px; color: #4a3f35;">${defenseParts.join(" | ")}</div>`;
                 }
 
-                const hexArt = resolveCompendiumHexArt(c.name);
+                const hexArts = resolveCompendiumHexArts(c.name);
                 let hexHtml = "";
-                if (hexArt?.src) {
-                    const imgStyle = hexArt.overflow
-                        ? `left:50%;top:50%;max-width:92%;max-height:92%;width:auto;height:auto;transform:translate(-50%,-50%) rotate(${hexArt.rotDeg || 0}deg);`
-                        : `left:calc(50% + ${hexArt.x || 0}px);top:${hexArt.y || 0}px;height:${(69 * 1.85 * (hexArt.scale ?? 1)).toFixed(1)}px;width:auto;transform:translateX(-50%) rotate(${hexArt.rotDeg || 0}deg);`;
-                    hexHtml = `
-                        <div class="comp-hex-frame">
-                            <div class="comp-hex-inner">
-                                <img src="${escapeHtml(hexArt.src)}" alt="${escapeHtml(c.name)}" loading="lazy" style="${imgStyle}" onerror="this.closest('.comp-hex-frame')?.remove()">
+                if (hexArts.length > 0) {
+                    const framesHtml = hexArts.map(art => {
+                        const imgStyle = art.overflow
+                            ? `left:50%;top:50%;max-width:92%;max-height:92%;width:auto;height:auto;transform:translate(-50%,-50%) rotate(${(art.rotDeg || 0) + 180}deg);`
+                            : `left:calc(50% + ${art.x || 0}px);top:${art.y || 0}px;height:${(69 * 1.85 * (art.scale ?? 1)).toFixed(1)}px;width:auto;transform:translateX(-50%) rotate(${art.rotDeg || 0}deg);`;
+                        return `
+                            <div class="comp-hex-frame">
+                                <div class="comp-hex-inner">
+                                    <img src="${escapeHtml(art.src)}" alt="${escapeHtml(c.name)}" loading="lazy" style="${imgStyle}" onerror="const f=this.closest('.comp-hex-frame'),col=f?.parentElement;f?.remove();if(col&&!col.children.length)col.remove();">
+                                </div>
                             </div>
-                        </div>
-                    `;
+                        `;
+                    }).join("");
+                    hexHtml = `<div class="comp-hex-col">${framesHtml}</div>`;
                 }
 
                 itemsHtml += `
