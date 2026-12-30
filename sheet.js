@@ -14095,6 +14095,10 @@ function resolveCompendiumHexArts(creatureName) {
     const firstCfg = Array.isArray(rawCfg) ? rawCfg[0] : rawCfg;
     const cfg = typeof firstCfg === "string" ? { file: firstCfg } : firstCfg;
 
+    if (/\[[^\]]*head\]/i.test(String(creatureName || ""))) {
+        return [];
+    }
+
     const stripGender = (s) => normKey(String(s || "").replace(/\s*\((?:female|male)\)\s*$/i, ""));
     const isFemale = (s) => /\(\s*female\s*\)$/i.test(String(s || ""));
     const isMale = (s) => /\(\s*male\s*\)$/i.test(String(s || ""));
@@ -14167,9 +14171,6 @@ function resolveCompendiumHexArts(creatureName) {
     }
 
     const lower = String(creatureName || "").toLowerCase();
-    if (lower.includes("hydra") && lower.includes("head")) {
-        return [{ src: toPath("HydraOne.png"), overflow: false, scale: 2.3, x: 0, y: 90, rotDeg: 0 }];
-    }
     if (/^hydra\b/i.test(lower)) {
         return [{ src: toPath("HydraTwelve.png"), overflow: true, scale: 1, x: 0, y: 0, rotDeg: 0 }];
     }
@@ -14320,8 +14321,18 @@ function generateCompendiumTab() {
                         `;
                     }).join("");
                     hexHtml = `<div class="comp-hex-col">${framesHtml}</div>`;
+                } else if (/\[[^\]]*head\]/i.test(c.name)) {
+                    const basePrefix = c.name.replace(/\s*\[[^\]]*head\]/i, "").trim().toLowerCase();
+                    const hasBodyHex = creatures.some(peer => {
+                        const peerLower = peer.name.toLowerCase();
+                        return !/\[[^\]]*head\]/i.test(peer.name) &&
+                            (peerLower === basePrefix || peerLower.startsWith(`${basePrefix} [`)) &&
+                            resolveCompendiumHexArts(peer.name).length > 0;
+                    });
+                    if (hasBodyHex) {
+                        hexHtml = `<div class="comp-hex-col" aria-hidden="true"></div>`;
+                    }
                 }
-
                 itemsHtml += `
                     <li class="comp-creature-row" style="font-size: 0.95rem; color: #2d3748;">
                         ${hexHtml}
