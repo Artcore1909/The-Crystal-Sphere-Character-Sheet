@@ -14201,6 +14201,41 @@ function resolveCompendiumHexArts(creatureName) {
     return femaleEntry?.file ? [fromHexEntry(femaleEntry, cfg)] : [];
 }
 
+window.openCompendiumArtPopout = function(frameEl) {
+    const img = frameEl?.querySelector("img");
+    if (!img || !img.src) return;
+
+    if (typeof Tooltip !== "undefined" && typeof Tooltip.hide === "function") {
+        Tooltip.hide();
+    }
+
+    let lb = document.getElementById("comp-art-lightbox");
+    if (!lb) {
+        lb = document.createElement("div");
+        lb.id = "comp-art-lightbox";
+        lb.innerHTML = `<img alt="">`;
+        lb.onclick = () => window.closeCompendiumArtPopout();
+        document.body.appendChild(lb);
+
+        document.addEventListener("keydown", (e) => {
+            if (e.key === "Escape" && lb.classList.contains("open")) {
+                e.stopPropagation();
+                window.closeCompendiumArtPopout();
+            }
+        }, true);
+    }
+
+    const lbImg = lb.querySelector("img");
+    lbImg.src = img.src;
+    lbImg.alt = img.alt || "";
+    lb.classList.add("open");
+};
+
+window.closeCompendiumArtPopout = function() {
+    const lb = document.getElementById("comp-art-lightbox");
+    if (lb) lb.classList.remove("open");
+};
+
 function generateCompendiumTab() {
     if (!document.getElementById("compendium-hex-art-styles")) {
         const st = document.createElement("style");
@@ -14208,10 +14243,14 @@ function generateCompendiumTab() {
         st.textContent = `
             .comp-creature-row { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; list-style-type: none; }
             .comp-hex-col { display: flex; flex-direction: column; gap: 6px; flex: 0 0 84px; }
-            .comp-hex-frame { position: relative; flex: 0 0 73px; width: 84px; height: 73px; background: var(--theme-border, #7d3c1b); clip-path: polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%); display: flex; align-items: center; justify-content: center; }
+            .comp-hex-frame { position: relative; flex: 0 0 73px; width: 84px; height: 73px; background: var(--theme-border, #7d3c1b); clip-path: polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%); display: flex; align-items: center; justify-content: center; cursor: pointer; transition: transform 0.15s ease; }
+            .comp-hex-frame:hover { transform: scale(1.05); }
             .comp-hex-inner { position: relative; width: 80px; height: 69px; overflow: hidden; background: var(--theme-bg-deep, #1a1816); clip-path: polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%); }
             .comp-hex-inner img { position: absolute; max-width: none; max-height: none; pointer-events: none; }
             .comp-creature-body { flex: 1; min-width: 0; }
+            #comp-art-lightbox { position: fixed; inset: 0; z-index: 20000; display: none; align-items: center; justify-content: center; padding: 24px; background: rgba(0, 0, 0, 0.35); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); cursor: pointer; }
+            #comp-art-lightbox.open { display: flex; }
+            #comp-art-lightbox img { max-width: 90vw; max-height: 90vh; width: auto; height: auto; object-fit: contain; background: transparent; border: none; box-shadow: none; filter: drop-shadow(0 10px 30px rgba(0, 0, 0, 0.65)); }
         `;
         document.head.appendChild(st);
     }
@@ -14272,7 +14311,7 @@ function generateCompendiumTab() {
                             ? `left:50%;top:50%;max-width:92%;max-height:92%;width:auto;height:auto;transform:translate(-50%,-50%) rotate(${(art.rotDeg || 0) + 180}deg);`
                             : `left:calc(50% + ${art.x || 0}px);top:${art.y || 0}px;height:${(69 * 1.85 * (art.scale ?? 1)).toFixed(1)}px;width:auto;transform:translateX(-50%) rotate(${art.rotDeg || 0}deg);`;
                         return `
-                            <div class="comp-hex-frame">
+                            <div class="comp-hex-frame" onclick="window.openCompendiumArtPopout(this)" title="View full artwork">
                                 <div class="comp-hex-inner">
                                     <img src="${escapeHtml(art.src)}" alt="${escapeHtml(c.name)}" loading="lazy" style="${imgStyle}" onerror="const f=this.closest('.comp-hex-frame'),col=f?.parentElement;f?.remove();if(col&&!col.children.length)col.remove();">
                                 </div>
