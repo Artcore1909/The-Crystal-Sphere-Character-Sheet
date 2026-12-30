@@ -3997,6 +3997,7 @@ function findMyCharacterHexes() {
         const anyModalOpen = Array.from(document.querySelectorAll(".modal-overlay, .cm-modal-overlay"))
             .some(m => m.style.display === "flex");
         if (anyModalOpen) return;
+        if (typeof e.key !== "string") return;
 
         if (e.ctrlKey || e.metaKey) {
             const k = e.key.toLowerCase();
@@ -4664,6 +4665,9 @@ function findMyCharacterHexes() {
                         <button type="button" id="cm-btn-undo" class="cm-btn" title="Undo (Ctrl+Z)" disabled>↶ Undo</button>
                         <button type="button" id="cm-btn-redo" class="cm-btn" title="Redo (Ctrl+Y / Ctrl+Shift+Z)" disabled>↷ Redo</button>
                         <span style="opacity:0.35;">|</span>
+                        <label style="display:flex;align-items:center;gap:4px;font-size:0.78rem;margin:0;cursor:pointer;">
+                            <input type="checkbox" id="cm-chk-snap" checked> Snap
+                        </label>
                         <label style="display:flex;align-items:center;gap:4px;font-size:0.78rem;margin:0;cursor:pointer;">
                             <input type="checkbox" id="cm-chk-grid" checked> Grid
                         </label>
