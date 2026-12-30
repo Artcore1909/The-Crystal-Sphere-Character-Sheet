@@ -3991,13 +3991,19 @@ function findMyCharacterHexes() {
         const tab = document.getElementById("tab-combat-map");
         if (!tab || !tab.classList.contains("active")) return;
 
-        const ae = document.activeElement;
-        if (ae && (["INPUT", "TEXTAREA", "SELECT"].includes(ae.tagName) || ae.isContentEditable)) return;
-
         const anyModalOpen = Array.from(document.querySelectorAll(".modal-overlay, .cm-modal-overlay"))
             .some(m => m.style.display === "flex");
         if (anyModalOpen) return;
         if (typeof e.key !== "string") return;
+
+        const ae = document.activeElement;
+        if (ae && (["INPUT", "TEXTAREA", "SELECT"].includes(ae.tagName) || ae.isContentEditable)) {
+            if (e.key === "Escape" && tab.contains(ae)) {
+                e.preventDefault();
+                ae.blur();
+            }
+            return;
+        }
 
         if (e.ctrlKey || e.metaKey) {
             const k = e.key.toLowerCase();
