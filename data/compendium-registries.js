@@ -1008,7 +1008,7 @@ const compendiumRegistry = {
         {
             name: "Ent",
             description: "Ents are ponderous creatures that tend to see the world in terms of eons. They are the oldest race and they value routine and ceremony. Talking to an Ent is not a thing hastily done, though it can be rewarding as they are veritable encyclopedias when it comes to knowledge of the natural world.\n\n“They found that they were looking at a most extraordinary face. It belonged to a large Man-like, almost Troll-like, figure, at least fourteen foot high, very sturdy, with a tall head, and hardly any neck. Whether it was clad in stuff like green and grey bark, or whether that was its hide, was difficult to say.”\n\nThe Two Towers by J.R.R. Tolkien",
-            size: "3C",
+            size: "D",
             pace: "12",
             vit: 110,
             mana: 30,
