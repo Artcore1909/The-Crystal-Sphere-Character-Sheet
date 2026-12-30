@@ -14081,51 +14081,87 @@ function resolveCompendiumHexArts(creatureName) {
         if (!f) return "";
         return f.startsWith("combat-map/hex-art/") ? f : `combat-map/hex-art/${f}`;
     };
-    const fromHexEntry = (m) => ({
+    const fromHexEntry = (m, defaults = null) => ({
         src: toPath(m.file),
-        overflow: !!m.overflow,
-        scale: m.scale ?? 1,
-        x: m.x ?? 0,
-        y: m.y ?? 0,
-        rotDeg: m.rotDeg ?? 0
+        overflow: m.overflow !== undefined ? !!m.overflow : !!defaults?.overflow,
+        scale: m.scale ?? defaults?.scale ?? 1,
+        x: m.x ?? defaults?.x ?? 0,
+        y: m.y ?? defaults?.y ?? 0,
+        rotDeg: m.rotDeg ?? defaults?.rotDeg ?? 0
     });
 
     const targetNorm = normKey(creatureName);
+    const rawCfg = creatureMap[creatureName] || Object.entries(creatureMap).find(([k]) => normKey(k) === targetNorm)?.[1];
+    const firstCfg = Array.isArray(rawCfg) ? rawCfg[0] : rawCfg;
+    const cfg = typeof firstCfg === "string" ? { file: firstCfg } : firstCfg;
+
     const stripGender = (s) => normKey(String(s || "").replace(/\s*\((?:female|male)\)\s*$/i, ""));
     const isFemale = (s) => /\(\s*female\s*\)$/i.test(String(s || ""));
     const isMale = (s) => /\(\s*male\s*\)$/i.test(String(s || ""));
 
-    const femaleEntry = hexArtList.find(a => a?.file && isFemale(a.name) && stripGender(a.name) === targetNorm);
-    const maleEntry = hexArtList.find(a => a?.file && isMale(a.name) && stripGender(a.name) === targetNorm);
-    if (femaleEntry && maleEntry) {
-        return [fromHexEntry(femaleEntry), fromHexEntry(maleEntry)];
+    if (targetNorm === "harpy") {
+        const beautifulEntry = hexArtList.find(a =>
+            a?.file && (normKey(a.name) === "harpybeautiful" || normKey(a.file) === "harpybeautiful")
+        );
+        if (beautifulEntry) {
+            return [fromHexEntry(beautifulEntry, cfg)];
+        }
+        return [{
+            src: toPath("HarpyBeautiful.png"),
+            overflow: cfg?.overflow !== undefined ? !!cfg.overflow : true,
+            scale: cfg?.scale ?? 1,
+            x: cfg?.x ?? 0,
+            y: cfg?.y ?? 0,
+            rotDeg: cfg?.rotDeg ?? 0
+        }];
     }
 
-    const rawCfg = creatureMap[creatureName] || Object.entries(creatureMap).find(([k]) => normKey(k) === targetNorm)?.[1];
-    if (rawCfg) {
-        const cfg = typeof rawCfg === "string"
-            ? { file: rawCfg }
-            : (Array.isArray(rawCfg) ? rawCfg[0] : rawCfg);
-        if (cfg?.serpentine?.head) {
-            const h = typeof cfg.serpentine.head === "string" ? cfg.serpentine.head : cfg.serpentine.head.file;
-            if (h) return [{ src: toPath(h), overflow: !!cfg.serpentine.overflow, scale: cfg.serpentine.scale ?? 1, x: 0, y: 0, rotDeg: 0 }];
+    const maleEntry = hexArtList.find(a => a?.file && isMale(a.name) && stripGender(a.name) === targetNorm);
+    if (maleEntry) {
+        return [fromHexEntry(maleEntry, cfg)];
+    }
+
+    if (cfg) {
+        const vRaw = Array.isArray(cfg.variants) && cfg.variants.length > 0 ? cfg.variants[0] : null;
+        const vFirst = vRaw ? (typeof vRaw === "string" ? { file: vRaw } : vRaw) : null;
+        const hasPrimary = Boolean(cfg.src || cfg.file || cfg.serpentine || (Array.isArray(cfg.parts) && cfg.parts.length > 0));
+        const active = hasPrimary ? cfg : (vFirst || cfg);
+
+        if (active?.serpentine?.head) {
+            const h = typeof active.serpentine.head === "string" ? active.serpentine.head : active.serpentine.head.file;
+            if (h) {
+                return [{
+                    src: toPath(h),
+                    overflow: active.serpentine.overflow !== undefined ? !!active.serpentine.overflow : !!cfg.overflow,
+                    scale: active.serpentine.scale ?? cfg.scale ?? 1,
+                    x: 0,
+                    y: 0,
+                    rotDeg: 0
+                }];
+            }
         }
-        if (Array.isArray(cfg?.parts) && cfg.parts.length > 0) {
-            const p = typeof cfg.parts[0] === "string" ? { file: cfg.parts[0] } : cfg.parts[0];
-            if (p?.file) return [{ src: toPath(p.file), overflow: !!p.overflow, scale: p.scale ?? 1, x: p.x ?? 0, y: p.y ?? 0, rotDeg: p.rotDeg ?? 0 }];
+        if (Array.isArray(active?.parts) && active.parts.length > 0) {
+            const p = typeof active.parts[0] === "string" ? { file: active.parts[0] } : active.parts[0];
+            if (p?.file || p?.src) {
+                return [{
+                    src: p.src || toPath(p.file),
+                    overflow: p.overflow !== undefined ? !!p.overflow : (active.overflow !== undefined ? !!active.overflow : !!cfg.overflow),
+                    scale: p.scale ?? active.scale ?? cfg.scale ?? 1,
+                    x: p.x ?? active.x ?? cfg.x ?? 0,
+                    y: p.y ?? active.y ?? cfg.y ?? 0,
+                    rotDeg: p.rotDeg ?? active.rotDeg ?? cfg.rotDeg ?? 0
+                }];
+            }
         }
-        const vFirst = Array.isArray(cfg?.variants) && cfg.variants[0]
-            ? (typeof cfg.variants[0] === "string" ? { file: cfg.variants[0] } : cfg.variants[0])
-            : null;
-        const file = cfg?.file || vFirst?.file;
-        if (file) {
+        const fileOrSrc = active?.src || active?.file;
+        if (fileOrSrc) {
             return [{
-                src: toPath(file),
-                overflow: cfg?.overflow !== undefined ? !!cfg.overflow : !!vFirst?.overflow,
-                scale: cfg?.scale ?? vFirst?.scale ?? 1,
-                x: cfg?.x ?? vFirst?.x ?? 0,
-                y: cfg?.y ?? vFirst?.y ?? 0,
-                rotDeg: cfg?.rotDeg ?? vFirst?.rotDeg ?? 0
+                src: active.src || toPath(active.file),
+                overflow: active.overflow !== undefined ? !!active.overflow : !!cfg.overflow,
+                scale: active.scale ?? cfg.scale ?? 1,
+                x: active.x ?? cfg.x ?? 0,
+                y: active.y ?? cfg.y ?? 0,
+                rotDeg: active.rotDeg ?? cfg.rotDeg ?? 0
             }];
         }
     }
@@ -14141,8 +14177,28 @@ function resolveCompendiumHexArts(creatureName) {
         return [{ src: toPath("KrakenTentacle1.png"), overflow: true, scale: 1, x: 0, y: 0, rotDeg: 0 }];
     }
 
-    const singleMatch = femaleEntry || maleEntry || hexArtList.find(a => normKey(a.name) === targetNorm || normKey(a.file) === targetNorm);
-    return singleMatch?.file ? [fromHexEntry(singleMatch)] : [];
+    const exactMatch = hexArtList.find(a => a?.file && (normKey(a.name) === targetNorm || normKey(a.file) === targetNorm));
+    if (exactMatch) {
+        return [fromHexEntry(exactMatch, cfg)];
+    }
+
+    if (cfg?.randomVariants) {
+        const seed = typeof cfg.randomVariants === "string"
+            ? cfg.randomVariants
+            : (Array.isArray(cfg.randomVariants) ? cfg.randomVariants[0] : creatureName);
+        const seedNorm = normKey(seed);
+        const variantMatch = hexArtList.find(a =>
+            a?.file &&
+            !isFemale(a.name) &&
+            (normKey(a.name).startsWith(seedNorm) || normKey(a.file).startsWith(seedNorm))
+        );
+        if (variantMatch) {
+            return [fromHexEntry(variantMatch, cfg)];
+        }
+    }
+
+    const femaleEntry = hexArtList.find(a => a?.file && isFemale(a.name) && stripGender(a.name) === targetNorm);
+    return femaleEntry?.file ? [fromHexEntry(femaleEntry, cfg)] : [];
 }
 
 function generateCompendiumTab() {
