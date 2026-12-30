@@ -199,7 +199,7 @@ window.COMBAT_MAP_ASSETS = {
        { name: "Nuss-janni (Male)", file: "NussJanniMale.png", category: "anthropoid", x: -3, y: 1 },
        { name: "Ogre (Female)", file: "OgreFemale.png", category: "anthropoid", x: -3, y: 1 },
        { name: "Ogre (Male)", file: "OgreMale.png", category: "anthropoid", x: -5, y: 1 },
-       { name: "Ogre (Savage)", file: "OgreSavage.png", category: "anthropoid" },
+       { name: "Ogre (Savage)", file: "OgreSavage.png", category: "anthropoid", x: -11, y: 1 },
        { name: "Oldra (Female)", file: "OldraFemale.png", category: "anthropoid", x: -18, y: -9 },
        { name: "Oldra (Male)", file: "OldraMale.png", category: "anthropoid", x: -19, y: -10 },
        { name: "Oni-hiryū", file: "WyvernMount.png" },
