@@ -1927,7 +1927,7 @@ const compendiumRegistry = {
     "abilities": ["Fire Breath"]
 },
 {
-    "name": "Golem, Orichalcum Knight", 
+    "name": "Golem [Orichalcum Knight]", 
     "description": "The orichalcum knight is the focal point of a popular folk tale that describes the maladventures of a would-be thief who breaks into the seemingly ill-guarded vault of a reclusive wizard. While its existence isn't impossible, it is unclear whether anyone has actually created such an extravagance.",
     "size": "B", 
     "pace": "12", 
