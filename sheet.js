@@ -14150,8 +14150,8 @@ function generateCompendiumTab() {
         const st = document.createElement("style");
         st.id = "compendium-hex-art-styles";
         st.textContent = `
-            .comp-creature-row { display: flex; align-items: flex-start; gap: 14px; margin-bottom: 16px; list-style-type: none; }
-            .comp-hex-col { display: flex; flex-direction: column; gap: 6px; flex: 0 0 84px; margin-top: 2px; }
+            .comp-creature-row { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; list-style-type: none; }
+            .comp-hex-col { display: flex; flex-direction: column; gap: 6px; flex: 0 0 84px; }
             .comp-hex-frame { position: relative; flex: 0 0 73px; width: 84px; height: 73px; background: var(--theme-border, #7d3c1b); clip-path: polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%); display: flex; align-items: center; justify-content: center; }
             .comp-hex-inner { position: relative; width: 80px; height: 69px; overflow: hidden; background: var(--theme-bg-deep, #1a1816); clip-path: polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%); }
             .comp-hex-inner img { position: absolute; max-width: none; max-height: none; pointer-events: none; }
