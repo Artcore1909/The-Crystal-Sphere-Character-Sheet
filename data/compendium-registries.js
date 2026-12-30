@@ -1369,7 +1369,7 @@ const compendiumRegistry = {
         {
             name: "Scorpionfolk",
             description: "Scorpionfolk have the torso, right arm, and head of an anthropoid attached to the body and left arm of a giant scorpion. They live exclusively in the Desert of the Jann. Scorpionfolk stingers are highly sought after as they are necessary to make the antivenom. Scorpionfolk affected by the Curse of Lycanthropy are permanently transformed into Aqrabu: the elite warrior class of their society.",
-            size: "2B",
+            size: "B",
             pace: "8",
             vit: 30,
             mana: 25,
@@ -1420,7 +1420,7 @@ const compendiumRegistry = {
         {
             name: "Weftlings",
             description: "Weftlings are the spider-like beastfolk that live throughout Sculpted Darkness, beneath mountains, and in the deepest parts of the great forests. Their body comprises the head, torso, and arms of a human affixed to the thorax, abdomen, and legs of a widow spider. Their silk is highly valued as a luxury textile.",
-            size: "2B",
+            size: "B",
             pace: "8",
             vit: 30,
             mana: 25,
