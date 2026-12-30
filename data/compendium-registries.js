@@ -2175,7 +2175,7 @@ const compendiumRegistry = {
             avoid: "6d+13", 
             aspects: { dex: 19, hel: 6, str: 6, act: 19, ver: 6 }, 
             attacks: ["Slam: 6d; Bash", "Asphyxiate: 1"], 
-            immunities: ["Curse", "Disease", "Physical"],
+            immunities: ["Accretion", "Curse", "Disease", "Elemental Meld", "Physical"],
             abilities: ["Inundate Being: Skill Check [Dexterity]", "Invisibility"] 
         },
         { 
@@ -2188,7 +2188,7 @@ const compendiumRegistry = {
             avoid: "6d+8; cc4", 
             aspects: { dex: 6, hel: 13, str: 13, act: 6, ver: 6 }, 
             attacks: ["Slam: 6d+7; Bash", "Crush: 6d+7; Crush"], 
-            immunities: ["Curse", "Disease", "Light", "Lightning", "Physical", "Thunder"],
+            immunities: ["Accretion", "Curse", "Disease", "Elemental Meld", "Light", "Lightning", "Physical", "Thunder"],
             abilities: ["Clay"] 
         },
         { 
@@ -2201,7 +2201,7 @@ const compendiumRegistry = {
             avoid: "6d+2", 
             aspects: { dex: 8, hel: 8, str: 8, act: 8, ver: 6 }, 
             attacks: ["Slam: 6d+2; Bash", "Asphyxiate: 6d+2"], 
-            immunities: ["Battle Magic", "Curse", "Disease", "Physical"],
+            immunities: ["Accretion", "Battle Magic", "Curse", "Disease", "Elemental Meld", "Physical"],
             abilities: ["Inundate Being: Skill Check [Strength]"] 
         },
         { 
@@ -2214,7 +2214,7 @@ const compendiumRegistry = {
             avoid: "6d+7", 
             aspects: { dex: 13, hel: 8, str: 8, act: 13, ver: 6 }, 
             attacks: ["Slam: 6d+2; Bash", "Asphyxiate: 1"], 
-            immunities: ["Curse", "Disease", "Lightning", "Physical", "Thunder"],
+            immunities: ["Accretion", "Curse", "Disease", "Elemental Meld", "Lightning", "Physical", "Thunder"],
             abilities: ["Inundate Being: Skill Check [Dexterity]"] 
         },
         { 
@@ -2227,7 +2227,7 @@ const compendiumRegistry = {
             avoid: "6d", 
             aspects: { dex: 6, hel: 13, str: 13, act: 6, ver: 13 }, 
             attacks: ["Slam: 6d+7; Bash", "Crush: 6d+7; Crush", "Fire: 6d+7; Pain"], 
-            immunities: ["Curse", "Disease", "Fire", "Physical"],
+            immunities: ["Accretion", "Curse", "Disease", "Elemental Meld", "Fire", "Physical"],
             vulnerabilities: ["Frost", "Water"],
             abilities: ["Magmatic Splash"] 
         },
@@ -2241,7 +2241,7 @@ const compendiumRegistry = {
             avoid: "6d+2", 
             aspects: { dex: 8, hel: 13, str: 13, act: 6, ver: 6 }, 
             attacks: ["Slam: 6d+7; Bash", "Asphyxiate: 1"], 
-            immunities: ["Curse", "Disease", "Lightning", "Physical", "Thunder"],
+            immunities: ["Accretion", "Curse", "Disease", "Elemental Meld", "Lightning", "Physical", "Thunder"],
             abilities: ["Inundate Being: Skill Check [Strength]"] 
         },
         { 
@@ -2254,7 +2254,7 @@ const compendiumRegistry = {
             avoid: "6d+7", 
             aspects: { dex: 13, hel: 6, str: 6, act: 13, ver: 6 }, 
             attacks: ["Slam: 6d; Bash", "Asphyxiate: 1"], 
-            immunities: ["Battle Magic", "Curse", "Disease", "Physical"],
+            immunities: ["Accretion", "Battle Magic", "Curse", "Disease", "Elemental Meld", "Physical"],
             abilities: ["Inundate Being: Skill Check [Dexterity]"] 
         },
         { 
@@ -2267,7 +2267,7 @@ const compendiumRegistry = {
             avoid: "6d+2", 
             aspects: { dex: 8, hel: 13, str: 13, act: 8, ver: 6 }, 
             attacks: ["Slam: 6d+7; Bash", "Asphyxiate: 1"], 
-            immunities: ["Curse", "Disease", "Fire", "Physical"],
+            immunities: ["Accretion", "Curse", "Disease", "Elemental Meld", "Fire", "Physical"],
             abilities: ["Inundate Being: Skill Check [Strength]"] 
         },
         { 
@@ -2280,7 +2280,7 @@ const compendiumRegistry = {
             avoid: "4d+18; cc4", 
             aspects: { dex: 4, hel: 19, str: 19, act: 4, ver: 6 }, 
             attacks: ["Slam: 6d+13; Bash", "Crush: 6d+13; Crush"], 
-            immunities: ["Battle Magic", "Curse", "Disease", "Physical"],
+            immunities: ["Accretion", "Battle Magic", "Curse", "Disease", "Elemental Meld", "Physical"],
             abilities: ["Stone Suit"] 
         },
         { 
@@ -2293,7 +2293,7 @@ const compendiumRegistry = {
             avoid: "6d+7", 
             aspects: { dex: 13, hel: 8, str: 13, act: 8, ver: 6 }, 
             attacks: ["Slam: 6d+7; Bash", "Asphyxiate: 1"], 
-            immunities: ["Curse", "Disease", "Fire", "Lightning", "Light", "Physical", "Thunder"],
+            immunities: ["Accretion", "Curse", "Disease", "Elemental Meld", "Fire", "Lightning", "Light", "Physical", "Thunder"],
             vulnerabilities: ["Frost"],
             abilities: ["Inundate Being: Skill Check [Dexterity]"] 
         },
