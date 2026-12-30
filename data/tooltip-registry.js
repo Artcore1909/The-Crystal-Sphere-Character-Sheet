@@ -271,26 +271,26 @@ const tooltipRegistry = {
         title: "Silver Aversion",
         description: "Do not add DR against silver weapons."
     },
-"creature_darkness_aversion": {
-    title: "Darkness Aversion",
-    description: "Do not add DR against Darkness damage."
-},
-"creature_fire_aversion": {
-    title: "Fire Aversion",
-    description: "Do not add DR against Fire damage."
-},
-"creature_frost_aversion": {
-    title: "Frost Aversion",
-    description: "Do not add DR against Frost damage."
-},
-"creature_light_aversion": {
-    title: "Light Aversion",
-    description: "Do not add DR against Light damage."
-},
-"creature_umbra_aversion": {
-    title: "Umbra Aversion",
-    description: "Do not add DR against Umbral damage."
-},
+    "creature_darkness_aversion": {
+      title: "Darkness Aversion",
+      description: "Do not add DR against Darkness damage."
+    },
+    "creature_fire_aversion": {
+      title: "Fire Aversion",
+      description: "Do not add DR against Fire damage."
+    },
+    "creature_frost_aversion": {
+      title: "Frost Aversion",
+      description: "Do not add DR against Frost damage."
+    },
+    "creature_light_aversion": {
+      title: "Light Aversion",
+      description: "Do not add DR against Light damage."
+    },
+    "creature_umbra_aversion": {
+      title: "Umbra Aversion",
+      description: "Do not add DR against Umbral damage."
+    },
     "creature_summoning_immunity": {
         title: "Summoning Immunity",
         description: "The creature suffers no damage or ill effects from summoning magic."
@@ -470,6 +470,14 @@ const tooltipRegistry = {
     "meld": {
         title: "Meld",
         description: "Nymphs can meld into the subject of their life bond at will through physical contact. When they do, the two are indistinguishable."
+    },
+    "elemental_meld": {
+        title: "Elemental Meld",
+        description: "Elementals can meld into any body of their constituent matter and move freely and invisibly therewithin."
+    },
+    "accretion": {
+        title: "Accretion",
+        description: "So long as an elemental is within a body of its constituent matter, it rolls Vitality Regen every Pulse and cannot be killed via Vitality damage."
     },
     "mindrot": {
         title: "Mindrot",
