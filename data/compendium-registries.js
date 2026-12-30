@@ -1268,7 +1268,7 @@ const compendiumRegistry = {
         {
             name: "Naga",
             description: "Nagas are the snake-like folk who live in the swamps and forests. They have the head, torso, and arms of an anthropoid with the tail of a snake. Naga venom glands are highly sought after as they are necessary to make the antivenom.",
-            size: "3B",
+            size: "B",
             pace: "7",
             vit: 25,
             mana: 35,
