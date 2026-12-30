@@ -50,7 +50,6 @@
             grid: {
                 visible: true,
                 snapToGrid: true,
-                lockMap: false,
                 color: "#d3c4a8",
                 opacity: 0.45
             },
@@ -1001,7 +1000,6 @@
         return {
             grid: cloneJson({
                 visible: !!scene.grid.visible,
-                lockMap: !!scene.grid.lockMap,
                 color: scene.grid.color || "#d3c4a8",
                 opacity: scene.grid.opacity ?? 0.45
             }),
@@ -1282,17 +1280,6 @@
         targetCtx.beginPath();
         for (let i = 0; i < 6; i++) {
             const a = (i * Math.PI) / 3;
-            const px = cx + r * Math.cos(a);
-            const py = cy + r * Math.sin(a);
-            if (i === 0) targetCtx.moveTo(px, py);
-            else targetCtx.lineTo(px, py);
-        }
-        targetCtx.closePath();
-    }
-
-    function appendTransformedHexSubpath(targetCtx, cx, cy, r, rotRad) {
-        for (let i = 0; i < 6; i++) {
-            const a = (i * Math.PI) / 3 + rotRad;
             const px = cx + r * Math.cos(a);
             const py = cy + r * Math.sin(a);
             if (i === 0) targetCtx.moveTo(px, py);
@@ -3197,7 +3184,7 @@ function snapDegToHexEdge(rad) {
         const avoid = sDoc.getElementById("stat-avoidance-calc")?.innerText || "—";
         const dr = sDoc.getElementById("stat-armor-calc")?.innerText || "0";
         const notes = `VIT: ${vitMax} (Lost: ${vitLost}) | Pace: ${pace} | Avoid: ${avoid} | DR: ${dr}`;
-        const charKey = sBridge ? name.toLowerCase() : name.toLowerCase();
+        const charKey = name.toLowerCase();
         spawnCreatureGroup(name, rSize, notes, "transparent", {
             role: "character",
             prefKey: charKey,
@@ -3626,7 +3613,6 @@ function findMyCharacterHexes() {
             localMap.set(m.id, { lx, ly, lRotDeg, r });
         });
 
-        const bw = maxX - minX;
         const bh = maxY - minY;
         const grpScale = grp.artScale || 1;
         const fit = (bh / artImg.height) * grpScale;
@@ -4020,6 +4006,13 @@ function findMyCharacterHexes() {
             } else if (k === "y" || (k === "z" && e.shiftKey)) {
                 e.preventDefault();
                 redoMapAction();
+            } else if (k === "a") {
+                e.preventDefault();
+                const allVisible = scene.objects.filter(isObjectVisibleToCurrentUser);
+                uiState.selectedIds = allVisible.map(o => o.id);
+                uiState.activeId = (allVisible.find(canEditHexObject) || allVisible[0])?.id || null;
+                renderSidebar();
+                requestRender();
             }
             return;
         }
@@ -4032,11 +4025,21 @@ function findMyCharacterHexes() {
             centerOnCharacter();
             return;
         }
-       
+
         if (e.key === "Escape") {
+            const visMenu = document.getElementById("cm-vis-menu");
+            if (visMenu && visMenu.style.display === "flex") {
+                visMenu.style.display = "none";
+                return;
+            }
             if (uiState.dragState) {
                 uiState.dragState = null;
                 requestRender();
+                return;
+            }
+            if (uiState.openPopover) {
+                uiState.openPopover = null;
+                renderSidebar();
                 return;
             }
             if (uiState.tool !== "select") {
@@ -4050,6 +4053,32 @@ function findMyCharacterHexes() {
                 requestRender();
             }
             return;
+        }
+
+        const keyLower = e.key.toLowerCase();
+        if (!e.altKey && !e.shiftKey) {
+            if (keyLower === "v") { e.preventDefault(); if (typeof activeSetTool === "function") activeSetTool("select"); return; }
+            if (keyLower === "m") { e.preventDefault(); if (typeof activeSetTool === "function") activeSetTool("boxselect"); return; }
+            if (keyLower === "h") { e.preventDefault(); if (typeof activeSetTool === "function") activeSetTool("pan"); return; }
+            if (keyLower === "r") { e.preventDefault(); if (typeof activeSetTool === "function") activeSetTool("ruler"); return; }
+            if (keyLower === "l") {
+                e.preventDefault();
+                uiState.drawMode = "line";
+                uiState.lastDrawMode = "line";
+                if (typeof activeSetTool === "function") activeSetTool("draw");
+                return;
+            }
+            if (keyLower === "b") {
+                e.preventDefault();
+                uiState.drawMode = "brush";
+                uiState.lastDrawMode = "brush";
+                if (typeof activeSetTool === "function") activeSetTool("draw");
+                return;
+            }
+            if (keyLower === "g") { e.preventDefault(); document.getElementById("cm-chk-grid")?.click(); return; }
+            if (e.key === "=" || e.key === "+") { e.preventDefault(); document.getElementById("cm-zoom-in")?.click(); return; }
+            if (e.key === "-" || e.key === "_") { e.preventDefault(); document.getElementById("cm-zoom-out")?.click(); return; }
+            if (e.key === "0") { e.preventDefault(); document.getElementById("cm-view-reset")?.click(); return; }
         }
 
         if (uiState.selectedIds.length === 0) return;
@@ -4571,7 +4600,7 @@ function findMyCharacterHexes() {
             ...createDefaultScene(newScene.name || "Scene"),
             ...JSON.parse(JSON.stringify(newScene)),
             camera: preservedCam,
-            grid: { visible: true, snapToGrid: true, lockMap: false, color: "#d3c4a8", opacity: 0.45, ...(newScene.grid || {}) },
+            grid: { visible: true, snapToGrid: true, color: "#d3c4a8", opacity: 0.45, ...(newScene.grid || {}) },
             background: { src: "", x: 0, y: 0, scale: 1, rotDeg: 0, opacity: 1, pxPerYard: 72, compressionRatio: 1, ...(newScene.background || {}) },
             objects: Array.isArray(newScene.objects) ? newScene.objects : [],
             groups: newScene.groups || {},
@@ -4625,7 +4654,7 @@ function findMyCharacterHexes() {
                         <span style="font-size:0.75rem;font-weight:bold;">Tool:</span>
                         <select id="cm-tool-select-menu" class="cm-select" style="width:auto;max-width:118px;" title="Select active map tool">
                             <option value="select" selected>Select / Move</option>
-                            <option value="boxselect">Select</option>
+                            <option value="boxselect">⬚ Select</option>
                             <option value="pan">Pan</option>
                             <option value="ruler">Hex Ruler</option>
                             <option value="draw:line">Line</option>
@@ -4636,13 +4665,7 @@ function findMyCharacterHexes() {
                         <button type="button" id="cm-btn-redo" class="cm-btn" title="Redo (Ctrl+Y / Ctrl+Shift+Z)" disabled>↷ Redo</button>
                         <span style="opacity:0.35;">|</span>
                         <label style="display:flex;align-items:center;gap:4px;font-size:0.78rem;margin:0;cursor:pointer;">
-                            <input type="checkbox" id="cm-chk-snap" checked> Snap
-                        </label>
-                        <label style="display:flex;align-items:center;gap:4px;font-size:0.78rem;margin:0;cursor:pointer;">
                             <input type="checkbox" id="cm-chk-grid" checked> Grid
-                        </label>
-                        <label style="display:flex;align-items:center;gap:4px;font-size:0.78rem;margin:0;cursor:pointer;">
-                            <input type="checkbox" id="cm-chk-lock"> Lock Map
                         </label>
                     </div>
 
@@ -4705,10 +4728,9 @@ function findMyCharacterHexes() {
                 </div>
 
                 <div class="cm-shortcut-hint">
-                    <strong>Keys &amp; Tips:</strong>
-                    Numpad <code>7 8 9 / 1 2 3</code> or <code>Q W E / A S D</code> = 6 hex directions •
-                    <code>↑ ↓ ← →</code> (<code>Shift</code>+<code>←/→</code> = SE/SW) •
-                    <code>Z</code>/<code>C</code> = Rotate • <code>Del</code> = Remove • <code>Shift</code>+Drag = Box Select • <code>Ctrl+Z</code>/<code>Y</code> = Undo/Redo • <code>Space</code> = Center on Character • <code>Esc</code> = Select Mode
+                    <strong>Keys:</strong>
+                    <code>V</code>=Move • <code>M</code>=Select • <code>H</code>=Pan • <code>R</code>=Ruler • <code>L</code>/<code>B</code>=Line/Brush • <code>G</code>=Grid • <code>+/-</code>=Zoom • <code>0</code>=Reset •
+                    <code>Q W E / A S D</code> or Numpad = Hex Move • <code>Z</code>/<code>C</code>=Rotate • <code>Del</code>=Remove • <code>Ctrl+A</code>=All • <code>Ctrl+Z</code>/<code>Y</code>=Undo/Redo • <code>Space</code>=Center • <code>Esc</code>=Cancel/Back
                 </div>
             </div>
         `;
@@ -4828,15 +4850,6 @@ function findMyCharacterHexes() {
             const beforeMeta = captureMetaSnapshot();
             scene.grid.visible = e.target.checked;
             pushUndoEntry(buildDeltaEntry("Toggle grid", { meta: beforeMeta }, { meta: captureMetaSnapshot() }));
-            requestRender();
-            emitMetaChanged();
-        };
-        document.getElementById("cm-chk-lock").onchange = (e) => {
-            if (!getPartyContext().isLoreMaster) { e.target.checked = !!scene.grid.lockMap; return; }
-            flushAllCoalescedUndo();
-            const beforeMeta = captureMetaSnapshot();
-            scene.grid.lockMap = e.target.checked;
-            pushUndoEntry(buildDeltaEntry("Lock map", { meta: beforeMeta }, { meta: captureMetaSnapshot() }));
             requestRender();
             emitMetaChanged();
         };
@@ -4964,12 +4977,10 @@ function findMyCharacterHexes() {
         const { isLoreMaster } = getPartyContext();
         const snapEl = document.getElementById("cm-chk-snap");
         const gridEl = document.getElementById("cm-chk-grid");
-        const lockEl = document.getElementById("cm-chk-lock");
         const rotEl = document.getElementById("cm-view-rot-input");
         const zoomEl = document.getElementById("cm-zoom-readout");
         if (snapEl) snapEl.checked = !!scene.grid.snapToGrid;
         if (gridEl) { gridEl.checked = !!scene.grid.visible; gridEl.disabled = !isLoreMaster; }
-        if (lockEl) { lockEl.checked = !!scene.grid.lockMap; lockEl.disabled = !isLoreMaster; }
         if (rotEl) rotEl.value = Math.round(scene.camera.viewRotDeg || 0);
         if (zoomEl) zoomEl.textContent = `${Math.round((scene.camera.zoom || 1) * 100)}%`;
 
@@ -5162,7 +5173,6 @@ function findMyCharacterHexes() {
             const canEditGrpMeta = !activeObj.groupId || canEditGroupMetadata(activeObj.groupId);
             const groupData = activeObj.groupId ? (scene.groups[activeObj.groupId] || { name: "", notes: "" }) : null;
             const dis = canEditObj ? "" : "disabled";
-            const bulkDis = canEditAny ? "" : "disabled";
             const useGrpTransform = Boolean(groupData && groupData.artSrc);
             const tObj = useGrpTransform ? groupData : activeObj;
             const curArtOverflow = useGrpTransform ? isGroupArtOverflow(groupData) : isHexArtOverflow(activeObj);
