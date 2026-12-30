@@ -14228,6 +14228,7 @@ window.openCompendiumArtPopout = function(frameEl) {
     const lbImg = lb.querySelector("img");
     lbImg.src = img.src;
     lbImg.alt = img.alt || "";
+    lbImg.style.transform = frameEl.dataset.overflow === "1" ? "rotate(180deg)" : "";
     lb.classList.add("open");
 };
 
@@ -14311,7 +14312,7 @@ function generateCompendiumTab() {
                             ? `left:50%;top:50%;max-width:92%;max-height:92%;width:auto;height:auto;transform:translate(-50%,-50%) rotate(${(art.rotDeg || 0) + 180}deg);`
                             : `left:calc(50% + ${art.x || 0}px);top:${art.y || 0}px;height:${(69 * 1.85 * (art.scale ?? 1)).toFixed(1)}px;width:auto;transform:translateX(-50%) rotate(${art.rotDeg || 0}deg);`;
                         return `
-                            <div class="comp-hex-frame" onclick="window.openCompendiumArtPopout(this)" title="View full artwork">
+                            <div class="comp-hex-frame" data-overflow="${art.overflow ? "1" : "0"}" onclick="window.openCompendiumArtPopout(this)" title="View full artwork">
                                 <div class="comp-hex-inner">
                                     <img src="${escapeHtml(art.src)}" alt="${escapeHtml(c.name)}" loading="lazy" style="${imgStyle}" onerror="const f=this.closest('.comp-hex-frame'),col=f?.parentElement;f?.remove();if(col&&!col.children.length)col.remove();">
                                 </div>
