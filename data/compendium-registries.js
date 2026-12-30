@@ -1418,7 +1418,7 @@ const compendiumRegistry = {
             abilities: ["Crossbow Affinity", "Light-Footed", "Keen Sniffer", "Light Suit", "Nimble Athlete", "Small", "Starlight Vision"]
         },
         {
-            name: "Weftlings",
+            name: "Weftling",
             description: "Weftlings are the spider-like beastfolk that live throughout Sculpted Darkness, beneath mountains, and in the deepest parts of the great forests. Their body comprises the head, torso, and arms of a human affixed to the thorax, abdomen, and legs of a widow spider. Their silk is highly valued as a luxury textile.",
             size: "B",
             pace: "8",
