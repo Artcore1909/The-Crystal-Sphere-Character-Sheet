@@ -14072,7 +14072,90 @@ window.updateInspectorInstanceNotes = function(cardIndex, instIndex, val) {
 };
 
 
+function resolveCompendiumHexArt(creatureName) {
+    const assets = window.COMBAT_MAP_ASSETS || {};
+    const creatureMap = assets.creatureArt || {};
+    const hexArtList = assets.hexArt || [];
+    const normKey = (s) => String(s || "").replace(/\.[^.]+$/, "").toLowerCase().replace(/[^a-z0-9]+/g, "");
+    const toPath = (f) => {
+        if (!f) return "";
+        return f.startsWith("combat-map/hex-art/") ? f : `combat-map/hex-art/${f}`;
+    };
+
+    const targetNorm = normKey(creatureName);
+    const rawCfg = creatureMap[creatureName] || Object.entries(creatureMap).find(([k]) => normKey(k) === targetNorm)?.[1];
+
+    if (rawCfg) {
+        const cfg = typeof rawCfg === "string"
+            ? { file: rawCfg }
+            : (Array.isArray(rawCfg) ? rawCfg[0] : rawCfg);
+        if (cfg?.serpentine?.head) {
+            const h = typeof cfg.serpentine.head === "string" ? cfg.serpentine.head : cfg.serpentine.head.file;
+            if (h) return { src: toPath(h), overflow: !!cfg.serpentine.overflow, scale: cfg.serpentine.scale ?? 1, x: 0, y: 0, rotDeg: 0 };
+        }
+        if (Array.isArray(cfg?.parts) && cfg.parts.length > 0) {
+            const p = typeof cfg.parts[0] === "string" ? { file: cfg.parts[0] } : cfg.parts[0];
+            if (p?.file) return { src: toPath(p.file), overflow: !!p.overflow, scale: p.scale ?? 1, x: p.x ?? 0, y: p.y ?? 0, rotDeg: p.rotDeg ?? 0 };
+        }
+        const vFirst = Array.isArray(cfg?.variants) && cfg.variants[0]
+            ? (typeof cfg.variants[0] === "string" ? { file: cfg.variants[0] } : cfg.variants[0])
+            : null;
+        const file = cfg?.file || vFirst?.file;
+        if (file) {
+            return {
+                src: toPath(file),
+                overflow: cfg?.overflow !== undefined ? !!cfg.overflow : !!vFirst?.overflow,
+                scale: cfg?.scale ?? vFirst?.scale ?? 1,
+                x: cfg?.x ?? vFirst?.x ?? 0,
+                y: cfg?.y ?? vFirst?.y ?? 0,
+                rotDeg: cfg?.rotDeg ?? vFirst?.rotDeg ?? 0
+            };
+        }
+    }
+
+    const lower = String(creatureName || "").toLowerCase();
+    if (lower.includes("hydra") && lower.includes("head")) {
+        return { src: toPath("HydraOne.png"), overflow: false, scale: 2.3, x: 0, y: 90, rotDeg: 0 };
+    }
+    if (/^hydra\b/i.test(lower)) {
+        return { src: toPath("HydraTwelve.png"), overflow: true, scale: 1, x: 0, y: 0, rotDeg: 0 };
+    }
+    if (lower.includes("kraken") && lower.includes("tentacle")) {
+        return { src: toPath("KrakenTentacle1.png"), overflow: true, scale: 1, x: 0, y: 0, rotDeg: 0 };
+    }
+
+    const stripGender = (s) => normKey(String(s || "").replace(/\s*\((?:female|male)\)\s*$/i, ""));
+    let match = hexArtList.find(a => normKey(a.name) === targetNorm || normKey(a.file) === targetNorm);
+    if (!match) {
+        match = hexArtList.find(a => stripGender(a.name) === targetNorm);
+    }
+    if (match?.file) {
+        return {
+            src: toPath(match.file),
+            overflow: !!match.overflow,
+            scale: match.scale ?? 1,
+            x: match.x ?? 0,
+            y: match.y ?? 0,
+            rotDeg: match.rotDeg ?? 0
+        };
+    }
+    return null;
+}
+
 function generateCompendiumTab() {
+    if (!document.getElementById("compendium-hex-art-styles")) {
+        const st = document.createElement("style");
+        st.id = "compendium-hex-art-styles";
+        st.textContent = `
+            .comp-creature-row { display: flex; align-items: flex-start; gap: 14px; margin-bottom: 16px; list-style-type: none; }
+            .comp-hex-frame { position: relative; flex: 0 0 84px; width: 84px; height: 73px; margin-top: 2px; background: var(--theme-border, #7d3c1b); clip-path: polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%); display: flex; align-items: center; justify-content: center; }
+            .comp-hex-inner { position: relative; width: 80px; height: 69px; overflow: hidden; background: var(--theme-bg-deep, #1a1816); clip-path: polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%); }
+            .comp-hex-inner img { position: absolute; max-width: none; max-height: none; pointer-events: none; }
+            .comp-creature-body { flex: 1; min-width: 0; }
+        `;
+        document.head.appendChild(st);
+    }
+
     const accordion = document.querySelector("#tab-compendium .compendium-accordion");
     if (!accordion) return;
 
@@ -14121,15 +14204,33 @@ function generateCompendiumTab() {
                     defensesStr = `<div style="font-size: 0.8rem; margin-top: 2px; color: #4a3f35;">${defenseParts.join(" | ")}</div>`;
                 }
 
+                const hexArt = resolveCompendiumHexArt(c.name);
+                let hexHtml = "";
+                if (hexArt?.src) {
+                    const imgStyle = hexArt.overflow
+                        ? `left:50%;top:50%;max-width:92%;max-height:92%;width:auto;height:auto;transform:translate(-50%,-50%) rotate(${hexArt.rotDeg || 0}deg);`
+                        : `left:calc(50% + ${hexArt.x || 0}px);top:${hexArt.y || 0}px;height:${(69 * 1.85 * (hexArt.scale ?? 1)).toFixed(1)}px;width:auto;transform:translateX(-50%) rotate(${hexArt.rotDeg || 0}deg);`;
+                    hexHtml = `
+                        <div class="comp-hex-frame">
+                            <div class="comp-hex-inner">
+                                <img src="${escapeHtml(hexArt.src)}" alt="${escapeHtml(c.name)}" loading="lazy" style="${imgStyle}" onerror="this.closest('.comp-hex-frame')?.remove()">
+                            </div>
+                        </div>
+                    `;
+                }
+
                 itemsHtml += `
-                    <li style="margin-bottom: 14px; font-size: 0.95rem; color: #2d3748; list-style-type: square;">
-                        <div style="font-weight: bold; color: #7d3c1b; font-size: 1rem; margin-bottom: 2px;">${escapeHtml(c.name)} <span style="font-size: 0.75rem; color: #7c6f64; font-weight: normal;">(Size ${escapeHtml(c.size)}, Pace ${escapeHtml(c.pace)})</span></div>
-                        ${descStr}
-                        <div style="font-size: 0.82rem; color: #4a3f35; margin-bottom: 2px;"><strong>Vitality:</strong> ${c.vit} | <strong>Mana:</strong> ${c.mana} | <strong>Avoid:</strong> ${escapeHtml(c.avoid)}</div>
-                        ${aspectStr ? `<div style="font-size: 0.8rem; color: #7c6f64; margin-bottom: 2px;"><strong>Aspects:</strong> ${aspectStr}</div>` : ''}
-                        ${attacksStr ? `<div style="font-size: 0.82rem; color: #2c251e; margin-bottom: 2px;">${attacksStr}</div>` : ''}
-                        ${abilitiesStr ? `<div style="font-size: 0.8rem;">${abilitiesStr}</div>` : ''}
-                        ${defensesStr}
+                    <li class="comp-creature-row" style="font-size: 0.95rem; color: #2d3748;">
+                        ${hexHtml}
+                        <div class="comp-creature-body">
+                            <div style="font-weight: bold; color: #7d3c1b; font-size: 1rem; margin-bottom: 2px;">${escapeHtml(c.name)} <span style="font-size: 0.75rem; color: #7c6f64; font-weight: normal;">(Size ${escapeHtml(c.size)}, Pace ${escapeHtml(c.pace)})</span></div>
+                            ${descStr}
+                            <div style="font-size: 0.82rem; color: #4a3f35; margin-bottom: 2px;"><strong>Vitality:</strong> ${c.vit} | <strong>Mana:</strong> ${c.mana} | <strong>Avoid:</strong> ${escapeHtml(c.avoid)}</div>
+                            ${aspectStr ? `<div style="font-size: 0.8rem; color: #7c6f64; margin-bottom: 2px;"><strong>Aspects:</strong> ${aspectStr}</div>` : ''}
+                            ${attacksStr ? `<div style="font-size: 0.82rem; color: #2c251e; margin-bottom: 2px;">${attacksStr}</div>` : ''}
+                            ${abilitiesStr ? `<div style="font-size: 0.8rem;">${abilitiesStr}</div>` : ''}
+                            ${defensesStr}
+                        </div>
                     </li>
                 `;
             });
@@ -14142,7 +14243,7 @@ function generateCompendiumTab() {
                 </div>
                 <div class="skill-body" style="display: none; padding: 12px; background: #fff; border-top: 1px solid #e2d7c5;">
                     ${categoryDesc ? `<div class="compendium-cat-desc" style="font-size: 0.9rem; color: #4a3f35; font-style: italic; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px dotted #decdaf; line-height: 1.4;">${categoryDesc}</div>` : ''}
-                    <ul style="margin: 0; padding-left: 18px; line-height: 1.45;">
+                    <ul style="margin: 0; padding-left: 4px; line-height: 1.45;">
                         ${itemsHtml}
                     </ul>
                 </div>
