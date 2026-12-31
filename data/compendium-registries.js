@@ -694,6 +694,7 @@ const compendiumRegistry = {
             mana: 16, 
             avoid: "5d", 
             aspects: { dex: 5, hel: 3, str: 3, act: 4, int: 2, ver: 2 },
+            attacks: ["Ram: 3d; Bash"],
             abilities: [] 
         },
         { 
