@@ -772,14 +772,14 @@ const compendiumRegistry = {
         { 
             name: "Titanboa", 
             description: "The titanboa is an incredibly large variety of constrictor greatly feared by the Ringi.",
-            size: "D", 
+            size: "C", 
             pace: "6 swim; 5 land", 
             vit: 38, 
             mana: 17, 
             avoid: "6d+8; cc4", 
             aspects: { dex: 10, hel: 6, str: 10, act: 5, int: 1, ver: 1 }, 
-            attacks: ["Bite: 6d+4; Crush", "Constrict: 6d+14"], 
-            abilities: ["Constrict", "Devour", "Light Hide", "Strike: 2-Hexes (D)"] 
+            attacks: ["Bite: 6d+4; Crush; cc3", "Constrict: 6d+14; cc3"], 
+            abilities: ["Constrict", "Devour", "Light Hide", "Strike: 2-Hexes (C)"] 
         },
         { 
             name: "Unicorn", 
