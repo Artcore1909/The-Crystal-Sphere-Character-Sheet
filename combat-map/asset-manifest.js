@@ -183,7 +183,7 @@ window.COMBAT_MAP_ASSETS = {
        { name: "Ifrit", file: "Ifrit.png", x: -2, y: 1 },
        { name: "Jaguar", file: "Jaguar.png" },
        { name: "Juggernaut", file: "Juggernaut.png" },
-       { name: "Jann", file: "Jann.png" },
+       { name: "Jann", file: "Jann.png", x: 5, y: 2 },
        { name: "Kappa", file: "Kappa.png", x: 34, y: 2 },
        { name: "Kathonid", file: "Kathonid.png", x: -5 },
        { name: "Keck", file: "Keck.png" },
