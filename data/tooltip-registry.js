@@ -699,26 +699,42 @@ const tooltipRegistry = {
         title: "Web Blast",
         description: "Forces the target to pass a TN 5 Escape or Strength save to avoid or break entanglement."
     },
-"creature_mortal_gaze": {
-    title: "Mortal Gaze",
-    description: "The target is entitled to an Acuity save to perceive the threat and break eye contact. If they fail, they must pass a Verve confrontation or die."
-},
-"petrifying_gaze__acuity_confronts": {
-    title: "Petrifying Gaze",
-    description: "One target must pass an Acuity Save or become Petrified."
-},
+    "creature_mortal_gaze": {
+        title: "Mortal Gaze",
+        description: "The target is entitled to an Acuity save to perceive the threat and break eye contact. If they fail, they must pass a Verve confrontation or die."
+    },
+    "imperious_gaze": {
+        title: "Imperious Gaze",
+        description: "Jann add one <img src='images/CritencWhite.png' alt='Crit' style='height: 1.3em; width: auto; vertical-align: middle; display: inline-block;'> to all commands given eye to eye."
+    },
+    "infernal_gaze": {
+        title: "Infernal Gaze",
+        description: "All who meet the gaze of the ifrit must pass a Verve Confrontation or their eyes will quite literally melt. Guided by instinct, all characters are granted an initial TN1 Acuity save to avert their eyes." 
+    },
+    "lapidific_gaze": {
+        title: "Lapidific Gaze",
+        description: "All who meet the gaze of the thura must pass a Health Confrontation or be turned to stone. Guided by instinct, all characters are granted an initial TN1 Acuity save to avert their eyes." 
+    },
+    "sirens_call": {
+        title: "Siren's Call",
+        description: "All who hear the song of the undine must pass a Verve Confrontation or walk headlong into the sea." 
+    },
+    "petrifying_gaze__acuity_confronts": {
+        title: "Petrifying Gaze",
+        description: "One target must pass an Acuity Save or become Petrified."
+    },
     "poison_breath__tn_5": {
         title: "Poison Breath",
         description: "As an Attack action, the creature can spray poison at an 8-hex, adjacent diamond."
     },
-"thunderous_roaring": {
-        title: "Thunderous Roaring",
-        description: "As an Attack action, the creature can unleash a thunderous roar affecting all creatures within an 8-hex, adjacent diamond."
+    "thunderous_roaring": {
+            title: "Thunderous Roaring",
+            description: "As an Attack action, the creature can unleash a thunderous roar affecting all creatures within an 8-hex, adjacent diamond."
     },
-"screech": {
-    title: "Screech",
-    description: "Targets all creatures within a 9-hex diamond."
-},
+    "screech": {
+        title: "Screech",
+        description: "Targets all creatures within a 9-hex diamond."
+    },
   // ═══════════════════════════════════════════════════════════════════════
   // SKILLS & ABILITIES
   // ═══════════════════════════════════════════════════════════════════════
