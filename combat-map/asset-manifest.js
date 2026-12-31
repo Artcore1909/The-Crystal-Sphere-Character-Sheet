@@ -333,6 +333,7 @@ window.COMBAT_MAP_ASSETS = {
        "Goat, War": { file: "WarGoat.png", overflow: true },
        "Golem [Orichalcum Knight]": { file: "OrichalcumKnight.png" },
        "Golem, Sentry": {file: "GolemSentry.png", overflow: true },
+       "Golem, Spider": {file: "GolemSpider.png", overflow: true },
        "Gorilla": { file: "Gorilla.png", scale: 0.8, y: -21, overflow: true },
        "Granas": { file: "Granas.png", overflow: true },
        "Granas, Glow": { file: "GlowGranas.png", overflow: true },
