@@ -624,18 +624,6 @@ const compendiumRegistry = {
             abilities: ["Fire Corona", "Fire Spray", "Heal Wounds", "Immortal"] 
         },
         { 
-            name: "Python, Great", 
-            description: "The great python is a significantly larger breed of python greatly feared by the Ringi.",
-            size: "16B", 
-            pace: "7", 
-            vit: 38, 
-            mana: 17, 
-            avoid: "6d+4", 
-            aspects: { dex: 10, hel: 6, str: 10, act: 5, int: 1, ver: 1 }, 
-            attacks: ["Bite: 6d+4; Crush", "Constrict: 6d+14"], 
-            abilities: ["Constrict", "Devour"] 
-        },
-        { 
             name: "Rat", 
             description: "A useful pet for eating cheese?",
             size: "A", 
@@ -719,7 +707,7 @@ const compendiumRegistry = {
             avoid: "6d+4", 
             aspects: { dex: 10, hel: 3, str: 5, act: 5, int: 1, ver: 1 }, 
             attacks: ["Bite: 6d+4; Crush", "Constrict: 5d"], 
-            abilities: ["Constrict", "Devour", "Slither"] 
+            abilities: ["Constrict", "Devour", "Slither", "Strike: 4-Hexes (A)"] 
         },
         { 
             name: "Snake, Venomous", 
@@ -731,7 +719,7 @@ const compendiumRegistry = {
             avoid: "6d", 
             aspects: { dex: 6, hel: 1, str: 1, act: 5, int: 1, ver: 1 }, 
             attacks: ["Bite: 6d; Envenom", "Venom: 2d; Pain"], 
-            abilities: ["Deadly Bite", "Squishy", "Inept", "Slither", "Venom: TN 4 Health save"] 
+            abilities: ["Deadly Bite", "Squishy", "Inept", "Slither", "Venom: TN 4 Health save", "Strike: 2-Hexes (A)"] 
         },
         { 
             name: "Snake, Venomous [King Cobra]", 
@@ -743,7 +731,7 @@ const compendiumRegistry = {
             avoid: "6d", 
             aspects: { dex: 6, hel: 1, str: 1, act: 5, int: 1, ver: 1 }, 
             attacks: ["Bite: 6d; Envenom", "Venom: 2d; Pain"], 
-            abilities: ["Deadly Bite", "Squishy", "Inept", "Slither", "Venom: TN 4 Health save"] 
+            abilities: ["Deadly Bite", "Squishy", "Inept", "Slither", "Strike: 4-Hexes (A)", "Venom: TN 4 Health save"] 
         },
         { 
             name: "Spider, Giant", 
@@ -780,6 +768,18 @@ const compendiumRegistry = {
             aspects: { dex: 10, hel: 14, str: 14, act: 6, int: 2, ver: 2 }, 
             attacks: ["Bite: 6d+6; Crush", "Claw: 6d+6; Crush, Slash, or Bash", "Rend: 6d+8; Slash"], 
             abilities: ["Rend"] 
+        },
+        { 
+            name: "Titanboa", 
+            description: "The titanboa is an incredibly large variety of constrictor greatly feared by the Ringi.",
+            size: "D", 
+            pace: "6 swim; 5 land", 
+            vit: 38, 
+            mana: 17, 
+            avoid: "6d+8; cc4", 
+            aspects: { dex: 10, hel: 6, str: 10, act: 5, int: 1, ver: 1 }, 
+            attacks: ["Bite: 6d+4; Crush", "Constrict: 6d+14"], 
+            abilities: ["Constrict", "Devour", "Light Hide", "Strike: 2-Hexes (D)"] 
         },
         { 
             name: "Unicorn", 
@@ -1276,7 +1276,7 @@ const compendiumRegistry = {
             aspects: { dex: 5, hel: 5, str: 5, act: 7, int: 7, ver: 7 },
             attacks: ["Bite: 5d; Crush & Envenom", "Constrict: 6d+4", "Machete: 5d+1; Slash", "Venom: 1d"],
             vulnerabilities: ["Frost"],
-            abilities: ["Constrict", "Deadly Bite", "Venom: TN 4 Health save", "Slither"]
+            abilities: ["Constrict", "Deadly Bite", "Venom: TN 4 Health save", "Slither", "Strike: 1-Hex"]
         },
         {
             name: "Naiad",
@@ -1554,7 +1554,7 @@ const compendiumRegistry = {
             avoid: "5d",
             aspects: { dex: 5, hel: 1, str: 1, act: 5, int: 1, ver: 5 },
             attacks: ["Bite: 5d; Envenom", "Breath: 5d; Envenom", "Gaze: 5d", "Venom: 3d; Pain"],
-            abilities: ["Corrupting Breath [Verve]", "Deadly", "Mortal Gaze", "Squishy", "Inept", "Venom: TN 5 Health save"]
+            abilities: ["Corrupting Breath [Verve]", "Deadly", "Mortal Gaze", "Squishy", "Inept", "Strike: 1-Hex (A)", "Venom: TN 5 Health save"]
         },
         { 
             name: "Chimera [Body]", 
@@ -1604,7 +1604,7 @@ const compendiumRegistry = {
             avoid: "6d+10",
             aspects: { dex: 16, hel: 3, str: 4, act: 10, int: 2, ver: 2 },
             attacks: ["Bite: 6d+4; Crush & Envenom", "Venom: 2d; Pain"],
-            abilities: ["Deadly Bite", "Venom: TN 4 Health save", "Elusive"]
+            abilities: ["Deadly Bite", "Venom: TN 4 Health save", "Elusive", "Strike: 2-Hexes"]
         },
         {
             name: "Drake, Black",
@@ -1720,7 +1720,7 @@ const compendiumRegistry = {
             avoid: "6d+14; cc4",
             aspects: { dex: 16, hel: 3, str: 4, act: 10, int: 2, ver: 2 },
             attacks: ["Bite: 6d+4; Crush & Envenom", "Venom: 3d; Pain"],
-            abilities: ["Deadly Bite", "Light Hide", "Regenerate", "Venom: TN 5 Health save", "Elusive"]
+            abilities: ["Deadly Bite", "Light Hide", "Regenerate", "Strike: 2-Hexes", "Venom: TN 5 Health save", "Elusive"]
         },
         {
             name: "Kraken [Body]",
@@ -1883,7 +1883,7 @@ const compendiumRegistry = {
             avoid: "6d+4",
             aspects: { dex: 10, hel: 10, str: 10, act: 6, int: 2, ver: 2 },
             attacks: ["Bite: 6d+4; Crush & Envenom", "Talon: 6d+16; Crush", "Venom: 5d; Pain"],
-            abilities: ["Deadly Bite", "Dive (charge) Only", "Venom: TN 7 Health save"]
+            abilities: ["Deadly Bite", "Dive (charge) Only", "Strike: 3-Hexes", "Venom: TN 7 Health save"]
         },
         {
             name: "Oni-hiryū",
@@ -1895,7 +1895,7 @@ const compendiumRegistry = {
             avoid: "6d+4",
             aspects: { dex: 10, hel: 15, str: 15, act: 6, int: 2, ver: 2 },
             attacks: ["Bite: 6d+6; Crush & Envenom", "Talon: 6d+42; Crush", "Venom: 5d; Pain"],
-            abilities: ["Deadly Bite", "Dive (charge) Only", "Venom: TN 7 Health save"]
+            abilities: ["Deadly Bite", "Dive (charge) Only", "Strike: 2-Hexes (C)", "Venom: TN 7 Health save"]
         }
     ],
     "Construct": [
