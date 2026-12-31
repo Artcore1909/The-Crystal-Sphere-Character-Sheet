@@ -330,7 +330,7 @@ window.COMBAT_MAP_ASSETS = {
        "Eagle, Giant": { file: "GiantEagle.png", overflow: true },
        "Eagle, Screeching": { file: "ScreechingEagle.png", overflow: true },
        "Ent": { randomVariants: true},
-       "Ettin [Etunaz]": { file: "EttinMale.png" },
+       "Ettin [Etunaz]": { randomVariants: true },
        "Goat, War": { file: "WarGoat.png", overflow: true },
        "Golem [Orichalcum Knight]": { file: "OrichalcumKnight.png", x: -2, y: 2 },
        "Golem, Sentry": {file: "GolemSentry.png", overflow: true },
