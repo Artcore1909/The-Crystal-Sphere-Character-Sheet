@@ -770,18 +770,6 @@ const compendiumRegistry = {
             abilities: ["Rend"] 
         },
         { 
-            name: "Titanboa", 
-            description: "The titanboa is an incredibly large variety of constrictor greatly feared by the Ringi.",
-            size: "C", 
-            pace: "6 swim; 5 land", 
-            vit: 38, 
-            mana: 17, 
-            avoid: "6d+8; cc4", 
-            aspects: { dex: 10, hel: 6, str: 10, act: 5, int: 1, ver: 1 }, 
-            attacks: ["Bite: 6d+4; Crush; cc3", "Constrict: 6d+14; cc3"], 
-            abilities: ["Constrict", "Devour", "Light Hide", "Strike: 2-Hexes (C)"] 
-        },
-        { 
             name: "Unicorn", 
             description: "The unicorn is a one-horned beast that resembles a beautiful white horse. It is often afraid of people and will flee if able. Unicorn horns, also called alicorn, are in high demand because of their magical properties. Slaying a unicorn for its horn is anathema to the fey, but using its powdered horn as a material component increases the potency of spells drastically. For this reason, the Fey often hide Unicorns within the Fey Hegemony.",
             size: "3B", 
@@ -1771,6 +1759,18 @@ const compendiumRegistry = {
             abilities: ["Deadly Sting", "Rend", "Venom: TN 6 Health save"]
         },
         {
+            name: "Oni-hiryū",
+            description: "Oni-hiryū are wyverns bred to an enormous size to accomodate their massive riders.",
+            size: "3C",
+            pace: "37 fly; 9 land",
+            vit: 75,
+            mana: 22,
+            avoid: "6d+4",
+            aspects: { dex: 10, hel: 15, str: 15, act: 6, int: 2, ver: 2 },
+            attacks: ["Bite: 6d+6; Crush & Envenom", "Talon: 6d+42; Crush", "Venom: 5d; Pain"],
+            abilities: ["Deadly Bite", "Dive (charge) Only", "Strike: 2-Hexes (C)", "Venom: TN 7 Health save"]
+        },
+        {
             name: "Quadricorn",
             description: "The quadricorn is a fearsome 4-horned beast tamed only by the most indomitable of the Gurzim. They are very aggressive and will attack for such little provocation as one walking on their side of the river. They are encountered in the Grasslands and in the Daar Between the Mountains and the River.",
             size: "2C",
@@ -1805,6 +1805,18 @@ const compendiumRegistry = {
             aspects: { dex: 6, hel: 10, str: 16, act: 6, int: 2, ver: 2 },
             attacks: ["Bite [Size D]: 6d+7; Crush, cc4", "Talon [Size D]: 6d+7; Crush, cc4"],
             abilities: ["Devour", "Light Hide"]
+        },
+        { 
+            name: "Titanboa", 
+            description: "The titanboa is an incredibly large variety of constrictor greatly feared by the Ringi.",
+            size: "C", 
+            pace: "6 swim; 5 land", 
+            vit: 38, 
+            mana: 17, 
+            avoid: "6d+8; cc4", 
+            aspects: { dex: 10, hel: 6, str: 10, act: 5, int: 1, ver: 1 }, 
+            attacks: ["Bite: 6d+4; Crush; cc3", "Constrict: 6d+14; cc3"], 
+            abilities: ["Constrict", "Devour", "Light Hide", "Strike: 2-Hexes (C)"] 
         },
         {
             name: "Wyrm, Cloud-",
@@ -1884,113 +1896,101 @@ const compendiumRegistry = {
             aspects: { dex: 10, hel: 10, str: 10, act: 6, int: 2, ver: 2 },
             attacks: ["Bite: 6d+4; Crush & Envenom", "Talon: 6d+16; Crush", "Venom: 5d; Pain"],
             abilities: ["Deadly Bite", "Dive (charge) Only", "Strike: 3-Hexes", "Venom: TN 7 Health save"]
-        },
-        {
-            name: "Oni-hiryū",
-            description: "Oni-hiryū are wyverns bred to an enormous size to accomodate their massive riders.",
-            size: "3C",
-            pace: "37 fly; 9 land",
-            vit: 75,
-            mana: 22,
-            avoid: "6d+4",
-            aspects: { dex: 10, hel: 15, str: 15, act: 6, int: 2, ver: 2 },
-            attacks: ["Bite: 6d+6; Crush & Envenom", "Talon: 6d+42; Crush", "Venom: 5d; Pain"],
-            abilities: ["Deadly Bite", "Dive (charge) Only", "Strike: 2-Hexes (C)", "Venom: TN 7 Health save"]
         }
     ],
     "Construct": [
-{
-    "name": "Golem, Clay", 
-    "description": "Clay golems are by far the cheapest golems to craft and for that reason are the most common.",
-    "size": "C", 
-    "pace": "6", 
-    "vit": 28, 
-    "mana": 15, 
-    "avoid": "5d; cc4", 
-    "aspects": { dex: 5, str: 14, act: 5 }, 
-    "attacks": ["Slam: 6d+8; Bash"], 
-    "immunities": ["Curse", "Critical Effect", "Disease", "Non-sundering Attacks"],
-    "vulnerabilities": ["Fire", "Frost"],
-    "abilities": []
-},
-{ 
-    "name": "Golem, Iron", 
-    "description": "Iron golems are often created to defend an area from intrusion and are considered one of the most deadly things within the Crystal Sphere.",
-    "size": "D", 
-    "pace": "6", 
-    "vit": 52, 
-    "mana": 15, 
-    "avoid": "5d; cc4", 
-    "aspects": { dex: 5, str: 26, act: 5 }, 
-    "attacks": ["Fire: 6d; Pain", "Morningstar [Size D]: 6d+23; Bash & Thrust; cc5", "Stomp [Size D]: 6d+20; Bash & Crush; cc4"], 
-    "immunities": ["Battle Magic", "Curse", "Critical Effect", "Disease", "Non-sundering Attacks"],
-    "abilities": ["Fire Breath"]
-},
-{
-    "name": "Golem [Orichalcum Knight]", 
-    "description": "The orichalcum knight is the focal point of a popular folk tale that describes the maladventures of a would-be thief who breaks into the seemingly ill-guarded vault of a reclusive wizard. While its existence isn't impossible, it is unclear whether anyone has actually created such an extravagance.",
-    "size": "B", 
-    "pace": "12", 
-    "vit": 16, 
-    "mana": 24, 
-    "avoid": "8d; cc10", 
-    "aspects": { dex: 8, str: 8, act: 8 }, 
-    "attacks": ["Orichalcum Longsword: 7d+17; Slash or Thrust"], 
-    "immunities": ["Battle Magic", "Curse", "Critical Effect", "Disease", "Non-sundering Attacks"],
-    "abilities": ["Arcane Armor [Rank 6]", "Blur"]
-},
-{
-    "name": "Golem, Sentry", 
-    "description": "Sentries are stationary contructs that are used for security purposes.",
-    "size": "2B", 
-    "pace": "12", 
-    "vit": "—", 
-    "mana": 36, 
-    "avoid": "—", 
-    "aspects": { act: 12 }, 
-    "attacks": ["Explode: 6d+6; Varies"], 
-    "immunities": ["Curse", "Critical Effect", "Disease"],
-    "abilities": ["Explode", "Telepathy", "Unbreaking"]
-},
-{
-    "name": "Golem, Spider", 
-    "description": "Spider golems seek out the nearest target to intentionally set off their glyphs, usually entailing an explosion of battle magic.",
-    "size": "A", 
-    "pace": "12", 
-    "vit": 2, 
-    "mana": 3, 
-    "avoid": "6d", 
-    "aspects": { dex: 6, str: 1, act: 1 }, 
-    "attacks": ["Explode: 6d+6; Varies"], 
-    "immunities": ["Curse", "Critical Effect", "Disease", "Non-sundering Attacks"],
-    "abilities": ["Explode"]
-},
-{ 
-    "name": "Golem, Steel", 
-    "description": "Iron golems are often created to defend an area from intrusion and are considered one of the most deadly things within the Crystal Sphere.",
-    "size": "C", 
-    "pace": "8", 
-    "vit": 16, 
-    "mana": 24, 
-    "avoid": "6d+2; cc4", 
-    "aspects": { dex: 8, str: 8, act: 8 }, 
-    "attacks": ["Frost: 6d; Numb", "Spiked Caestus [Size C]: 6d+1; Thrust; cc5", "Stomp [Size C]: 6d+4; Bash & Crush; cc4"], 
-    "immunities": ["Battle Magic", "Curse", "Critical Effect", "Disease", "Non-sundering Attacks"],
-    "abilities": ["Frost Breath"]
-},
-{ 
-    "name": "Golem, Stone", 
-    "description": "Stone golems are suited to any task that involves indiscriminate bashing. For this reason, they are nearly always made as large and powerful as possible.",
-    "size": "D", 
-    "pace": "6", 
-    "vit": 52, 
-    "mana": 15, 
-    "avoid": "5d; cc4", 
-    "aspects": { dex: 5, str: 26, act: 5 }, 
-    "attacks": ["Explode: 6d+42; Daze", "Slam [Size D]: 6d+21; Bash; cc4"], 
-    "immunities": ["Battle Magic", "Curse", "Critical Effect", "Disease", "Non-sundering Attacks"],
-    "abilities": ["Explode"]
-}
+        {
+            "name": "Golem, Clay", 
+            "description": "Clay golems are by far the cheapest golems to craft and for that reason are the most common.",
+            "size": "C", 
+            "pace": "6", 
+            "vit": 28, 
+            "mana": 15, 
+            "avoid": "5d; cc4", 
+            "aspects": { dex: 5, str: 14, act: 5 }, 
+            "attacks": ["Slam: 6d+8; Bash"], 
+            "immunities": ["Curse", "Critical Effect", "Disease", "Non-sundering Attacks"],
+            "vulnerabilities": ["Fire", "Frost"],
+            "abilities": []
+        },
+        { 
+            "name": "Golem, Iron", 
+            "description": "Iron golems are often created to defend an area from intrusion and are considered one of the most deadly things within the Crystal Sphere.",
+            "size": "D", 
+            "pace": "6", 
+            "vit": 52, 
+            "mana": 15, 
+            "avoid": "5d; cc4", 
+            "aspects": { dex: 5, str: 26, act: 5 }, 
+            "attacks": ["Fire: 6d; Pain", "Morningstar [Size D]: 6d+23; Bash & Thrust; cc5", "Stomp [Size D]: 6d+20; Bash & Crush; cc4"], 
+            "immunities": ["Battle Magic", "Curse", "Critical Effect", "Disease", "Non-sundering Attacks"],
+            "abilities": ["Fire Breath"]
+        },
+        {
+            "name": "Golem [Orichalcum Knight]", 
+            "description": "The orichalcum knight is the focal point of a popular folk tale that describes the maladventures of a would-be thief who breaks into the seemingly ill-guarded vault of a reclusive wizard. While its existence isn't impossible, it is unclear whether anyone has actually created such an extravagance.",
+            "size": "B", 
+            "pace": "12", 
+            "vit": 16, 
+            "mana": 24, 
+            "avoid": "8d; cc10", 
+            "aspects": { dex: 8, str: 8, act: 8 }, 
+            "attacks": ["Orichalcum Longsword: 7d+17; Slash or Thrust"], 
+            "immunities": ["Battle Magic", "Curse", "Critical Effect", "Disease", "Non-sundering Attacks"],
+            "abilities": ["Arcane Armor [Rank 6]", "Blur"]
+        },
+        {
+            "name": "Golem, Sentry", 
+            "description": "Sentries are stationary contructs that are used for security purposes.",
+            "size": "2B", 
+            "pace": "12", 
+            "vit": "—", 
+            "mana": 36, 
+            "avoid": "—", 
+            "aspects": { act: 12 }, 
+            "attacks": ["Explode: 6d+6; Varies"], 
+            "immunities": ["Curse", "Critical Effect", "Disease"],
+            "abilities": ["Explode", "Telepathy", "Unbreaking"]
+        },
+        {
+            "name": "Golem, Spider", 
+            "description": "Spider golems seek out the nearest target to intentionally set off their glyphs, usually entailing an explosion of battle magic.",
+            "size": "A", 
+            "pace": "12", 
+            "vit": 2, 
+            "mana": 3, 
+            "avoid": "6d", 
+            "aspects": { dex: 6, str: 1, act: 1 }, 
+            "attacks": ["Explode: 6d+6; Varies"], 
+            "immunities": ["Curse", "Critical Effect", "Disease", "Non-sundering Attacks"],
+            "abilities": ["Explode"]
+        },
+        { 
+            "name": "Golem, Steel", 
+            "description": "Iron golems are often created to defend an area from intrusion and are considered one of the most deadly things within the Crystal Sphere.",
+            "size": "C", 
+            "pace": "8", 
+            "vit": 16, 
+            "mana": 24, 
+            "avoid": "6d+2; cc4", 
+            "aspects": { dex: 8, str: 8, act: 8 }, 
+            "attacks": ["Frost: 6d; Numb", "Spiked Caestus [Size C]: 6d+1; Thrust; cc5", "Stomp [Size C]: 6d+4; Bash & Crush; cc4"], 
+            "immunities": ["Battle Magic", "Curse", "Critical Effect", "Disease", "Non-sundering Attacks"],
+            "abilities": ["Frost Breath"]
+        },
+        { 
+            "name": "Golem, Stone", 
+            "description": "Stone golems are suited to any task that involves indiscriminate bashing. For this reason, they are nearly always made as large and powerful as possible.",
+            "size": "D", 
+            "pace": "6", 
+            "vit": 52, 
+            "mana": 15, 
+            "avoid": "5d; cc4", 
+            "aspects": { dex: 5, str: 26, act: 5 }, 
+            "attacks": ["Explode: 6d+42; Daze", "Slam [Size D]: 6d+21; Bash; cc4"], 
+            "immunities": ["Battle Magic", "Curse", "Critical Effect", "Disease", "Non-sundering Attacks"],
+            "abilities": ["Explode"]
+        }
     ],
     "Plant": [
         { 
