@@ -14095,8 +14095,27 @@ function resolveCompendiumHexArts(creatureName) {
     const firstCfg = Array.isArray(rawCfg) ? rawCfg[0] : rawCfg;
     const cfg = typeof firstCfg === "string" ? { file: firstCfg } : firstCfg;
 
-    if (/\[[^\]]*head\]/i.test(String(creatureName || ""))) {
+    if (/\[[^\]]*(?:head|tentacle)\]/i.test(String(creatureName || ""))) {
         return [];
+    }
+
+    if (targetNorm === "krakenbody" || targetNorm === "kraken") {
+        const completeEntry = hexArtList.find(a =>
+            a?.file && (normKey(a.name) === "krakencomplete" || normKey(a.file) === "krakencomplete")
+        );
+        const krakenCfgRaw = creatureMap["Kraken"];
+        const krakenCfg = typeof krakenCfgRaw === "string" ? { file: krakenCfgRaw } : krakenCfgRaw;
+        if (completeEntry) {
+            return [fromHexEntry(completeEntry, krakenCfg || { overflow: true })];
+        }
+        return [{
+            src: toPath(krakenCfg?.file || "KrakenComplete.png"),
+            overflow: krakenCfg?.overflow !== undefined ? !!krakenCfg.overflow : true,
+            scale: krakenCfg?.scale ?? 1,
+            x: krakenCfg?.x ?? 0,
+            y: krakenCfg?.y ?? 0,
+            rotDeg: krakenCfg?.rotDeg ?? 0
+        }];
     }
 
     const stripGender = (s) => normKey(String(s || "").replace(/\s*\((?:female|male)\)\s*$/i, ""));
@@ -14173,9 +14192,6 @@ function resolveCompendiumHexArts(creatureName) {
     const lower = String(creatureName || "").toLowerCase();
     if (/^hydra\b/i.test(lower)) {
         return [{ src: toPath("HydraTwelve.png"), overflow: true, scale: 1, x: 0, y: 0, rotDeg: 0 }];
-    }
-    if (lower.includes("kraken") && lower.includes("tentacle")) {
-        return [{ src: toPath("KrakenTentacle1.png"), overflow: true, scale: 1, x: 0, y: 0, rotDeg: 0 }];
     }
 
     const exactMatch = hexArtList.find(a => a?.file && (normKey(a.name) === targetNorm || normKey(a.file) === targetNorm));
@@ -14321,11 +14337,11 @@ function generateCompendiumTab() {
                         `;
                     }).join("");
                     hexHtml = `<div class="comp-hex-col">${framesHtml}</div>`;
-                } else if (/\[[^\]]*head\]/i.test(c.name)) {
-                    const basePrefix = c.name.replace(/\s*\[[^\]]*head\]/i, "").trim().toLowerCase();
+                } else if (/\[[^\]]*(?:head|tentacle)\]/i.test(c.name)) {
+                    const basePrefix = c.name.replace(/\s*\[[^\]]*(?:head|tentacle)\]/i, "").trim().toLowerCase();
                     const hasBodyHex = creatures.some(peer => {
                         const peerLower = peer.name.toLowerCase();
-                        return !/\[[^\]]*head\]/i.test(peer.name) &&
+                        return !/\[[^\]]*(?:head|tentacle)\]/i.test(peer.name) &&
                             (peerLower === basePrefix || peerLower.startsWith(`${basePrefix} [`)) &&
                             resolveCompendiumHexArts(peer.name).length > 0;
                     });
