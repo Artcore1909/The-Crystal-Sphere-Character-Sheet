@@ -688,13 +688,12 @@ const compendiumRegistry = {
         { 
             name: "Sheep", 
             description: "Sheep are the herd animal followed by the Meso-daar through the Daar Between the Mountains and the River.",
-            size: "2B", 
+            size: "3A", 
             pace: "21", 
             vit: 15, 
             mana: 16, 
             avoid: "5d", 
-            aspects: { dex: 5, hel: 3, str: 3, act: 4, int: 2, ver: 2 }, 
-            attacks: ["Ram: 3d; Bash"], 
+            aspects: { dex: 5, hel: 3, str: 3, act: 4, int: 2, ver: 2 },
             abilities: [] 
         },
         { 
