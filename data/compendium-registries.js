@@ -1942,7 +1942,7 @@ const compendiumRegistry = {
 {
     "name": "Golem, Sentry", 
     "description": "Sentries are stationary contructs that are used for security purposes.",
-    "size": "B", 
+    "size": "2B", 
     "pace": "12", 
     "vit": "—", 
     "mana": 36, 
