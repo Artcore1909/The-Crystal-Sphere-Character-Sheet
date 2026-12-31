@@ -14339,11 +14339,11 @@ function generateCompendiumTab() {
                         `;
                     }).join("");
                     hexHtml = `<div class="comp-hex-col">${framesHtml}</div>`;
-                } else if (/\[[^\]]*(?:head|tentacle)\]/i.test(c.name)) {
-                    const basePrefix = c.name.replace(/\s*\[[^\]]*(?:head|tentacle)\]/i, "").trim().toLowerCase();
+                } else if (/\[[^\]]+\]/.test(c.name)) {
+                    const basePrefix = c.name.replace(/\s*\[[^\]]+\]/g, "").trim().toLowerCase();
                     const hasBodyHex = creatures.some(peer => {
                         const peerLower = peer.name.toLowerCase();
-                        return !/\[[^\]]*(?:head|tentacle)\]/i.test(peer.name) &&
+                        return peer.name !== c.name &&
                             (peerLower === basePrefix || peerLower.startsWith(`${basePrefix} [`)) &&
                             resolveCompendiumHexArts(peer.name).length > 0;
                     });
