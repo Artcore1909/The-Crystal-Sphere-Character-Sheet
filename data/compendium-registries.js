@@ -2328,17 +2328,17 @@ const compendiumRegistry = {
         },
         { 
             name: "Ifrit", 
-            description: "Ifriti are a type of genie that came from the creation of magma. An Ifriti’s Arcane Dart and Arcane Vortex have their damage type changed to fire.\n\n“ . . . it was like a great shadow, in the middle of which was a dark form, of man-shape maybe, or greater, and a power and terror seemed to be in it and to go before it . . . The flames roared up to greet it, and wreathed about it; and a black smoke swirled in the air. Its streaming mane kindled, and blazed behind it.”\n\nThe Fellowship of the Ring by J.R.R. Tolkien",
+            description: "Ifriti are a type of genie that came from the creation of magma. An Ifriti’s Arcane Dart and Arcane Vortex have their damage type changed to fire.",
             size: "C", 
             pace: "12", 
             vit: 50, 
             mana: 77, 
             avoid: "6d+13", 
             aspects: { dex: 19, hel: 8, str: 13, act: 13, int: 8, ver: 19 }, 
-            attacks: ["Arcane Force: 6d+13; Pain", "Flaming Sword [Size C]: 6d+10; Pain; Slash or Thrust; +1cc", "Flaming Whip [Size C]: 6d+11; Pain; Grapple or Slash; cc3"], 
-            immunities: ["Curse", "Disease", "Fire", "Umbral"],
+            attacks: ["Arcane Force: 6d+13; Pain"], 
+            immunities: ["Curse", "Disease", "Fire"],
             vulnerabilities: ["Frost"],
-            abilities: ["Umbral Shroud"] 
+            abilities: ["Infernal Gaze", "Grant Wish"] 
         },
         { 
             name: "Jann", 
@@ -2352,7 +2352,7 @@ const compendiumRegistry = {
             attacks: ["Arcane Force: 6d+1; Numb, Pain, & Weaken", "Saber: 6d+1; Slash", "Horse Bow: 6d+3; Thrust"], 
             immunities: ["Curse", "Disease"],
             resistances: ["Battle Magic"],
-            abilities: [] 
+            abilities: ["Imperious Gaze", "Shape Ramil"] 
         },
         { 
             name: "Thura", 
@@ -2365,7 +2365,7 @@ const compendiumRegistry = {
             aspects: { dex: 13, hel: 19, str: 19, act: 8, int: 8, ver: 13 }, 
             attacks: ["Arcane Force: 6d+13; Bash"], 
             immunities: ["Curse", "Disease"],
-            abilities: [] 
+            abilities: ["Lapidific Gaze", "Grant Wish"] 
         },
         { 
             name: "Undine", 
@@ -2378,7 +2378,7 @@ const compendiumRegistry = {
             aspects: { dex: 10, hel: 16, str: 16, act: 22, int: 10, ver: 22 }, 
             attacks: ["Arcane Force: 6d+22; Panic"], 
             immunities: ["Curse", "Disease"],
-            abilities: [] 
+            abilities: ["Siren's Call", "Grant Wish"] 
         }
     ],
     "Lycanthrope": [
