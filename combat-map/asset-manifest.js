@@ -255,6 +255,7 @@ window.COMBAT_MAP_ASSETS = {
        { name: "Scorpionfolk (Male)", file: "ScorpionfolkMale.png", category: "anthropoid", x: -38 },
        { name: "Screeching Eagle", file: "ScreechingEagle.png" },
        { name: "Shadowcat", file: "Shadowcat.png" },
+       { name: "Sheep", file: "Sheep.png" },
        { name: "Six-paw Hyena", file: "SixpawHyena.png" },
        { name: "Snow Leopard", file: "SnowLeopard.png" },
        { name: "Sun Bear", file: "SunBear.png" },
