@@ -358,7 +358,7 @@ window.COMBAT_MAP_ASSETS = {
        "Lion, Fire": { file: "FireLion.png", overflow: true },
        "Lion, Glow": { file: "GlowLion.png", overflow: true },
        "Lion, Mountain": { file: "MountainLion.png", overflow: true },
-       "Manathrall": { randomVariants: true, overflow: true, y: 2 },
+       "Manathrall": { randomVariants: true, y: 2 },
        "Manticore": { file: "Manticore.png", overflow: true },
        "Oni-hiryū": { file: "WyvernMount.png", overflow: true },
        "Pegasus": { file: "Pegasus.png", overflow: true },
