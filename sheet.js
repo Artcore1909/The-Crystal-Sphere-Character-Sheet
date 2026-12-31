@@ -14178,13 +14178,15 @@ function resolveCompendiumHexArts(creatureName) {
         }
         const fileOrSrc = active?.src || active?.file;
         if (fileOrSrc) {
+            const fname = String(fileOrSrc).split("/").pop().toLowerCase();
+            const hexMeta = hexArtList.find(a => a?.file && a.file.split("/").pop().toLowerCase() === fname);
             return [{
                 src: active.src || toPath(active.file),
-                overflow: active.overflow !== undefined ? !!active.overflow : !!cfg.overflow,
-                scale: active.scale ?? cfg.scale ?? 1,
-                x: active.x ?? cfg.x ?? 0,
-                y: active.y ?? cfg.y ?? 0,
-                rotDeg: active.rotDeg ?? cfg.rotDeg ?? 0
+                overflow: active.overflow !== undefined ? !!active.overflow : (cfg.overflow !== undefined ? !!cfg.overflow : !!hexMeta?.overflow),
+                scale: active.scale ?? cfg.scale ?? hexMeta?.scale ?? 1,
+                x: active.x ?? cfg.x ?? hexMeta?.x ?? 0,
+                y: active.y ?? cfg.y ?? hexMeta?.y ?? 0,
+                rotDeg: active.rotDeg ?? cfg.rotDeg ?? hexMeta?.rotDeg ?? 0
             }];
         }
     }
