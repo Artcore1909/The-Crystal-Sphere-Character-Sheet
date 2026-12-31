@@ -373,6 +373,7 @@ window.COMBAT_MAP_ASSETS = {
        "Raven, Giant": { file: "GiantRaven.png", overflow: true },
        "Roc": { file: "Roc.png", overflow: true },
        "Shadowcat": { file: "Shadowcat.png", overflow: true },
+       "Sheep": { file: "Sheep.png", overflow: true },
        "Snake, Constrictor": { file: "ConstrictorSnake.png", scale: 0.55, overflow: true },
        "Snake, Venomous": { file: "VenomousSnake.png", scale: 0.55, overflow: true },
        "Snake, Venomous [King Cobra]": { file: "KingCobra.png", scale: 0.55, overflow: true },
