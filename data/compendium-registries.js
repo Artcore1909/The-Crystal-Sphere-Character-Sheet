@@ -2329,7 +2329,7 @@ const compendiumRegistry = {
         { 
             name: "Ifrit", 
             description: "Ifriti are a type of genie that came from the creation of magma. An Ifriti’s Arcane Dart and Arcane Vortex have their damage type changed to fire.",
-            size: "C", 
+            size: "B", 
             pace: "12", 
             vit: 50, 
             mana: 77, 
