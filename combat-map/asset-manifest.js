@@ -65,7 +65,7 @@ window.COMBAT_MAP_ASSETS = {
        { name: "Derro (Male)", file: "DerroMale.png", category: "anthropoid", x: -4, y: 3 },
        { name: "Dhampir (Female)", file: "DhampirFemale.png", category: "anthropoid" },
        { name: "Dhampir (Male)", file: "DhampirMale.png", category: "anthropoid" },
-       { name: "Djinn", file: "Djinn.png" },
+       { name: "Djinn", file: "Djinn.png", x: -6, y: 1 },
        { name: "Dog", file: "Dog.png" },
        { name: "Dryad", file: "Dryad.png", category: "anthropoid" },
        { name: "Dwarf (Female)", file: "DwarfFemale.png", category: "anthropoid", y: 2 },
