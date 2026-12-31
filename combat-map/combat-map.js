@@ -360,15 +360,20 @@
 
         const src = cfg.src || (cfg.file ? normalizeAssetPath("hex-art", cfg.file) : "");
         if (!src) return null;
-        const ov = cfg.overflow !== undefined ? !!cfg.overflow : defaults.overflow;
+        const hexMeta = (window.COMBAT_MAP_ASSETS?.hexArt || []).find(a =>
+            a?.file && extractAssetFilename(a.file).toLowerCase() === extractAssetFilename(src).toLowerCase()
+        );
+        const ov = cfg.overflow !== undefined
+            ? !!cfg.overflow
+            : (defaults.overflow !== undefined ? !!defaults.overflow : (hexMeta?.overflow !== undefined ? !!hexMeta.overflow : undefined));
         return {
             parts: [],
             groupArt: {
                 src,
-                scale: cfg.scale ?? defaults.scale ?? 1,
-                x: cfg.x ?? defaults.x ?? 0,
-                y: cfg.y ?? defaults.y ?? 0,
-                rotDeg: cfg.rotDeg ?? defaults.rotDeg ?? 0,
+                scale: cfg.scale ?? defaults.scale ?? hexMeta?.scale ?? 1,
+                x: cfg.x ?? defaults.x ?? hexMeta?.x ?? 0,
+                y: cfg.y ?? defaults.y ?? hexMeta?.y ?? 0,
+                rotDeg: cfg.rotDeg ?? defaults.rotDeg ?? hexMeta?.rotDeg ?? 0,
                 ...(ov !== undefined ? { overflow: !!ov } : {})
             }
         };
@@ -3074,7 +3079,7 @@ function snapDegToHexEdge(rad) {
         const hasPersonalArt = Boolean(
             savedGroupArt?.src || savedParts.some(p => (typeof p === "string" ? p : p?.src))
         );
-        const allowGenderPick = String(opts.creatureCategory || "").toLowerCase() === "anthropoid" && opts.role !== "character";
+        const allowGenderPick = opts.role !== "character";
         const fallbackArt = !hasPersonalArt
             ? resolveCreatureArtConfig(...(opts.artCandidates || [name]), { allowGenderPick })
             : null;
