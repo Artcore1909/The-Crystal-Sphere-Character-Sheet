@@ -2412,7 +2412,7 @@ const compendiumRegistry = {
         },
         { 
             name: "Camasotz", 
-            description: "The Camasotz are the tribe of Goblins bound in service to the Shadow King to protect the temple of Night. Younger members of the tribe often stray from the temple village only to return eventually when the Shadow King beckons. At night, whenever none of the 4 moons are visible, the Camasotz take the form of a giant bat. Camasotz Elders, though, are able to change at will.",
+            description: "The Camasotz are the tribe of Goblins bound in service to the Shadow King to protect the temple of Night. Younger members of the tribe often stray from the temple village only to return eventually when the Shadow King beckons. At night, whenever none of the 4 moons are visible, the Camasotz take the form of a giant bat. Camasotz elders, though, are able to change at will.",
             size: "B", 
             pace: "11", 
             vit: 20, 
@@ -2469,7 +2469,7 @@ const compendiumRegistry = {
         },
         { 
             name: "Leonthrope", 
-            description: "The Leonthrope are the tribe of Felivir bound in service to the Fire God to protect the Temple of Aestas. Younger members of the tribe often stray from the temple village only to return eventually when the Fire God beckons. At night, whenever the red moon is visible, Leonthropes take the form of an indomitable lion. Leonthrope Elders, though, are able to change at will.",
+            description: "The Leonthrope are the tribe of Felivir bound in service to the Fire God to protect the Temple of Aestas. Younger members of the tribe often stray from the temple village only to return eventually when the Fire God beckons. At night, whenever the red moon is visible, Leonthropes take the form of an indomitable lion. Leonthrope elders, though, are able to change at will.",
             size: "B", 
             pace: "37", 
             vit: 40, 
@@ -2485,7 +2485,7 @@ const compendiumRegistry = {
         },
         { 
             name: "Lupine", 
-            description: "The Lupine are the tribe of Humans bound in service to the Wind Goddess to protect the Temple of Hiems. Younger members of the tribe often stray from the temple village only to return eventually when the Wind Goddess beckons. At night, whenever the white moon is visible, Lupine take the form of a ferocious wolf. Lupine Elders, though, are able to change at will.",
+            description: "The Lupine are the tribe of Humans bound in service to the Wind Goddess to protect the Temple of Hiems. Younger members of the tribe often stray from the temple village only to return eventually when the Wind Goddess beckons. At night, whenever the white moon is visible, Lupine take the form of a ferocious wolf. Lupine elders, though, are able to change at will.",
             size: "B", 
             pace: "22", 
             vit: 35, 
@@ -2516,7 +2516,7 @@ const compendiumRegistry = {
         },
         { 
             name: "Orcanthrope", 
-            description: "The Orcanthrope are the tribe of Island Giants bound in service to the Sea Lord to protect the Temple of Ver. Younger members of the tribe often stray from the temple village only to return eventually when the Sea Lord beckons. At night, whenever the green moon is visible, Orcanthropes take the form of a killer whale. Orcanthrope Elders, though, are able to change at will.",
+            description: "The Orcanthrope are the tribe of Island Giants bound in service to the Sea Lord to protect the Temple of Ver. Younger members of the tribe often stray from the temple village only to return eventually when the Sea Lord beckons. At night, whenever the green moon is visible, Orcanthropes take the form of a killer whale. Orcanthrope elders, though, are able to change at will.",
             size: "3C", 
             pace: "26 swim", 
             vit: 80, 
@@ -2531,7 +2531,7 @@ const compendiumRegistry = {
         },
         { 
             name: "Ursanthrope", 
-            description: "The Ursanthrope are the tribe of humans bound in service to the Day to protect His temple. Younger members of the tribe often stray from the temple village only to return eventually when He beckons. Beorns are a special type of Ursuthrope that live in the Frosinlands to protect the Throne of God; they are called the Gatekeepers though they don’t remember why. Ursuthropes are able to change at will.",
+            description: "The Ursanthrope are the tribe of humans bound in service to the Day to protect His temple. Younger members of the tribe often stray from the temple village only to return eventually when He beckons. The Bjorn are a special tribe of Ursuthrope that live in the Frosinlands to protect the Throne of God; they are called the Gatekeepers though they don’t remember why. Ursuthropes are able to change at will.",
             size: "C", 
             pace: "26", 
             vit: 50, 
