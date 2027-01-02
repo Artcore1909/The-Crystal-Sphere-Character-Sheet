@@ -2413,7 +2413,7 @@ const compendiumRegistry = {
         { 
             name: "Camasotz", 
             description: "The Camasotz are the tribe of Goblins bound in service to the Shadow King to protect the temple of Night. Younger members of the tribe often stray from the temple village only to return eventually when the Shadow King beckons. At night, whenever none of the 4 moons are visible, the Camasotz take the form of a giant bat. Camasotz elders, though, are able to change at will.",
-            size: "B", 
+            size: "4A", 
             pace: "11", 
             vit: 20, 
             mana: 20, 
@@ -2456,7 +2456,7 @@ const compendiumRegistry = {
         { 
             name: "Kitsune", 
             description: "The Kitsune are the tribe of Vulpivir bound in service to the Earth Goddess to protect the Temple of Autumnus. Younger members of the tribe often stray from the temple village only to return eventually when the Earth Goddess beckons. At night, whenever the orange moon is visible, the Kitsune take the form of a many-tailed fox. Kitsune elders, though, are able to change at will.",
-            size: "B", 
+            size: "2B", 
             pace: "22", 
             vit: 25, 
             mana: 35, 
@@ -2470,7 +2470,7 @@ const compendiumRegistry = {
         { 
             name: "Leonthrope", 
             description: "The Leonthrope are the tribe of Felivir bound in service to the Fire God to protect the Temple of Aestas. Younger members of the tribe often stray from the temple village only to return eventually when the Fire God beckons. At night, whenever the red moon is visible, Leonthropes take the form of an indomitable lion. Leonthrope elders, though, are able to change at will.",
-            size: "B", 
+            size: "3B", 
             pace: "37", 
             vit: 40, 
             mana: 28, 
@@ -2486,7 +2486,7 @@ const compendiumRegistry = {
         { 
             name: "Lupine", 
             description: "The Lupine are the tribe of Humans bound in service to the Wind Goddess to protect the Temple of Hiems. Younger members of the tribe often stray from the temple village only to return eventually when the Wind Goddess beckons. At night, whenever the white moon is visible, Lupine take the form of a ferocious wolf. Lupine elders, though, are able to change at will.",
-            size: "B", 
+            size: "2B", 
             pace: "22", 
             vit: 35, 
             mana: 31, 
@@ -2502,7 +2502,7 @@ const compendiumRegistry = {
         { 
             name: "Nagaraja", 
             description: "On True Nights, Nagas affected by the Curse of Lycanthropy transform into monstrous snakes which slip into rivers and swamps to search for prey. The Naga revere those afflicted as gods, and to consolidate such power, Nagaraja sharing the same territory will fight each other to the death.",
-            size: "16B", 
+            size: "3C", 
             pace: "10 land; 20 swim", 
             vit: 60, 
             mana: 25, 
@@ -2532,7 +2532,7 @@ const compendiumRegistry = {
         { 
             name: "Ursanthrope", 
             description: "The Ursanthrope are the tribe of humans bound in service to the Day to protect His temple. Younger members of the tribe often stray from the temple village only to return eventually when He beckons. The Bjorn are a special tribe of Ursuthrope that live in the Frosinlands to protect the Throne of God; they are called the Gatekeepers though they don’t remember why. Ursuthropes are able to change at will.",
-            size: "C", 
+            size: "2C", 
             pace: "26", 
             vit: 50, 
             mana: 20, 
