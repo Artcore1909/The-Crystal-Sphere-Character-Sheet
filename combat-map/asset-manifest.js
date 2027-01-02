@@ -37,6 +37,8 @@ window.COMBAT_MAP_ASSETS = {
        { name: "Badgerknight", file: "Badgerknight.png" },
        { name: "Basilisk", file: "Basilisk.png" },
        { name: "Bear", file: "Bear.png" },
+       { name: "Bear Alt. 1", file: "BearAlt1.png" },
+       { name: "Bear Alt. 2", file: "BearAlt2.png" },
        { name: "Black Drake", file: "BlackDrake.png" },
        { name: "Blood Hornet", file: "BloodHornet.png" },
        { name: "Bloodbeak", file: "Bloodbeak.png" },
@@ -282,6 +284,7 @@ window.COMBAT_MAP_ASSETS = {
        { name: "Weftling (Male)", file: "WeftlingMale.png", category: "anthropoid", x: -1, y: 1 },
        { name: "White Drake", file: "WhiteDrake.png" },
        { name: "Wolf", file: "Wolf.png" },
+       { name: "Wolf Alt. 1", file: "WolfAlt1.png" },
        { name: "Wyvern", file: "Wyvern.png" },
        { name: "Yellow Drake", file: "YellowDrake.png" }
     ],
