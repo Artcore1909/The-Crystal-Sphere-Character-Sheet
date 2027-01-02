@@ -398,7 +398,7 @@ window.COMBAT_MAP_ASSETS = {
        "Urox": { file: "Urox.png", overflow: true },
        "Urox [Juggernaut]": { file: "Juggernaut.png", overflow: true },
        "Wasp, Giant": { file: "GiantWasp.png", scale: 0.60, y: -2, overflow: true },
-       "Wolf": { variants: [{ file: "Wolf.png" }, { file: "WolfAlt1.png" }, { file: "WolfAlt2.png" }], overflow: true },
+       "Wolf": { variants: [{ file: "Wolf.png" }, { file: "WolfAlt1.png" }], overflow: true },
        "Wolf, Frost": { file: "FrostWolf.png", overflow: true },
        "Wolf, Glow": { file: "GlowWolf.png", overflow: true },
        "Wyrm, Cloud-": { file: "Cloudwyrm.png", overflow: true },
