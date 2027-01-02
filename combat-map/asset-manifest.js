@@ -241,7 +241,7 @@ window.COMBAT_MAP_ASSETS = {
        { name: "Living Water", file: "LivingWater.png" },
        { name: "Lizardfolk (Female)", file: "LizardfolkFemale.png", category: "anthropoid", x: 5 },
        { name: "Lizardfolk (Male)", file: "LizardfolkMale.png", category: "anthropoid", x: 2 },
-       { name: "Lupine", file: "Lupine.png" },
+       { name: "Lupine", file: "Lupine.png", overflow: true, hex: "2b" },
        { name: "Lupine (Female Canivir)", file: "LupineFemaleCanivir.png", category: "anthropoid" },
        { name: "Lupine (Male Canivir)", file: "LupineMaleCanivir.png", category: "anthropoid" },
        { name: "Manathrall", file: "Manathrall.png" },
