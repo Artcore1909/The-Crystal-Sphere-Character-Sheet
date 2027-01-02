@@ -43,8 +43,6 @@ window.COMBAT_MAP_ASSETS = {
        { name: "Bear", file: "Bear.png" },
        { name: "Bear Alt. 1", file: "BearAlt1.png" },
        { name: "Bear Alt. 2", file: "BearAlt2.png" },
-       { name: "Bjorn (Female)", file: "BjornFemale.png", category: "anthropoid" },
-       { name: "Bjorn (Male)", file: "BjornMale.png", category: "anthropoid" },
        { name: "Black Drake", file: "BlackDrake.png" },
        { name: "Blood Hornet", file: "BloodHornet.png" },
        { name: "Bloodbeak", file: "Bloodbeak.png" },
@@ -307,8 +305,10 @@ window.COMBAT_MAP_ASSETS = {
        { name: "Ursanthrope", file: "Ursanthrope.png" },
        { name: "Ursanthrope Alt. 1", file: "UrsanthropeAlt1.png" },
        { name: "Ursanthrope (Bjorn)", file: "UrsanthropeBjorn.png" },
-       { name: "Ursanthrope (Female Human)", file: "UrsanthropeFemaleHuman.png", category: "anthropoid" },
-       { name: "Ursanthrope (Male Human)", file: "UrsanthropeMaleHuman.png", category: "anthropoid" },
+       { name: "Ursanthrope (Female Bjorn)", file: "BjornFemale.png", category: "anthropoid", hex: "b" },
+       { name: "Ursanthrope (Male Bjorn)", file: "BjornMale.png", category: "anthropoid", hex: "b" },
+       { name: "Ursanthrope (Female Human)", file: "UrsanthropeFemaleHuman.png", category: "anthropoid", hex: "b" },
+       { name: "Ursanthrope (Male Human)", file: "UrsanthropeMaleHuman.png", category: "anthropoid", hex: "b" },
        { name: "Venomous Snake", file: "VenomousSnake.png" },
        { name: "Vert Dragon", file: "VertDragon.png" },
        { name: "Vulpivir (Female)", file: "VulpivirFemale.png", category: "anthropoid", scale: 0.54 },
@@ -446,14 +446,7 @@ window.COMBAT_MAP_ASSETS = {
        "Unicorn": { file: "Unicorn.png", overflow: true },
        "Urox": { file: "Urox.png", overflow: true },
        "Urox [Juggernaut]": { file: "Juggernaut.png", overflow: true },
-       "Ursanthrope": {
-           overflow: true,
-           variants: [
-               { file: "Ursanthrope.png" },
-               { file: "UrsanthropeAlt1.png" },
-               { file: "UrsanthropeBjorn.png" }
-           ]
-       },
+       "Ursanthrope": { randomVariants: true },
        "Wasp, Giant": { file: "GiantWasp.png", scale: 0.60, y: -2, overflow: true },
        "Wendigo": { randomVariants: true },
        "Werelion": { randomVariants: true },
