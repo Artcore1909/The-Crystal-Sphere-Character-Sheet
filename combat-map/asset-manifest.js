@@ -403,6 +403,7 @@ window.COMBAT_MAP_ASSETS = {
        "Hyena": { file: "Hyena.png", overflow: true },
        "Hyena, Six-paw": { file: "SixpawHyena.png", overflow: true },
        "Jaguar": { file: "Jaguar.png", overflow: true },
+       "Jorōgumo": { randomVariants: true },
        "Keck": { file: "Keck.png", overflow: true },
        "Keck [Bloodbeak]": { file: "Bloodbeak.png", overflow: true },
        "Keck [Terror Bird]": { file: "TerrorBird.png", overflow: true },
