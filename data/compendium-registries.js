@@ -2428,7 +2428,7 @@ const compendiumRegistry = {
         { 
             name: "Jorōgumo", 
             description: "A Jorōgumo is the lycanthropic form of a weftling. Only two Jorōgumo are permitted to live in any given tribe: the matriarch and her successor. Though the natural form of a Jorōgumo is identical to that of a giant spider, they often take the form of a beautiful human with light grey skin and silver eyes and hair.",
-            size: "D", 
+            size: "2C", 
             pace: "24", 
             vit: 45, 
             mana: 25, 
