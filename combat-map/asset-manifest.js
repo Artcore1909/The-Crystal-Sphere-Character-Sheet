@@ -223,7 +223,7 @@ window.COMBAT_MAP_ASSETS = {
        { name: "Kraken Tentacle 9", file: "KrakenTentacle9.png" },
        { name: "Kraken Tentacle 10", file: "KrakenTentacle10.png" },
        { name: "Lampad", file: "Lampad.png", category: "anthropoid", x: -3, y: 2 },
-       { name: "Leonthrope", file: "Leonthrope.png" },
+       { name: "Leonthrope", file: "Leonthrope.png", overflow: true, hex: "3b" },
        { name: "Leonthrope (Female Felivir)", file: "LeonthropeFemaleFelivir.png", category: "anthropoid" },
        { name: "Leonthrope (Male Felivir)", file: "LeonthropeMaleFelivir.png", category: "anthropoid" },
        { name: "Leviathan", file: "Leviathan.png" },
