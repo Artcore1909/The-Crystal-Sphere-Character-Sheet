@@ -204,7 +204,7 @@ window.COMBAT_MAP_ASSETS = {
        { name: "Kathonid", file: "Kathonid.png", x: -5 },
        { name: "Keck", file: "Keck.png" },
        { name: "King Cobra", file: "KingCobra.png" },
-       { name: "Kitsune", file: "Kitsune.png" },
+       { name: "Kitsune", file: "Kitsune.png", overflow: true, hex: "2b" },
        { name: "Kitsune (Female Vulpivir)", file: "KitsuneFemaleVulpivir.png", category: "anthropoid" },
        { name: "Kitsune (Male Vulpivir)", file: "KitsuneMaleVulpivir.png", category: "anthropoid" },
        { name: "Knight", file: "Knight.png", y: 2 },
