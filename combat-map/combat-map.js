@@ -321,11 +321,14 @@
         if (!rawEntry) return null;
         const cfg = typeof rawEntry === "string" ? { file: rawEntry } : rawEntry;
 
+        const topHex = cfg.hex ?? defaults.hex;
         if (cfg.serpentine && typeof cfg.serpentine === "object") {
             const s = cfg.serpentine;
+            const serpHex = s.hex ?? topHex;
             return {
                 parts: [],
                 groupArt: null,
+                ...(serpHex ? { hex: String(serpHex).trim() } : {}),
                 serpentine: {
                     head: s.head ? normalizeAssetPath("hex-art", s.head) : "",
                     bodyStraight: s.bodyStraight ? normalizeAssetPath("hex-art", s.bodyStraight) : "",
@@ -342,16 +345,19 @@
 
         if (Array.isArray(cfg.parts)) {
             return {
+                ...(topHex ? { hex: String(topHex).trim() } : {}),
                 parts: cfg.parts.map(p => {
                     const pObj = typeof p === "string" ? { file: p } : p;
                     const ov = pObj.overflow !== undefined ? !!pObj.overflow : defaults.overflow;
+                    const pHex = pObj.hex ?? topHex;
                     return {
                         src: pObj.file ? normalizeAssetPath("hex-art", pObj.file) : (pObj.src || ""),
                         scale: pObj.scale ?? defaults.scale ?? 1,
                         x: pObj.x ?? defaults.x ?? 0,
                         y: pObj.y ?? defaults.y ?? 0,
                         rotDeg: pObj.rotDeg ?? defaults.rotDeg ?? 0,
-                        ...(ov !== undefined ? { overflow: !!ov } : {})
+                        ...(ov !== undefined ? { overflow: !!ov } : {}),
+                        ...(pHex ? { hex: String(pHex).trim() } : {})
                     };
                 }),
                 groupArt: null
@@ -366,6 +372,7 @@
         const ov = cfg.overflow !== undefined
             ? !!cfg.overflow
             : (defaults.overflow !== undefined ? !!defaults.overflow : (hexMeta?.overflow !== undefined ? !!hexMeta.overflow : undefined));
+        const hexOverride = cfg.hex ?? defaults.hex ?? hexMeta?.hex;
         return {
             parts: [],
             groupArt: {
@@ -374,7 +381,8 @@
                 x: cfg.x ?? defaults.x ?? hexMeta?.x ?? 0,
                 y: cfg.y ?? defaults.y ?? hexMeta?.y ?? 0,
                 rotDeg: cfg.rotDeg ?? defaults.rotDeg ?? hexMeta?.rotDeg ?? 0,
-                ...(ov !== undefined ? { overflow: !!ov } : {})
+                ...(ov !== undefined ? { overflow: !!ov } : {}),
+                ...(hexOverride ? { hex: String(hexOverride).trim() } : {})
             }
         };
     }
@@ -391,16 +399,17 @@
             if (!src || seenSrc.has(src)) return;
             seenSrc.add(src);
             const ov = item.overflow !== undefined ? !!item.overflow : defaults.overflow;
+            const hexOverride = item.hex ?? defaults.hex;
             pool.push({
                 src,
                 scale: item.scale ?? defaults.scale ?? 1,
                 x: item.x ?? defaults.x ?? 0,
                 y: item.y ?? defaults.y ?? 0,
                 rotDeg: item.rotDeg ?? defaults.rotDeg ?? 0,
-                ...(ov !== undefined ? { overflow: !!ov } : {})
+                ...(ov !== undefined ? { overflow: !!ov } : {}),
+                ...(hexOverride ? { hex: String(hexOverride).trim() } : {})
             });
         };
-
         hexArtList.forEach(a => {
             if (!a || !a.file) return;
             const fname = extractAssetFilename(a.file);
@@ -459,7 +468,8 @@
                 x: cfg.x,
                 y: cfg.y,
                 rotDeg: cfg.rotDeg,
-                overflow: cfg.overflow
+                overflow: cfg.overflow,
+                hex: cfg.hex
             };
             const useRandom = cfg.randomVariants !== undefined ? !!cfg.randomVariants : globalRandomAll;
             const pool = [];
@@ -3033,6 +3043,7 @@ function snapDegToHexEdge(rad) {
             hidden: !!opts.hidden,
             ownerUid: opts.ownerUid || currentUid,
             ownerName: opts.ownerName || currentName,
+            ...(opts.hexOverriddenFrom ? { hexOverriddenFrom: opts.hexOverriddenFrom } : {}),
             creatureCategory: opts.creatureCategory || null,
             spawnMeta: opts.spawnMeta || null
         };
@@ -3063,10 +3074,6 @@ function snapDegToHexEdge(rad) {
     }
 
     function spawnCreatureGroup(name, rawSize, notes, color, opts = {}) {
-        const { count, baseSize } = parseSheetSizeCode(rawSize);
-        const step = BASE_R * (SIZE_MULT[baseSize] || 1) * SQRT3;
-        const groupId = count > 1 ? `grp_${Date.now()}_${Math.random().toString(36).slice(2, 5)}` : null;
-
         const prefs = getUserArtPrefs();
         let savedPref = null;
         if (opts.role === "character") savedPref = prefs.character[opts.prefKey];
@@ -3086,6 +3093,13 @@ function snapDegToHexEdge(rad) {
 
         const effectiveParts = opts.artOverride ? [] : (hasPersonalArt ? savedParts : (fallbackArt?.parts || []));
         const effectiveGroupArt = opts.artOverride || (hasPersonalArt ? savedGroupArt : (fallbackArt?.groupArt || null));
+
+        const artHexOverride = effectiveGroupArt?.hex || fallbackArt?.hex || effectiveParts.find(p => p && typeof p === "object" && p.hex)?.hex || null;
+        const effectiveRawSize = artHexOverride || rawSize;
+        const { count, baseSize } = parseSheetSizeCode(effectiveRawSize);
+        const step = BASE_R * (SIZE_MULT[baseSize] || 1) * SQRT3;
+        const groupId = count > 1 ? `grp_${Date.now()}_${Math.random().toString(36).slice(2, 5)}` : null;
+
         const singleHexFallback = (count === 1 && !effectiveParts[0] && effectiveGroupArt)
             ? effectiveGroupArt
             : null;
@@ -3129,6 +3143,7 @@ function snapDegToHexEdge(rad) {
                 ...(fallbackArt?.serpentine ? { artFitMode: "tile", artScale: fallbackArt.serpentine.scale ?? 1 } : {}),
                 ...(typeof pEntry === "object" && pEntry && typeof pEntry.overflow === "boolean" ? { artOverflow: pEntry.overflow } : {}),
                 groupId,
+                ...(artHexOverride ? { hexOverriddenFrom: rawSize || "B" } : {}),
                 creatureCategory: opts.creatureCategory || null,
                 spawnMeta: opts.role ? { role: opts.role, key: opts.prefKey, partIndex: i } : null,
                 skipSelect: true
@@ -5588,12 +5603,21 @@ function findMyCharacterHexes() {
             const useGrpTransform = Boolean(grpObj && grpObj.artSrc);
             const tTarget = useGrpTransform ? grpObj : activeObj;
 
+            const trackedObjIds = new Set(
+                activeObj.groupId
+                    ? scene.objects.filter(o => o.groupId === activeObj.groupId).map(o => o.id)
+                    : [activeObj.id]
+            );
+            const trackedGroupIds = new Set(activeObj.groupId ? [activeObj.groupId] : []);
+
             const captureArtSnap = () => {
-                const curObj = scene.objects.find(o => o.id === activeObj.id);
-                const curGrp = activeObj.groupId ? scene.groups[activeObj.groupId] : null;
+                if (activeObj.groupId) {
+                    trackedGroupIds.add(activeObj.groupId);
+                    scene.objects.filter(o => o.groupId === activeObj.groupId).forEach(o => trackedObjIds.add(o.id));
+                }
                 return {
-                    objects: curObj ? [cloneJson(curObj)] : [],
-                    groups: (activeObj.groupId && curGrp) ? [{ id: activeObj.groupId, data: cloneJson(curGrp) }] : []
+                    objects: Array.from(trackedObjIds).map(id => scene.objects.find(o => o.id === id)).filter(Boolean).map(cloneJson),
+                    groups: Array.from(trackedGroupIds).map(gid => scene.groups[gid] ? { id: gid, data: cloneJson(scene.groups[gid]) } : null).filter(Boolean)
                 };
             };
 
@@ -5604,13 +5628,151 @@ function findMyCharacterHexes() {
                 artSel.value = activeObj.artSrc;
             }
 
-            const findHexArtMeta = (src) => (window.COMBAT_MAP_ASSETS?.hexArt || []).find(a =>
-                a && a.file && normalizeAssetPath("hex-art", a.file) === src
-            );
+            const findHexArtMeta = (src) => {
+                if (!src) return null;
+                const targetFile = extractAssetFilename(src).toLowerCase();
+                const assets = window.COMBAT_MAP_ASSETS || {};
+                const hexMatch = (assets.hexArt || []).find(a =>
+                    a && a.file && extractAssetFilename(a.file).toLowerCase() === targetFile
+                );
+                let creatureMatch = null;
+                for (const rawCfg of Object.values(assets.creatureArt || {})) {
+                    if (!rawCfg || typeof rawCfg !== "object") continue;
+                    if (Array.isArray(rawCfg)) {
+                        const m = rawCfg.find(v => v?.file && extractAssetFilename(v.file).toLowerCase() === targetFile);
+                        if (m) { creatureMatch = m; break; }
+                    } else if (rawCfg.file && extractAssetFilename(rawCfg.file).toLowerCase() === targetFile) {
+                        creatureMatch = rawCfg;
+                        break;
+                    } else if (Array.isArray(rawCfg.variants)) {
+                        const m = rawCfg.variants.find(v => {
+                            const f = typeof v === "string" ? v : v?.file;
+                            return f && extractAssetFilename(f).toLowerCase() === targetFile;
+                        });
+                        if (m) {
+                            creatureMatch = typeof m === "object" ? { ...rawCfg, ...m } : rawCfg;
+                            break;
+                        }
+                    }
+                }
+                if (!hexMatch && !creatureMatch) return null;
+                return {
+                    scale: creatureMatch?.scale ?? hexMatch?.scale,
+                    x: creatureMatch?.x ?? hexMatch?.x,
+                    y: creatureMatch?.y ?? hexMatch?.y,
+                    rotDeg: creatureMatch?.rotDeg ?? hexMatch?.rotDeg,
+                    overflow: creatureMatch?.overflow !== undefined ? creatureMatch.overflow : hexMatch?.overflow,
+                    hex: creatureMatch?.hex ?? hexMatch?.hex
+                };
+            };
+
+            const applyHexConstructionOverride = (nextHexRaw) => {
+                const targetRaw = nextHexRaw ? String(nextHexRaw).trim() : activeObj.hexOverriddenFrom;
+                if (!targetRaw) return;
+                if (activeObj.groupId && !canEditGroupMetadata(activeObj.groupId)) return;
+
+                const curMembers = activeObj.groupId
+                    ? scene.objects.filter(o => o.groupId === activeObj.groupId)
+                    : [activeObj];
+                if (curMembers.length === 0) return;
+
+                const origRaw = activeObj.hexOverriddenFrom || (curMembers.length > 1 ? `${curMembers.length}${activeObj.size}` : activeObj.size);
+                const { count, baseSize } = parseSheetSizeCode(targetRaw);
+
+                if (curMembers.length === count && curMembers.every(m => m.size === baseSize)) {
+                    curMembers.forEach(m => {
+                        if (nextHexRaw) m.hexOverriddenFrom = origRaw;
+                        else delete m.hexOverriddenFrom;
+                    });
+                    return;
+                }
+
+                const oldGid = activeObj.groupId;
+                const oldGrp = oldGid ? scene.groups[oldGid] : null;
+                const baseName = (oldGrp?.name || activeObj.name || "Hex").replace(/\s*\((?:Front|Rear|\d+\/\d+)\)$/i, "");
+                const snapped = snapWorldPoint(activeObj.x, activeObj.y, baseSize);
+                const step = BASE_R * (SIZE_MULT[baseSize] || 1) * SQRT3;
+
+                if (count === 1) {
+                    activeObj.size = baseSize;
+                    activeObj.x = snapped.x;
+                    activeObj.y = snapped.y;
+                    activeObj.name = baseName;
+                    activeObj.groupId = null;
+                    delete activeObj.hexOverriddenFrom;
+
+                    const removedIds = curMembers.filter(m => m.id !== activeObj.id).map(m => m.id);
+                    if (removedIds.length > 0) {
+                        const remSet = new Set(removedIds);
+                        scene.objects = scene.objects.filter(o => !remSet.has(o.id));
+                        emitDeleteObjects(removedIds);
+                    }
+                    if (oldGid && scene.groups[oldGid]) {
+                        delete scene.groups[oldGid];
+                        emitDeleteGroup(oldGid);
+                    }
+                    uiState.selectedIds = [activeObj.id];
+                    uiState.activeId = activeObj.id;
+                    emitObjectsChanged([activeObj]);
+                } else {
+                    const gid = oldGid || `grp_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`;
+                    trackedGroupIds.add(gid);
+                    const ordered = [activeObj, ...curMembers.filter(m => m.id !== activeObj.id)];
+                    const finalMembers = [];
+
+                    for (let i = 0; i < count; i++) {
+                        let m = ordered[i];
+                        if (!m) {
+                            m = addHexObject({
+                                name: getSpawnPartLabel(baseName, i, count),
+                                size: baseSize,
+                                x: snapped.x,
+                                y: snapped.y + i * step,
+                                color: activeObj.color,
+                                zIndex: activeObj.zIndex,
+                                groupId: gid,
+                                creatureCategory: activeObj.creatureCategory,
+                                skipSelect: true
+                            });
+                            trackedObjIds.add(m.id);
+                        } else {
+                            m.name = getSpawnPartLabel(baseName, i, count);
+                            m.size = baseSize;
+                            m.x = snapped.x;
+                            m.y = snapped.y + i * step;
+                            m.groupId = gid;
+                        }
+                        if (nextHexRaw) m.hexOverriddenFrom = origRaw;
+                        else delete m.hexOverriddenFrom;
+                        finalMembers.push(m);
+                    }
+
+                    const removedIds = ordered.slice(count).map(m => m.id);
+                    if (removedIds.length > 0) {
+                        const remSet = new Set(removedIds);
+                        scene.objects = scene.objects.filter(o => !remSet.has(o.id));
+                        emitDeleteObjects(removedIds);
+                    }
+
+                    scene.groups[gid] = {
+                        ...(oldGrp || {}),
+                        name: baseName,
+                        notes: oldGrp?.notes ?? activeObj.notes ?? "",
+                        anchorId: activeObj.id
+                    };
+                    activeObj.artSrc = "";
+                    uiState.selectedIds = finalMembers.map(o => o.id);
+                    uiState.activeId = activeObj.id;
+                    emitObjectsChanged(finalMembers);
+                    emitGroupChanged(gid);
+                }
+            };
 
             const applyChosenArt = (src) => {
                 const uploadedItem = getUserArtPrefs().importedArt.find(a => a && a.src === src);
                 const hexAsset = findHexArtMeta(src);
+                applyHexConstructionOverride(hexAsset?.hex || null);
+
                 const defScale = hexAsset?.scale ?? 1;
                 const defX = hexAsset?.x ?? 0;
                 const defY = hexAsset?.y ?? 0;
@@ -5670,6 +5832,7 @@ function findMyCharacterHexes() {
             document.getElementById("cm-obj-art-clear").onclick = () => {
                 flushAllCoalescedUndo();
                 const beforeSnap = captureArtSnap();
+                applyHexConstructionOverride(null);
                 if (activeObj.groupId && scene.groups[activeObj.groupId] && canEditGroupMetadata(activeObj.groupId)) {
                     scene.groups[activeObj.groupId].artSrc = "";
                     scene.groups[activeObj.groupId].artScale = 1;
