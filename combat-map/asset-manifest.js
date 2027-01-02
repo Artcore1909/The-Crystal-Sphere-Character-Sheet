@@ -419,6 +419,7 @@ window.COMBAT_MAP_ASSETS = {
        "Manathrall": { randomVariants: true, y: 2 },
        "Manticore": { file: "Manticore.png", overflow: true },
        "Nagaraja": { file: "Nagaraja.png", overflow: true },
+       "Ogre": { randomVariants: true },
        "Oni-hiryū": { file: "WyvernMount.png", overflow: true },
        "Orcanthrope": { file: "Orcanthrope.png", overflow: true },
        "Pegasus": { file: "Pegasus.png", overflow: true },
