@@ -358,6 +358,7 @@ window.COMBAT_MAP_ASSETS = {
        "Hawk, Giant": { file: "GiantHawk.png", overflow: true },
        "Hellhound": { file: "Hellhound.png", overflow: true },
        "Horse": { file: "Horse.png", overflow: true },
+       "Human": { randomVariants: true },
        "Hyena": { file: "Hyena.png", overflow: true },
        "Hyena, Six-paw": { file: "SixpawHyena.png", overflow: true },
        "Jaguar": { file: "Jaguar.png", overflow: true },
